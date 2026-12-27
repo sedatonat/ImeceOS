@@ -11,7 +11,8 @@ import { readNote } from '../../actions';
 const HEAD: Record<string, () => string> = { promise: () => tx('What we promised the client'), exclusion: () => tx('What is not in our price'), assumption: () => tx('What we counted on'), risk: () => tx('Risks we saw') };
 
 /** For the people of the project: what was promised, left out and counted on when the job was priced. No amounts on this page. */
-export default async function Handover({ params }: { params: { project: string } }) {
+export default async function Handover(props: { params: Promise<{ project: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireActive();
   const [{ data: p }, { data }, people] = await Promise.all([supabase.from('projects').select('id, job_no, name').eq('id', params.project).maybeSingle(), supabase.from('td_notes').select('*').eq('project_id', params.project).order('created_at').limit(500), loadPeople(supabase)]);
   if (!p) notFound();

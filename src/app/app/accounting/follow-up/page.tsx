@@ -25,7 +25,8 @@ const KINDS: ChaseKind[] = ['call', 'mail', 'visit', 'letter', 'dispute', 'legal
 const P_TONE: Record<Promised['state'], Tone> = { kept: 'ok', late: 'warn', waiting: 'info', broken: 'danger' };
 
 /** Late money, client by client: what was said, what was promised and what has to happen next. */
-export default async function FollowUp({ searchParams: sp }: { searchParams: SP }) {
+export default async function FollowUp(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive(), rights = await loadRights(supabase, 'acc');
   if (!rights.has('acc.books.view')) return <div><PageHead title={tx('Late clients')} /><NoAccess /></div>;
   const today = todayIst(), can = rights.has('acc.chases.change');

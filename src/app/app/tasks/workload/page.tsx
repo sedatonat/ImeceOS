@@ -21,7 +21,8 @@ const TONE = { over: 'danger', full: 'warn', free: 'ok' } as const, SHOWN = 200;
 const hrs = (n: number) => fmtNum(n, n % 1 && n < 10 ? 1 : 0);
 
 /** Who carries too much, and which cards nobody carries. */
-export default async function Workload({ searchParams: sp }: { searchParams: SP }) {
+export default async function Workload(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), weeks = weeksFrom(today), last = addDays(weeks[WEEKS - 1], 6);
   const [load, away, off, team] = await Promise.all([loadLoad(supabase), loadAway(supabase, today, last), loadHolidays(supabase, today, last), loadPeople(supabase)]);
   const view = ['rules', 'loose', 'old'].includes(sp.v ?? '') ? sp.v! : 'people', everybody = persons(load.cards, away, off, today, team.list.map((p) => p.id)), list = everybody.filter((p) => p.cards.length);

@@ -20,7 +20,8 @@ import { saveRides, saveRoute } from '../actions';
 type SP = { p?: string; id?: string; count?: string; d?: string };
 
 /** Shuttles: how full each bus is, what a seat really costs, and which two could be one. */
-export default async function Shuttles({ searchParams: sp }: { searchParams: SP }) {
+export default async function Shuttles(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const today = todayIst(), [projects, rights, vendors, routes, costs, rides] = await Promise.all([loadProjects(supabase), loadRights(supabase, 'camp'), loadVendors(supabase), loadRoutes(supabase), loadRouteCosts(supabase), loadRides(supabase, today)]);
   const all = routeStats(routes, rides, costs), list = all.filter((r) => !sp.p || r.project_id === sp.p), live = list.filter((r) => r.is_active), joins = joinable(live), can = rights.has('camp.shuttles.change'), money = rights.has('camp.charges.view');

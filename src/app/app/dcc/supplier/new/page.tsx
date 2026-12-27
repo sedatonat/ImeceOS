@@ -8,10 +8,11 @@ import { savePackage } from '../../sd-actions';
 import { projects } from '../../q';
 
 /** Supplier document package (Aconex "Create a new Supplier Documents package"): No · Description · Vendor · Send to · Transmittal · Periods · Recipients. */
-export default async function PackageForm({ searchParams: sp }: { searchParams: { id?: string; po?: string } }) {
+export default async function PackageForm(props: { searchParams: Promise<{ id?: string; po?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase: s, org } = await dccPage();
   const k: any = sp.id ? (await s.from('dc_sd_packages').select('*, po(number)').eq('id', sp.id).maybeSingle()).data ?? {} : {};
-  const project = k.project_id ?? (curProject() || undefined);
+  const project = k.project_id ?? ((await curProject()) || undefined);
   const [pj, opts, { data: orgs }, { data: tpls }, { count }] = await Promise.all([
     projects(s), pickerOptions(s, project ?? null),
     s.from('dc_orgs').select('id, code, name, kind').eq('is_active', true).neq('id', org.id).order('name'),

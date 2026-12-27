@@ -28,7 +28,8 @@ async function pickOrders(s: Parameters<typeof loadBanks>[0], own: string | null
 }
 
 /** Letters of credit: until when the goods have to leave, the documents have to reach the bank, and the bank takes the money. */
-export default async function Letters({ searchParams: sp }: { searchParams: SP }) {
+export default async function Letters(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), rights = await loadRights(supabase, 'financing');
   if (!rights.has('financing.records.view')) return <div><PageTitle title={tx('Letters of credit')} /><div className="p-4 sm:p-6"><NoSight /></div></div>;
   const today = todayIst(), can = rights.has('financing.letters.change'), done = sp.s === 'done';

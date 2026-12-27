@@ -15,7 +15,8 @@ const STATE: Record<DocState, string> = L<Record<DocState, string>>({ ok: 'On fi
 const ORDER: DocState[] = ['missing', 'expired', 'soon', 'ok'];
 
 /** Which vendor lacks which document before payment, what is waiting to be paid to them, and which documents are asked for. */
-export default async function Page({ searchParams: sp }: { searchParams: { all?: string; f?: string } }) {
+export default async function Page(props: { searchParams: Promise<{ all?: string; f?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const since = dayIst(-90);

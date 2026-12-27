@@ -12,7 +12,8 @@ import { fmtDay } from '@/lib/format';
 export const dynamic = 'force-dynamic';
 
 /** Daily usage: work / standby / breakdown hours, meter, fuel, operator. Internal rent is calculated from these records. */
-export default async function Usage({ searchParams: sp }: { searchParams: { p?: string; d?: string; asset?: string; ok?: string; err?: string; warn?: string } }) {
+export default async function Usage(props: { searchParams: Promise<{ p?: string; d?: string; asset?: string; ok?: string; err?: string; warn?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['eq_usage']);
   const L = await lookups(supabase);

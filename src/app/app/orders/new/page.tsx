@@ -23,7 +23,8 @@ import { INCOTERM_CODES } from '@/lib/incoterms';
 import { numberInput } from '@/lib/number';
 import { only } from '@/lib/only';
 
-export default async function NewPo({ searchParams }: { searchParams: { mr?: string } }) {
+export default async function NewPo(props: { searchParams: Promise<{ mr?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   const may = await canWrite(supabase, ['po:create']);
   const lk = await procLookups(supabase);

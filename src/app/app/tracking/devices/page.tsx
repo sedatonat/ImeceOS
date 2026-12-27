@@ -13,7 +13,8 @@ export const dynamic = 'force-dynamic';
 const KL: Record<string, string> = L({ TELEMATICS: 'Vehicle telematics', GPS_TRACKER: 'GPS tracker', PHONE: 'Driver phone', AIRTAG: 'AirTag' });
 const fmtT = (s: string) => (s ? `${+s.slice(8, 10)}.${s.slice(5, 7)} ${s.slice(11, 16)}` : '—');
 
-export default async function Cihazlar({ searchParams }: { searchParams: { all?: string; k?: string; ok?: string; err?: string } }) {
+export default async function Cihazlar(props: { searchParams: Promise<{ all?: string; k?: string; ok?: string; err?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['lg_tracker']);
   const [tr, tp] = await Promise.all([

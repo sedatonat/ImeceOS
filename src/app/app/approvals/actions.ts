@@ -1,6 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { getURLFromRedirectError, isRedirectError } from 'next/dist/client/components/redirect';
+import { getURLFromRedirectError } from 'next/dist/client/components/redirect';
+import { isRedirectError } from 'next/dist/client/components/redirect-error';
 import { requireActive } from '@/lib/session';
 import { fail, humanError, ok } from '@/lib/fail';
 import { str } from '@/lib/form';

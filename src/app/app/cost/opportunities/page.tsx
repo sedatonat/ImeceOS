@@ -13,7 +13,8 @@ import { tx, L } from '@/lib/tx';
 const STAGES: [string, string][] = L([['lead', 'Lead'], ['preparing', 'Preparing bid'], ['submitted', 'Bid submitted'], ['won', 'Won'], ['lost', 'Lost']]);
 
 /** Tenders and opportunities: board by stage. Totals are shown separately per currency, no conversion. */
-export default async function Tenders({ searchParams }: { searchParams: { id?: string; q?: string } }) {
+export default async function Tenders(props: { searchParams: Promise<{ id?: string; q?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   // Companies with the tender module keep their tenders there (0141); this simple board stays for the others.
   const { data: tender } = await supabase.from('org_modules').select('enabled').eq('module', 'tender').limit(1).maybeSingle();

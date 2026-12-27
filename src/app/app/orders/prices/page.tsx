@@ -10,7 +10,8 @@ import { priceTrends } from '@/lib/pricetrend';
 import { findWords } from '@/lib/find-words';
 
 /** From whom and at what price we bought a material before: read from issued order items, no extra data entry. */
-export default async function PriceHistory({ searchParams }: { searchParams: { all?: string; q?: string } }) {
+export default async function PriceHistory(props: { searchParams: Promise<{ all?: string; q?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const q = (searchParams.q ?? '').trim();
   const { data: sees } = await supabase.rpc('can_see_price');

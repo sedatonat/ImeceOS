@@ -16,7 +16,8 @@ import { todayIst } from '@/lib/day';
 import { numberInput } from '@/lib/number';
 
 /** Procurement schedule (MAS/MEM): 11 stages per package · baseline / forecast / actual. Red when there is no actual date and the forecast is past baseline. */
-export default async function Takvim({ searchParams }: { searchParams: { all?: string; p?: string; k?: string } }) {
+export default async function Takvim(props: { searchParams: Promise<{ all?: string; p?: string; k?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['proc_schedule_stages', 'proc_schedule']);
   const [{ data: sched }, { data: st }, { data: projects }, { data: mrs }, { data: pos }] = await Promise.all([

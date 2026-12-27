@@ -18,7 +18,8 @@ export const dynamic = 'force-dynamic';
  * Equipment document control: equipment × mandatory document matrix. A missing or expired mandatory document locks the equipment (cannot be dispatched).
  * Formal distribution (submission to client / engineer, transmittal, revision) happens in DCC; the document is linked to the DCC record.
  */
-export default async function Documents({ searchParams: sp }: { searchParams: { all?: string; f?: string; ok?: string; err?: string } }) {
+export default async function Documents(props: { searchParams: Promise<{ all?: string; f?: string; ok?: string; err?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['@equipment']);
   const L = await lookups(supabase);

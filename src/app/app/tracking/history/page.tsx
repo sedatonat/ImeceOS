@@ -5,7 +5,8 @@ import HistoryClient from './HistoryClient';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Gecmis({ searchParams }: { searchParams: { t?: string } }) {
+export default async function Gecmis(props: { searchParams: Promise<{ t?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const data = await loadLojistik(supabase);
   if (!data) return <div className="p-10 text-sm text-muted">{tx('Logistics tables are not set up yet')} (0020_lojistik_arac_takibi.sql).</div>;

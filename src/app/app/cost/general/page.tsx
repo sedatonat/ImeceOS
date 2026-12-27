@@ -9,7 +9,8 @@ import { N0, P0, ProjectBar } from '../nav';
 import { tx } from '@/lib/tx';
 
 /** Cost & Finance home page (U-05, U-10): items waiting for you, indicators, S-curve, WIP, most overrunning WPS, EAC trend. */
-export default async function Genel({ searchParams }: { searchParams: { p?: string; pb?: string; kur?: string } }) {
+export default async function Genel(props: { searchParams: Promise<{ p?: string; pb?: string; kur?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['fin_change_events']);
   const { projects, pid, project } = await loadProjects(supabase, searchParams.p);

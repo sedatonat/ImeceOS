@@ -11,7 +11,8 @@ import { fetchAll } from '@/lib/fetch-all';
 export const dynamic = 'force-dynamic';
 
 /** Spaces (Jira): project × department (T-06). Central space: department code (PRC); project space: <jobno>-<department> (IST01-PRC). */
-export default async function Spaces({ searchParams }: { searchParams: { ok?: string; err?: string; q?: string; company?: string; new?: string } }) {
+export default async function Spaces(props: { searchParams: Promise<{ ok?: string; err?: string; q?: string; company?: string; new?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   const cat = await loadCatalog(supabase);
   if (!cat.ok) return <NotInstalled />;

@@ -17,7 +17,8 @@ import { tx } from '@/lib/tx';
 type Row = { kind: 'invoice' | 'hakedis'; id: string; ref: string; vendor_id: string | null; project_id: string | null; currency: string; due_date: string | null; total: number; paid: number; open_amount: number };
 
 /** What is approved and not paid yet: this week first. Who is owed how much is one click away. */
-export default async function Payments({ searchParams: sp }: { searchParams: { v?: string } }) {
+export default async function Payments(props: { searchParams: Promise<{ v?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst();
   const [{ data, error }, { data: vendors }, cash, { data: dates }, { data: before }, { data: letters }, { data: credits }] = await Promise.all([
     supabase.from('v_payables').select('*').gt('open_amount', 0).order('due_date', { nullsFirst: false }).limit(500),

@@ -25,7 +25,8 @@ const DAYS = 90, GROUPS: Record<string, PourState[]> = { ask: ['over', 'short', 
 const m3 = (n: number | null) => (n === null ? '—' : `${fmtNum(n, 1)} m³`), pc = (n: number) => pctText(fmtNum(n, 1));
 
 /** Concrete: four figures for each pour, from the drawing to the invoice, and what was lost on the way. */
-export default async function ConcretePage({ searchParams: sp }: { searchParams: SP }) {
+export default async function ConcretePage(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, user, profile } = await requireActive(), today = todayIst(), from = addDays(today, -DAYS);
   const [everything, limits, projects, vendors, rights, eff] = await Promise.all([loadPours(supabase, from, addDays(today, 14)), loadPourLimits(supabase), loadProjects(supabase), loadVendors(supabase), loadRights(supabase, 'saha'), loadEff(supabase, user.id, profile.role)]);
   const project = projects.of(sp.p), all = everything.filter((p) => !project || p.project_id === project.id), can = eff.mod('saha/beton').edit, lim = (p: Pour) => limitOf(limits, p.element);

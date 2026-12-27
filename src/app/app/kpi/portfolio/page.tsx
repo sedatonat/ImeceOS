@@ -16,7 +16,8 @@ import { todayIst } from '@/lib/day';
 type SP = { ay?: string; fam?: string; p?: string; off?: string; durum?: string };
 
 /** KPI portfolio (M64): every KPI across projects, with target status, project columns and a trend of the frozen months. */
-export default async function KpiPortfolio({ searchParams }: { searchParams: SP }) {
+export default async function KpiPortfolio(props: { searchParams: Promise<SP> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const period = searchParams.ay ?? 'all';
   const months = lastMonths(todayIst()).reverse();

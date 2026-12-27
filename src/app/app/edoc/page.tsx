@@ -36,7 +36,8 @@ function Receiver({ name }: { name?: string }) {
   );
 }
 
-export default async function Edoc({ searchParams }: { searchParams: SP }) {
+export default async function Edoc(props: { searchParams: Promise<SP> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const has = async (k: string) => !!(await supabase.rpc('has_perm', { p_org: org, p_key: k })).data;

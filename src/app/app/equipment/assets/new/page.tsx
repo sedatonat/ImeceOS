@@ -9,7 +9,7 @@ import { createAsset } from '../../actions';
 
 export const dynamic = 'force-dynamic';
 
-export default async function NewAsset({ searchParams: sp }: { searchParams: { err?: string } }) {
+export default async function NewAsset() {
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;

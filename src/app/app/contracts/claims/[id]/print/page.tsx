@@ -6,7 +6,8 @@ import { tx } from '@/lib/tx';
 import PrintButton from '../../../../reports/vendor-suggest/PrintButton';
 
 /** The claim as one document: summary, order of events, days the site stood still, evidence. Printed or saved as PDF from the browser. */
-export default async function ClaimPrint({ params }: { params: { id: string } }) {
+export default async function ClaimPrint(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { c, from, to, stages, evidence, letters, site, sum, contract, money, people, project } = await loadClaimFile(params.id);
   const events = [
     ...stages.filter((s) => s.on).map((s) => ({ on: s.on!, what: s.label, ref: '' })),

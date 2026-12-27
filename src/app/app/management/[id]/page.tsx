@@ -11,7 +11,8 @@ import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
 
 /** Project manager board (level 2): one project's budget, department status, upcoming deliveries, pending decisions. */
-export default async function ProjePanosu({ params }: { params: { id: string } }) {
+export default async function ProjePanosu(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase, user, profile } = await requireActive();
   const access = await boardAccess(supabase, user.id, profile.role === 'admin');
   if (!access.project(params.id)) redirect('/app');

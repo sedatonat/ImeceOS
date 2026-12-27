@@ -23,7 +23,8 @@ type SP = { p?: string; tab?: string; id?: string; rules?: string; s?: string };
 const AT = '/app/hr/rotation', MOST = 250;
 
 /** Sites far from home: who has to go home, whose ticket is missing, and whose permit would not last until the way back. */
-export default async function RotationPage({ searchParams: sp }: { searchParams: SP }) {
+export default async function RotationPage(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), rights = await loadRights(supabase, 'hr'), today = todayIst();
   if (!rights.has('hr.employees.view')) redirect('/app/hr');
   const tab: RotationTab = (TABS as readonly string[]).includes(sp.tab ?? '') ? (sp.tab as RotationTab) : 'todo', [projects, sites, rules] = await Promise.all([loadProjects(supabase), loadRotationSites(supabase), loadRotationRules(supabase)]);

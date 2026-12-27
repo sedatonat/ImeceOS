@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 
 /** On notification click: mark as read, go to the related page. */
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const s = createClient();
   const { data: { user } } = await s.auth.getUser();
   const origin = new URL(req.url).origin;

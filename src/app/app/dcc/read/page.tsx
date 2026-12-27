@@ -28,9 +28,10 @@ type Url = (o: Partial<SP>) => string;
 const AT = '/app/dcc/read', doc = (id: string) => `/app/dcc/documents/${id}`;
 
 /** A method statement in the archive protects nobody. This page tells who has read it, and who still works by the old one. */
-export default async function ReadPage({ searchParams: sp }: { searchParams: SP }) {
+export default async function ReadPage(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), [projects, rights, mine] = await Promise.all([loadProjects(supabase), loadRights(supabase, 'dokuman'), loadMyReads(supabase)]);
-  const project = projects.of(sp.p) ?? projects.of(curProject()), can = rights.has('dokuman.reads.change'), [docs, blank] = await Promise.all([loadReadDocs(supabase, project?.id), loadUnread(supabase, addDays(today, -90), project?.id)]);
+  const project = projects.of(sp.p) ?? projects.of((await curProject())), can = rights.has('dokuman.reads.change'), [docs, blank] = await Promise.all([loadReadDocs(supabase, project?.id), loadUnread(supabase, addDays(today, -90), project?.id)]);
   const TABS = [{ k: 'mine', l: tx('For me to read'), n: mine.length, tone: mine.length ? ('warn' as const) : undefined }, { k: 'docs', l: tx('Documents'), n: docs.length }, { k: 'blank', l: tx('Nobody was asked'), n: blank.length }], tab = sp.mine ? 'mine' : TABS.some((t) => t.k === sp.t) ? sp.t! : mine.length ? 'mine' : 'docs';
   const url: Url = (o) => { const u = new URLSearchParams(Object.entries({ p: sp.p, t: tab, ...o }).filter(([, v]) => v) as [string, string][]).toString(); return u ? `${AT}?${u}` : AT; };
   const need = docs.reduce((a, d) => a + d.need, 0), done = docs.reduce((a, d) => a + d.done, 0), late = docs.reduce((a, d) => a + d.late, 0), full = docs.filter((d) => readState(d) === 'done').length;

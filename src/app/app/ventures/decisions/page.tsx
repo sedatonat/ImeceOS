@@ -24,7 +24,8 @@ import { only } from '@/lib/only';
 type SP = { all?: string; v?: string; t?: string; id?: string; new?: string; edit?: string };
 
 /** Decisions that no partner may take alone: who has answered, whose answer is missing, and until when it can wait. */
-export default async function Decisions({ searchParams: sp }: { searchParams: SP }) {
+export default async function Decisions(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), rights = await loadRights(supabase, 'ventures'), head = { title: tx('Decisions of the partners'), sub: tx('What needs the yes of every partner, whose answer is missing, and until when it can wait') };
   if (!rights.has('ventures.records.view')) return <div><PageTitle {...head} /><div className="p-4 sm:p-6"><NoSight /></div></div>;
   const [vs, { matters, votes }] = await Promise.all([loadVentures(supabase), loadMatters(supabase)]), can = rights.has('ventures.decisions.change');

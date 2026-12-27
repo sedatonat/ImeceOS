@@ -18,7 +18,8 @@ import { kilos, NoSight, StatePill, WAIT_BG, WayBar } from './parts';
 export type SP = { p?: string; v?: string; job?: string; new?: string; edit?: string; paste?: string };
 
 /** Every shop job against the steps its pieces go through: what waits, what stands still, and which shop will not keep its day. */
-export default async function Shop({ searchParams: sp }: { searchParams: SP }) {
+export default async function Shop(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), rights = await loadRights(supabase, 'fabrication');
   if (!rights.has('fabrication.records.view')) return <div><PageTitle title={tx('Shop board')} /><div className="p-4 sm:p-6"><NoSight /></div></div>;
   const today = todayIst(), can = rights.has('fabrication.plan.change'), [lots, rows, pace, projects, vendors] = await Promise.all([loadLots(supabase), loadBoard(supabase), loadPace(supabase), loadProjects(supabase), loadVendors(supabase)]);

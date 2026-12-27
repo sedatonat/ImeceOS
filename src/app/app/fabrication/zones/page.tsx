@@ -26,7 +26,8 @@ type Bit = { id: string; zone_id: string; lot_id: string; mark: string; name: st
 const SHOWN = 240;
 
 /** Erection zones in the order of their crane: which pieces lie on site, in the order they are set, and the first one that is missing. */
-export default async function Zones({ searchParams: sp }: { searchParams: SP }) {
+export default async function Zones(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), rights = await loadRights(supabase, 'fabrication');
   if (!rights.has('fabrication.records.view')) return <div><PageTitle title={tx('Can the crane come?')} /><div className="p-4 sm:p-6"><NoSight /></div></div>;
   const today = todayIst(), can = rights.has('fabrication.plan.change'), [zones, sums, lots, projects, cranes, bits] = await Promise.all([loadZones(supabase), loadZoneSums(supabase), loadLots(supabase), loadProjects(supabase), loadCranes(supabase),

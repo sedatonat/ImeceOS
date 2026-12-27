@@ -20,7 +20,8 @@ import { savePolicy } from '../damages/actions';
 import { Left, PeopleSelect, ProjectPick, ProjectSelect } from '../parts';
 
 /** Insurance, permits, licences and powers of attorney by the day they lapse, and what stops when they do. */
-export default async function Papers({ searchParams }: { searchParams: { p?: string; kind?: string; id?: string; new?: string } }) {
+export default async function Papers(props: { searchParams: Promise<{ p?: string; kind?: string; id?: string; new?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), { data: org } = await supabase.rpc('current_org');
   const [{ data }, projects, people, { data: can }] = await Promise.all([
     fetchAll<any>(() => supabase.from('ct_papers').select('*')), loadProjectNames(supabase), loadPeople(supabase), supabase.rpc('has_perm', { p_org: org, p_key: 'contracts.papers.manage' }),

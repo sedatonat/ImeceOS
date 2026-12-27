@@ -12,10 +12,11 @@ import { arr } from '../../kit';
 const strip = (s: string) => s.replace(/^((RE|FW|CVP|İLT|YNT):\s*)+/i, '');
 
 /** New mail · reply (Reply / Reply All) · forward · draft · transmittal (from the register) · register incoming mail. */
-export default async function NewMail({ searchParams: sp }: { searchParams: { type?: string; project?: string; revs?: string | string[]; reply?: string; all?: string; fwd?: string; draft?: string; to?: string | string[]; subject?: string; register?: string; sel?: string | string[] } }) {
+export default async function NewMail(props: { searchParams: Promise<{ type?: string; project?: string; revs?: string | string[]; reply?: string; all?: string; fwd?: string; draft?: string; to?: string | string[]; subject?: string; register?: string; sel?: string | string[] }> }) {
+  const sp = await props.searchParams;
   const { supabase: s, user, org } = await dccPage();
   const may = await canWrite(s, ['dc_mail:create']);
-  const init: ComposeInit = { mail_type: sp.type, project_id: sp.project || curProject() || undefined, to: arr(sp.to), subject: sp.subject, registered: sp.register === '1' };
+  const init: ComposeInit = { mail_type: sp.type, project_id: sp.project || (await curProject()) || undefined, to: arr(sp.to), subject: sp.subject, registered: sp.register === '1' };
   let lock = false;
   let revIds = arr(sp.revs).length ? arr(sp.revs) : arr(sp.sel);
 

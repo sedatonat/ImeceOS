@@ -16,7 +16,8 @@ const TYPES: Record<string, string> = L({ bid: 'Bid bond', advance: 'Advance pay
 const ST: Record<string, string> = L({ active: 'Active', released: 'Released', called: 'Called', expired: 'Expired' });
 
 /** Bonds & guarantees register (0074): letters of guarantee received from vendors or given to clients; expiry within 30 days is an alert. */
-export default async function Bonds({ searchParams }: { searchParams: { all?: string; durum?: string; tur?: string; q?: string; id?: string } }) {
+export default async function Bonds(props: { searchParams: Promise<{ all?: string; durum?: string; tur?: string; q?: string; id?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const [{ data: rows }, { data: can }, { data: projects }, { data: vendors }, { data: pos }, { data: contracts }, { data: banks }] = await Promise.all([

@@ -19,7 +19,8 @@ const band = (n: number): [Tone, string] => (n >= 15 ? ['danger', tx('Unacceptab
 const LV = [1, 2, 3, 4, 5];
 
 /** Risk assessment (JSA): hazard → likelihood × severity → control → residual risk. No work permit without an approved JSA. */
-export default async function RiskAnalizleri({ searchParams: sp }: { searchParams: SP }) {
+export default async function RiskAnalizleri(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive();
   const { data: orgId } = await supabase.rpc('current_org');
   const perm = async (k: string) => !!(await supabase.rpc('has_perm', { p_org: orgId, p_key: k })).data;

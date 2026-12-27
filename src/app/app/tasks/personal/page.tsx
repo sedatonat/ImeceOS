@@ -11,7 +11,8 @@ import { tx } from '@/lib/tx';
 export const dynamic = 'force-dynamic';
 
 /** Delegation (formerly "Handover (leave)"): while active, the delegator's approval steps go to the delegate; open tasks and recurrence rules show in the handover list. */
-export default async function Personal({ searchParams }: { searchParams: { id?: string; ok?: string; err?: string } }) {
+export default async function Personal(props: { searchParams: Promise<{ id?: string; ok?: string; err?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const cat = await loadCatalog(supabase);
   if (!cat.ok) return <NotInstalled />;

@@ -12,7 +12,8 @@ import { tx } from '@/lib/tx';
  * The database function sod_conflicts() decides; it returns nothing without the core.sod.view right.
  * Administrators hold every right by design, so they are listed on their own tab.
  */
-export default async function Sod({ searchParams }: { searchParams: { all?: string; durum?: string; q?: string; p?: string } }) {
+export default async function Sod(props: { searchParams: Promise<{ all?: string; durum?: string; q?: string; p?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const [{ data: can }, { data: rows }, { data: people }, { data: projects }] = await Promise.all([

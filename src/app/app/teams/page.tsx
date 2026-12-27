@@ -19,7 +19,8 @@ const ROUTES: [string, string, string][] = L([
 const ROLE: Record<string, string> = L({ lead: 'Team lead', member: 'Member', deputy: 'Deputy' });
 
 /** Teams: each department's central and project team. Phone: list → detail; tablet/desktop: side by side. */
-export default async function Ekipler({ searchParams }: { searchParams: { t?: string; yeni?: string; s?: string; ok?: string } }) {
+export default async function Ekipler(props: { searchParams: Promise<{ t?: string; yeni?: string; s?: string; ok?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user, profile } = await requireActive();
   const may = await canWrite(supabase, ['@org_admin', '@org_admin']);
   const can = (await loadEff(supabase, user.id, profile.role)).mod('ekipler');

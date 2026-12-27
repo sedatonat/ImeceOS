@@ -23,7 +23,9 @@ const CUSTOMS_TYPE: Record<string, string> = L({ 'Serbest dolaşım': 'Free circ
 const TRANSPORT_MODE: Record<string, string> = L({ 'Deniz': 'Sea', 'Kara': 'Road', 'Hava': 'Air', 'Demiryolu': 'Rail', 'Kombine': 'Combined' });
 const SHIPMENT_TYPE: Record<string, string> = L({ 'FCL': 'FCL', 'LCL': 'LCL', 'Break bulk': 'Break bulk', 'Proje kargo': 'Project cargo', 'Parsiyel': 'Part load' });
 
-export default async function VoyageDetail({ params, searchParams }: { params: { id: string }; searchParams: { sekme?: string } }) {
+export default async function VoyageDetail(props: { params: Promise<{ id: string }>; searchParams: Promise<{ sekme?: string }> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase } = await requireActive();
   const { data: v } = await supabase.from('voyages').select('*').eq('id', params.id).maybeSingle();
   if (!v) notFound();

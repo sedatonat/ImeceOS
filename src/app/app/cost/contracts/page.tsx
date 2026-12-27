@@ -21,7 +21,8 @@ import { Cols, FORM_ROW, rowStyle } from '@/components/FormTable';
 const SOV = [100, null, 80, 90, 64, 134, 140, 84, 126];
 
 /** Contracts: client contract + progress payment schedule (SOV) + client changes (PCO) · commitments (PO/SC) + commitment changes (CCO). */
-export default async function Sozlesmeler({ searchParams }: { searchParams: { p?: string; sekme?: string; co?: string; cco?: string; durum?: string; pb?: string; kur?: string } }) {
+export default async function Sozlesmeler(props: { searchParams: Promise<{ p?: string; sekme?: string; co?: string; cco?: string; durum?: string; pb?: string; kur?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   const may = await canWrite(supabase, ['fin_prime_contracts', 'fin_prime_sov', 'fin_prime_cos', 'fin_commitment_cos']);
   const { projects, pid } = await loadProjects(supabase, searchParams.p);

@@ -22,7 +22,8 @@ import { only } from '@/lib/only';
 type SP = { p?: string; set?: string; id?: string; new?: string; edit?: string; add?: string };
 
 /** Which paper holds up the occupancy permit, and what can be asked for today? */
-export default async function Occupancy({ searchParams: sp }: { searchParams: SP }) {
+export default async function Occupancy(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive(), today = todayIst(), [sets, papers, projects, people, rights] = await Promise.all([loadSets(supabase, sp.p), loadPermits(supabase), loadProjects(supabase), loadPeople(supabase), loadRights(supabase, 'completions')]);
   const can = rights.has('completions.permits.change'), url = (o: Partial<SP>) => { const q = new URLSearchParams(Object.entries({ p: sp.p, ...o }).filter(([, v]) => v) as [string, string][]).toString(); return `/app/completions/occupancy${q ? `?${q}` : ''}`; };
   const all = sets.map((s) => ({ s, c: chainOf(papers.get(s.id) ?? [], today, s.target_on) })), open = all.filter((x) => !x.c.done), late = open.filter((x) => (x.c.late ?? 0) > 0), tasks = open.flatMap((x) => toDo(x.c).map((t) => ({ t, s: x.s }))), over = tasks.filter((x) => x.t.state === 'over'), n = all.reduce((a, x) => a + x.c.steps.length, 0), got = all.reduce((a, x) => a + x.c.got, 0);

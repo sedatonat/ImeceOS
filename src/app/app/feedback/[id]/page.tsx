@@ -8,7 +8,8 @@ import { fmtDateTime } from '@/lib/format';
 import { FB_STATUS, FB_KIND, fbModuleLabel } from '@/lib/feedback';
 import { addComment, toggleVote, updateFeedback } from '../actions';
 
-export default async function Fb({ params }: { params: { id: string } }) {
+export default async function Fb(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase, profile } = await requireActive();
   const { data: r } = await supabase.from('feedback').select('*').eq('id', params.id).maybeSingle();
   if (!r) notFound();

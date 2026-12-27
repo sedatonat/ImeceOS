@@ -17,7 +17,9 @@ import ActionButton from '@/components/ActionButton';
 const TABS = L<[string, string][]>([['overview', 'General'], ['crs', 'Comment list (CRS)'], ['tools', 'Initiator tools']]);
 
 /** Workflow (Aconex Workflow): step diagram, document × step table, outcomes, comment list, initiator tools. */
-export default async function WorkflowView({ params, searchParams: sp }: { params: { id: string }; searchParams: { tab?: string; ok?: string } }) {
+export default async function WorkflowView(props: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; ok?: string }> }) {
+  const sp = await props.searchParams;
+  const params = await props.params;
   const { supabase: s, user, profile, org } = await dccPage();
   const { data: w } = await s.from('dc_reviews').select('*, projects(job_no, name), dc_wf_templates(name), dc_orgs!dc_reviews_initiator_org_fkey(code, name), ret:dc_orgs!dc_reviews_return_to_org_fkey(code, name), init:profiles!dc_reviews_initiator_fkey(first_name, last_name, email)').eq('id', params.id).maybeSingle<any>();
   if (!w) notFound();

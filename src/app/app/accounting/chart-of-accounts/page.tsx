@@ -9,7 +9,8 @@ import { installChart, postMissing, saveAccount, saveRule } from '../actions';
 import { tx } from '@/lib/tx';
 
 /** Uniform chart of accounts, opening sub-accounts and automatic entry rules (which transaction posts to which account). */
-export default async function HesapPlani({ searchParams: sp }: { searchParams: { q?: string; sinif?: string; duzenle?: string; ok?: string } }) {
+export default async function HesapPlani(props: { searchParams: Promise<{ q?: string; sinif?: string; duzenle?: string; ok?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const P = await accPerms(supabase);
   if (!P.view && !P.setup) return <div><PageHead title={tx('Chart of accounts')} /><NoAccess /></div>;

@@ -17,7 +17,8 @@ const ST: Record<string, string> = L({ open: 'Open (status)', counted: 'Pending 
 
 /** Weekly count: random sample; accuracy = share of items matching on quantity + location + label (PO+item); target 85%.
  *  Flow: open → counted (submitted for approval) → closed. Approval is by someone other than the opener / counter; on approval differences are written to stock with an approved adjustment document (ADJ). */
-export default async function Sayim({ searchParams }: { searchParams: { all?: string; id?: string } }) {
+export default async function Sayim(props: { searchParams: Promise<{ all?: string; id?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['cycle_count_items']);
   const list = () => supabase.from('cycle_counts').select('*, warehouses(code), cycle_count_items(counted_qty, system_qty, location_ok, label_ok)').order('created_at', { ascending: false });

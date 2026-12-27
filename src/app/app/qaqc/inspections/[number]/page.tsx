@@ -16,7 +16,8 @@ import ConfirmButton from '@/components/ConfirmButton';
 export const dynamic = 'force-dynamic';
 
 /** Inspection record: checklist (filled in on the phone), result A/B/C, automatic punch / NCR, re-inspection chain. */
-export default async function Inspection({ params, searchParams: sp }: { params: { number: string }; searchParams: { ok?: string; err?: string; warn?: string } }) {
+export default async function Inspection(props: { params: Promise<{ number: string }>; searchParams: Promise<{ ok?: string; err?: string; warn?: string }> }) {
+  const params = await props.params;
   const { supabase, profile } = await requireActive();
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;

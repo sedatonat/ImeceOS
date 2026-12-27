@@ -12,7 +12,8 @@ import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
 
 /** Change events (Procore Change Events): every event affecting scope in one record; the client (PCO) and subcontractor (CCO) sides are generated from here. */
-export default async function Degisiklik({ searchParams }: { searchParams: { p?: string; durum?: string; yeni?: string; q?: string; bild?: string; ref?: string; title?: string } }) {
+export default async function Degisiklik(props: { searchParams: Promise<{ p?: string; durum?: string; yeni?: string; q?: string; bild?: string; ref?: string; title?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['fin_change_events', 'fin_change_events']);
   const { projects, pid } = await loadProjects(supabase, searchParams.p);

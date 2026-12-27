@@ -32,7 +32,9 @@ import { findWords } from '@/lib/find-words';
 
 const CANCEL: [string, string][] = L([['BA', 'Covered by a blanket agreement'], ['DUP', 'Duplicate'], ['SCOPE', 'Scope changed / need no longer exists'], ['NOBID', 'Not enough quotes received'], ['BUDGET', 'Over budget'], ['OTHER', 'Other']]);
 
-export default async function RfqDetail({ params, searchParams }: { params: { id: string }; searchParams: Record<string, string | undefined> }) {
+export default async function RfqDetail(props: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase, user } = await requireActive();
   const may = await canWrite(supabase, ['rfq_members', 'rfq_vendors', 'rfq_lines', 'rfq_quotes', 'rfq_messages']);
   const { data: r } = await supabase.from('rfq_r').select('*, mr(id, number, title)').eq('id', params.id).maybeSingle();

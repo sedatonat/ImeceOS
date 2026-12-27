@@ -17,7 +17,8 @@ import { MARK_ICON, MarkLine, Ready, short, TenderForm } from './parts';
 const SPAN = 90, OPEN: Stage[] = ['lead', 'preparing', 'submitted'];
 
 /** Tenders in hand: the dates of the next 90 days, how ready each file is, and what the offers are worth. */
-export default async function Tenders({ searchParams }: { searchParams: { new?: string; q?: string } }) {
+export default async function Tenders(props: { searchParams: Promise<{ new?: string; q?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const today = todayIst();
   const [all, people, can, rate] = await Promise.all([loadTenders(supabase), loadPeople(supabase), tenderRights(supabase), rateFn(supabase)]);

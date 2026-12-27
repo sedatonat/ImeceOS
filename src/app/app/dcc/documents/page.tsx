@@ -26,9 +26,10 @@ const PER = 100;
 type SP = { q?: string; st?: string; disc?: string; type?: string; cat?: string; rs?: string; view?: string; allv?: string; inuse?: string; cols?: string | string[]; sort?: string; page?: string; activity?: string; ok?: string; filters?: string; a1?: string; vendor?: string };
 
 /** Register (Aconex Search – Document Register): search + all filters, Add / Transmit / Tools / Reports, column choice, saved searches. */
-export default async function Register({ searchParams: sp }: { searchParams: SP }) {
+export default async function Register(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase: s, user, org } = await dccPage();
-  const p = curProject();
+  const p = await curProject();
   const cfg = await loadCfg(s, p || null);
   const view = sp.view === 'received' || sp.view === 'mine' ? sp.view : 'all';
   const cols = arr(sp.cols).length ? arr(sp.cols) : DEF;

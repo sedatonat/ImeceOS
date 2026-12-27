@@ -25,7 +25,7 @@ export async function myOrg(s: SupabaseClient, userId: string): Promise<{ org: O
 }
 
 /** Selected project (Aconex project picker; cookie). Empty = all projects. */
-export const curProject = () => cookies().get('dcc_p')?.value ?? '';
+export const curProject = async () => (await cookies()).get('dcc_p')?.value ?? '';
 
 /** Document event log. */
 export async function docEvent(s: SupabaseClient, rows: { document_id: string; revision_id?: string | null; event: string; detail?: string | null; org_id?: string | null }[]) {

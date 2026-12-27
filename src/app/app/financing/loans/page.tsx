@@ -18,7 +18,8 @@ import LoanPanel from './LoanPanel';
 type SP = { id?: string; do?: string; s?: string; new?: string; due?: string };
 
 /** What we owe the banks and leasing companies: what is left of each loan, the next payment, and what it really costs in a year. */
-export default async function Loans({ searchParams: sp }: { searchParams: SP }) {
+export default async function Loans(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), rights = await loadRights(supabase, 'financing');
   if (!rights.has('financing.records.view')) return <div><PageTitle title={tx('Loans and leasing')} /><div className="p-4 sm:p-6"><NoSight /></div></div>;
   const today = todayIst(), can = rights.has('financing.loans.change'), closed = sp.s === 'closed';

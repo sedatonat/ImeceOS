@@ -25,7 +25,8 @@ const WEEKS = 12, FIT = 8;
 const LOOK = { done: 'border-ok/50 bg-ok/15 text-ok', late: 'border-danger/60 bg-danger/15 text-danger', again: 'border-warn/60 bg-warn/15 text-warn', plan: 'border-border bg-surface-2 text-ink' };
 
 /** Commissioning week by week: every step and every certificate is a box in its week, so a heavy week and a slipped day are seen at once. */
-export default async function Weeks({ searchParams: sp }: { searchParams: SP }) {
+export default async function Weeks(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive();
   const today = todayIst(), projects = await loadProjects(supabase), cur = projects.of(sp.p);
   const [board, every, people, vendors, rights] = await Promise.all([loadBoard(supabase, cur?.id), loadSteps(supabase, cur?.id), loadPeople(supabase), loadVendors(supabase), loadRights(supabase, 'completions')]);

@@ -9,7 +9,9 @@ import { N0, Nz, P0 } from '../../nav';
 import { tx, uiLocale } from '@/lib/tx';
 
 /** WPS source breakdown: which records each column in the report comes from (Procore "budget detail" pattern). */
-export default async function WpsDetail({ params, searchParams }: { params: { code: string }; searchParams: { p?: string; pb?: string; kur?: string } }) {
+export default async function WpsDetail(props: { params: Promise<{ code: string }>; searchParams: Promise<{ p?: string; pb?: string; kur?: string }> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const code = decodeURIComponent(params.code);
   const { supabase } = await requireActive();
   const { pid, project } = await loadProjects(supabase, searchParams.p);

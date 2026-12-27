@@ -17,7 +17,8 @@ import { BuildingPick, NoSight, short, sums } from '../parts';
 type SP = { b?: string; t?: string; id?: string; do?: string };
 
 /** Who rents what, when the rent may go up and by how much, and which lease ends soon. */
-export default async function Rents({ searchParams: sp }: { searchParams: SP }) {
+export default async function Rents(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const rights = await loadRights(supabase, 'property');
   if (!rights.has('property.deals.view')) return <div><PageTitle title={tx('Leases')} /><div className="p-4 sm:p-6"><NoSight /></div></div>;

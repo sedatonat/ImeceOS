@@ -20,9 +20,10 @@ const PER = 50;
 type SP = { f?: string; box?: string; mine?: string; unread?: string; rt?: string; q?: string; adv?: string; type?: string; st?: string; org?: string; d1?: string; d2?: string; reason?: string; conf?: string; cols?: string | string[]; sort?: string; page?: string; ok?: string };
 
 /** Mail search screen (Aconex Mail › Search): All / Received / Sent / Draft tabs, "Only my mail", recipient type, advanced search, column choice. */
-export default async function MailSearch({ searchParams: sp }: { searchParams: SP }) {
+export default async function MailSearch(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase: s, user, org } = await dccPage();
-  const p = curProject();
+  const p = await curProject();
   const cfg = await loadCfg(s, p || null);
   const box = BOXES.some(([k]) => k === sp.box) ? sp.box! : 'inbox';
   const mine = sp.f ? sp.mine === '1' : box !== 'all';

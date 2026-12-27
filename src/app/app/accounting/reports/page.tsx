@@ -9,7 +9,8 @@ import { tx, L } from '@/lib/tx';
 const CLASS_TR: Record<string, string> = L({ '1': 'Current assets', '2': 'Non-current assets', '3': 'Short-term liabilities', '4': 'Long-term liabilities', '5': 'Equity' });
 
 /** Balance sheet (as of end date), income statement (range), aging summary. At Uniform Chart class / group level. */
-export default async function Raporlar({ searchParams: sp }: { searchParams: { bas?: string; bit?: string } }) {
+export default async function Raporlar(props: { searchParams: Promise<{ bas?: string; bit?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const P = await accPerms(supabase);
   if (!P.view) return <div><PageHead title={tx('Balance sheet and income statement')} /><NoAccess /></div>;

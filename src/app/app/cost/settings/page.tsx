@@ -15,7 +15,8 @@ import { Cols, FORM_ROW, rowStyle } from '@/components/FormTable';
 const TOL = [null, 130, 130, 130, 130, 110];
 
 /** Project finance settings: reporting currency, contingency WPS, default retention/advance/VAT, budget lock state; cost types. */
-export default async function Ayarlar({ searchParams }: { searchParams: { p?: string } }) {
+export default async function Ayarlar(props: { searchParams: Promise<{ p?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, profile } = await requireActive();
   const may = await canWrite(supabase, ['fin_settings', '@admin', '@org_admin']);
   const { projects, pid } = await loadProjects(supabase, searchParams.p);

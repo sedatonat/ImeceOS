@@ -12,7 +12,8 @@ import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
 import { numberInput } from '@/lib/number';
 
-export default async function ForwardRates({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function ForwardRates(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['procurement.forward_rates.create']);
   const [lk, { data: pos }, { data: edit }] = await Promise.all([

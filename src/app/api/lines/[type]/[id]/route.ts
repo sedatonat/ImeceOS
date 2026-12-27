@@ -2,7 +2,8 @@ import { createClient } from '@/lib/supabase/server';
 import { csvResponse, LINE_HEAD } from '@/lib/csv';
 import { tx } from '@/lib/tx';
 
-export async function GET(_: Request, { params }: { params: { type: string; id: string } }) {
+export async function GET(_: Request, props: { params: Promise<{ type: string; id: string }> }) {
+  const params = await props.params;
   const s = createClient();
   const { data: { user } } = await s.auth.getUser();
   if (!user) return new Response(tx('No session'), { status: 401 });

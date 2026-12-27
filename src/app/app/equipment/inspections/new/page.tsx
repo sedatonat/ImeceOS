@@ -11,7 +11,8 @@ import { numberInput } from '@/lib/number';
 export const dynamic = 'force-dynamic';
 
 /** Checklist for use on a phone: large touch targets, the class items, a note when not OK. */
-export default async function NewInspection({ searchParams: sp }: { searchParams: { asset?: string; kind?: string; err?: string } }) {
+export default async function NewInspection(props: { searchParams: Promise<{ asset?: string; kind?: string; err?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase, profile } = await requireActive();
   const may = await canWrite(supabase, ['eq_inspections']);
   const L = await lookups(supabase);

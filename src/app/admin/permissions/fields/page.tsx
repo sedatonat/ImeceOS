@@ -6,7 +6,8 @@ import { PMODS, PGROUPS, fieldsOf, accLabel } from '@/lib/perms';
 import { tx } from '@/lib/tx';
 
 /** Screen 6 · Field catalogue: data entry fields of all modules, sensitive flags and in which roles they are restricted. */
-export default async function FieldCatalog({ searchParams }: { searchParams: { q?: string; g?: string; m?: string; h?: string; k?: string } }) {
+export default async function FieldCatalog(props: { searchParams: Promise<{ q?: string; g?: string; m?: string; h?: string; k?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireAdmin();
   const [{ data: cols }, { data: fp }, { data: roles }] = await Promise.all([supabase.rpc('perm_columns'), supabase.from('role_field_perms').select('*'), supabase.from('access_roles').select('code, name')]);
   const q = (searchParams.q ?? '').toLocaleLowerCase('tr');

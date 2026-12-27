@@ -9,7 +9,9 @@ import { fmtNum } from '@/lib/format';
 import { receiveSelected } from '../../actions';
 
 /** "Take from shipment" (the SCN's inventory) or "Take from inventory"; multi-select → one form per item. */
-export default async function Receive({ params, searchParams }: { params: { id: string }; searchParams: Record<string, string | string[] | undefined> }) {
+export default async function Receive(props: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase } = await requireActive();
   const { data: d } = await supabase.from('stock_docs').select('id, number, warehouse_id, shipment_id, shipments(scn, po_id)').eq('id', params.id).maybeSingle();
   if (!d) notFound();

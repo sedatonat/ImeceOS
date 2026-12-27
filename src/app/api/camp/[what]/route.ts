@@ -11,7 +11,8 @@ import { xlsx } from '@/lib/xlsx';
 const file = (rows: (string | number | null)[][], sheet: string, widths: number[], name: string) => new NextResponse(new Uint8Array(xlsx(rows, sheet, widths)), { headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'content-disposition': `attachment; filename="camp.xlsx"; filename*=UTF-8''${encodeURIComponent(name)}`, 'cache-control': 'no-store' } });
 
 /** Excel lists of the camp, read with the caller's own rights: `people` = who sleeps where today, `proof` = the nights and meals a firm is charged for. */
-export async function GET(req: NextRequest, { params }: { params: { what: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ what: string }> }) {
+  const params = await props.params;
   const s = createClient(), q = req.nextUrl.searchParams, today = todayIst(), [camps, vendors] = await Promise.all([loadCamps(s), loadVendors(s)]), camp = camps.of(q.get('c'));
   if (!camp) return new NextResponse(tx('Not found'), { status: 404 });
   if (params.what === 'people') {

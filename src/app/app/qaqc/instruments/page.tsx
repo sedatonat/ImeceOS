@@ -13,7 +13,8 @@ import { fmtDay } from '@/lib/format';
 export const dynamic = 'force-dynamic';
 
 /** Measuring and test instruments · calibration (ISO 9001 7.1.5). An expired instrument is locked: it cannot be used in a test record. */
-export default async function Instruments({ searchParams: sp }: { searchParams: { all?: string; s?: string; ok?: string; err?: string } }) {
+export default async function Instruments(props: { searchParams: Promise<{ all?: string; s?: string; ok?: string; err?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['@quality']);
   const L = await lookups(supabase);

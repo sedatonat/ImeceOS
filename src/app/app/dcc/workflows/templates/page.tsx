@@ -16,10 +16,11 @@ import { saveTemplate, templateOp } from '../../wf-actions';
 import DeleteButton from '@/components/DeleteButton';
 
 /** Workflow templates (Aconex Workflow Templates): name, note, outcome rule, initiator options, transmittal settings, step completion rules, final transmittal, steps. Draft → Active. */
-export default async function Templates({ searchParams: sp }: { searchParams: { id?: string; new?: string; ok?: string } }) {
+export default async function Templates(props: { searchParams: Promise<{ id?: string; new?: string; ok?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase: s, org, user, profile } = await dccPage();
   const write = (await loadEff(s, user.id, profile.role)).can(DCC_MOD.settings, 'edit') && (await canWrite(s, ['dc_wf_templates']))('dc_wf_templates');
-  const p = curProject();
+  const p = await curProject();
   const [{ data: list }, cfg, opts, { data: pj }] = await Promise.all([
     s.from('dc_wf_templates').select('id, name, status, steps, outcome_rule, on_reject, project_id, created_at, projects(job_no)').order('status').order('name'),
     loadCfg(s, p || null), pickerOptions(s, p || null), s.from('projects').select('id, job_no, name').eq('is_active', true).order('job_no'),

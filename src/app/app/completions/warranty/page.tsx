@@ -20,7 +20,8 @@ import { DayLeft, SystemSelect } from '../parts';
 type SP = { p?: string; t?: string; v?: string; id?: string; edit?: string; new?: string };
 
 /** The time after the handover: until when we are liable, what is broken now and who repairs it, and what we get back at the end. */
-export default async function Warranty({ searchParams: sp }: { searchParams: SP }) {
+export default async function Warranty(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const today = todayIst(), projects = await loadProjects(supabase), cur = projects.of(sp.p);
   const [times, all, people, vendors, rights, { data: letters }] = await Promise.all([loadWarranties(supabase, today), loadDefects(supabase), loadPeople(supabase), loadVendors(supabase), loadRights(supabase, 'completions'),

@@ -11,7 +11,8 @@ import { DOMS, flat, fieldsOf, REC_STATUS } from '@/lib/modules';
 import { updateRecord, deleteRecord, addComment } from '../../../actions';
 import DeleteButton from '@/components/DeleteButton';
 
-export default async function RecordPage({ params }: { params: { d: string; i: string; rid: string } }) {
+export default async function RecordPage(props: { params: Promise<{ d: string; i: string; rid: string }> }) {
+  const params = await props.params;
   const dom = DOMS[Number(params.d)];
   const it = dom && flat(dom)[Number(params.i)];
   if (!it) notFound();

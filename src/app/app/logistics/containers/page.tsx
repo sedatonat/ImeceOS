@@ -25,7 +25,8 @@ const STEPS: BoxStage[] = ['customs', 'road', 'full', 'empty', 'back']; // the p
 const cash = (n: number, cur: string | null) => `${fmtMoney(n)} ${cur ?? ''}`.trim();
 
 /** Containers against the clock of the shipping line: how many free days are left, what a day costs, and what the box waits for. */
-export default async function Containers({ searchParams: sp }: { searchParams: SP }) {
+export default async function Containers(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst();
   const [all, tariffs, rights, projects] = await Promise.all([loadBoxes(supabase), loadTariffs(supabase), loadRights(supabase, 'logistics'), loadProjects(supabase)]);
   const url = (o: Partial<SP>) => { const q = new URLSearchParams(Object.entries({ v: sp.v, ...o }).filter(([, v]) => v) as [string, string][]).toString(); return `/app/logistics/containers${q ? `?${q}` : ''}`; };

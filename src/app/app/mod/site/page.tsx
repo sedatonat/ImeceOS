@@ -15,7 +15,8 @@ const degrees = (r: SiteRow) => (r.report?.temp_min != null && r.report.temp_max
 const links = (id: string) => ({ late: `/app/planning/lookahead?p=${id}`, ncr: `/app/site/ncr?p=${id}`, walk: `/app/site/yuruyus?p=${id}`, permits: `/app/site/permits?p=${id}&s=open` });
 
 /** All sites on one day: people, weather, daily report, late work, open findings. ?v=b: list with one site in detail. */
-export default async function SiteCentre({ searchParams: sp }: { searchParams: { v?: string; p?: string } }) {
+export default async function SiteCentre(props: { searchParams: Promise<{ v?: string; p?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const today = todayIst(), from = addDays(today, -6);
   const [projects, sheets, reports, schedules, ncr, walks, permits] = await Promise.all([

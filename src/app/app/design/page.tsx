@@ -16,7 +16,8 @@ import { PageTitle } from '../supply-chain/PageTitle';
 const pct = (n: number) => tx('{n}%', { n: Math.round(n) });
 
 /** Where design stands: is it on time, and which work on site waits for a drawing. */
-export default async function Design({ searchParams }: { searchParams: { p?: string; w?: string } }) {
+export default async function Design(props: { searchParams: Promise<{ p?: string; w?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const today = todayIst(), projects = await loadProjects(supabase), cur = projects.of(searchParams.p), ids = cur ? [cur.id] : projects.live.map((p) => p.id);
   const [docs, names, rights] = await Promise.all([loadDocs(supabase, ids), loadNames(supabase), loadRights(supabase, 'design')]);

@@ -21,7 +21,8 @@ import TalkForm from './TalkForm';
 type SP = { p?: string; id?: string; new?: string; t?: string; c?: string };
 
 /** Ten minutes before work: what to talk about today on each site, and which crews have not heard anything lately. */
-export default async function Talks({ searchParams: sp }: { searchParams: SP }) {
+export default async function Talks(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, profile } = await requireActive(), today = todayIst(), lang = uiLang();
   const [talks, topics, advice, crews, projects, rights] = await Promise.all([loadTalks(supabase, addDays(today, -89), sp.p), loadTopics(supabase), loadAdvice(supabase, sp.p), loadCrews(supabase), loadProjects(supabase), loadRights(supabase, 'hse')]);
   const url = (o: Partial<SP>) => { const x = new URLSearchParams(Object.entries({ p: sp.p, ...o }).filter(([, v]) => v) as [string, string][]); return `/app/site/talks${x.size ? `?${x}` : ''}`; };

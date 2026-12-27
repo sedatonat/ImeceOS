@@ -7,7 +7,8 @@ import { requireActive } from '@/lib/session';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { decideProjectTransfer } from '../../ext-actions';
 
-export default async function ProjectTransfer({ params }: { params: { id: string } }) {
+export default async function ProjectTransfer(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireActive();
   const { data: t } = await supabase.from('v_project_transfer_list').select('*').eq('id', params.id).maybeSingle();
   if (!t) notFound();

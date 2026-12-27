@@ -35,7 +35,8 @@ const VIEWS: Record<string, { l: string; cols: Col['k'][] }> = L({
 // '(WPS yok)' is the stored marker for rows without a WPS code.
 const wps = (c: string) => (c === '(WPS yok)' ? tx('(no WPS)') : c);
 
-export default async function Maliyet({ searchParams }: { searchParams: { p?: string; d?: string; ct?: string; v?: string; pb?: string; kur?: string } }) {
+export default async function Maliyet(props: { searchParams: Promise<{ p?: string; d?: string; ct?: string; v?: string; pb?: string; kur?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const { projects, pid } = await loadProjects(supabase, searchParams.p);
   const C = await resolveCur(supabase, pid, searchParams.pb, searchParams.kur);

@@ -12,7 +12,8 @@ import { createNcr, renewQr } from '../../actions';
 import { fmtDate } from '@/lib/format';
 
 /** The page the QR opens: location recognised → open NCRs, mark on plan, open NCR. */
-export default async function Lokasyon({ params }: { params: { token: string } }) {
+export default async function Lokasyon(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['site_locations']);
   const { data: l } = await supabase.from('site_locations').select('id').eq('qr_token', params.token).maybeSingle();

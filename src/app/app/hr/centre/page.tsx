@@ -19,7 +19,8 @@ type Overview = { active: number; units: { name: string | null; n: number }[]; m
 const SHOW = 200;
 
 /** People centre: documents that ran out, pending leave, who came and left, where employees are. ?d=<document> lists the people to renew, &p=<project> only those of one project. */
-export default async function PeopleCentre({ searchParams: sp }: { searchParams: { d?: string; p?: string } }) {
+export default async function PeopleCentre(props: { searchParams: Promise<{ d?: string; p?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const rights = await loadRights(supabase, 'hr'), canRenew = rights.has('hr.employees.change');
   if (!rights.has('hr.employees.view')) redirect('/app/hr'); // without the permission everyone sees only their own card there

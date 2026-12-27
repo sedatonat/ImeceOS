@@ -8,7 +8,9 @@ import { saveFieldPerms } from '../../actions';
 import { tx } from '@/lib/tx';
 
 /** Screen 5 · Field permissions of a role: pick a module → set fields from the list to hidden / read / write. */
-export default async function RoleFields({ params, searchParams }: { params: { role: string }; searchParams: { m?: string } }) {
+export default async function RoleFields(props: { params: Promise<{ role: string }>; searchParams: Promise<{ m?: string }> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase } = await requireAdmin();
   const [{ data: role }, { data: mp }, { data: fp }, { data: cols }] = await Promise.all([
     supabase.from('access_roles').select('*').eq('code', params.role).maybeSingle(), supabase.from('role_module_perms').select('*').eq('role_code', params.role),

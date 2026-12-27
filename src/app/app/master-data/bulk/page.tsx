@@ -18,7 +18,8 @@ const SHOWN = 300;
 export const maxDuration = 60;
 
 /** Bulk update from Excel: download a list, change it, see the differences, apply them, and take them back when needed. */
-export default async function Page({ searchParams: sp }: { searchParams: { id?: string } }) {
+export default async function Page(props: { searchParams: Promise<{ id?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const keys = Object.keys(TARGETS);

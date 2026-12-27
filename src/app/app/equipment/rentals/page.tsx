@@ -16,7 +16,8 @@ export const dynamic = 'force-dynamic';
  * External rental (on-hire / off-hire). Rent comes from the MR → RFQ → PO chain in Procurement (P-01, P-03); duration, minimum hire and idleness are tracked here.
  * The most common loss: a rented unit waiting after its job is done. Idle and overdue rentals show in red.
  */
-export default async function Rentals({ searchParams: sp }: { searchParams: { new?: string; ok?: string; err?: string } }) {
+export default async function Rentals(props: { searchParams: Promise<{ new?: string; ok?: string; err?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['@equipment']);
   const L = await lookups(supabase);

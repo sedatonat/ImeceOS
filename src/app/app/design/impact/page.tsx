@@ -20,7 +20,8 @@ type SP = { all?: string; p?: string; d?: string; t?: string; id?: string };
 const SPANS = [30, 60, 180];
 
 /** A drawing got a new revision: who still builds, orders, makes or inspects by the older one? */
-export default async function ImpactPage({ searchParams: sp }: { searchParams: SP }) {
+export default async function ImpactPage(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), span = SPANS.find((n) => String(n) === sp.d) ?? 60, [projects, names, rights, { data: rows, error }] = await Promise.all([loadProjects(supabase), loadNames(supabase), loadRights(supabase, 'design'), fetchAll<Impact>(() => supabase.rpc('en_impact', { p_from: addDays(todayIst(), -span), p_project: sp.p ?? null }), 'document_id')]);
   if (error) throw new Error(error.message);
   const can = rights.has('design.plan.change'), list = [...rows].sort(byWeight), url = (o: Partial<SP>) => { const q = new URLSearchParams(Object.entries({ p: sp.p, d: sp.d, t: sp.t, ...o }).filter(([, v]) => v) as [string, string][]).toString(); return `/app/design/impact${q ? `?${q}` : ''}`; };

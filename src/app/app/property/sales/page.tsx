@@ -17,7 +17,8 @@ type SP = { b?: string; t?: string; id?: string; do?: string; q?: string };
 const TONE: Record<SaleStep, Tone> = { late: 'danger', deed_due: 'warn', paying: 'info', done: 'ok', cancelled: 'muted' };
 
 /** Every sale with what is paid, what comes next, and whether the keys and the title deed are given. */
-export default async function Sales({ searchParams: sp }: { searchParams: SP }) {
+export default async function Sales(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const rights = await loadRights(supabase, 'property');
   if (!rights.has('property.deals.view')) return <div><PageTitle title={tx('Sales')} /><div className="p-4 sm:p-6"><NoSight /></div></div>;

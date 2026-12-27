@@ -9,7 +9,8 @@ import { NoAccess, RangeBar } from '../nav';
 import { tx } from '@/lib/tx';
 
 /** General ledger (account statement): the chosen account and sub-accounts, optional party filter; opening and running balance. */
-export default async function Defter({ searchParams: sp }: { searchParams: { hesap?: string; cari?: string; bas?: string; bit?: string } }) {
+export default async function Defter(props: { searchParams: Promise<{ hesap?: string; cari?: string; bas?: string; bit?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const P = await accPerms(supabase);
   if (!P.view) return <div><PageHead title={tx('General ledger')} /><NoAccess /></div>;

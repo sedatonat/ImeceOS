@@ -41,7 +41,8 @@ const DeviceDonut = ({ rows }: { rows: Count[] }) => (rows.length
   ? <Donut unit={tx('sessions')} parts={rows.map((r, i) => ({ label: device(r.name), v: r.n, tone: TONES[i % 3] }))} />
   : <Empty compact title={tx('No visits yet')} />);
 
-export default async function Visits({ searchParams }: { searchParams: { tab?: string; days?: string } }) {
+export default async function Visits(props: { searchParams: Promise<{ tab?: string; days?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireAdmin();
   const tab = ['live', 'traffic', 'behaviour', 'conversion'].includes(searchParams.tab ?? '') ? searchParams.tab! : 'overview';
   const days = [7, 30, 90, 365].includes(Number(searchParams.days)) ? Number(searchParams.days) : 30;

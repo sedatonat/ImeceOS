@@ -8,7 +8,8 @@ import { tx } from '@/lib/tx';
 import PrintButton from '../../../reports/vendor-suggest/PrintButton';
 
 /** The ticket on one sheet: to sign on paper, or to send with the signature that was given on the screen. No prices. */
-export default async function TicketPrint({ searchParams }: { searchParams: { id?: string } }) {
+export default async function TicketPrint(props: { searchParams: Promise<{ id?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const { data } = await supabase.from('st_tickets').select('*, projects(job_no, name), vendors(name)').eq('id', searchParams.id ?? '').maybeSingle();
   if (!data) notFound();

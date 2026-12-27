@@ -12,7 +12,8 @@ import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
 
 /** Client progress payment (payment application): cumulative % on SOV lines, deductions, client approval, collection. */
-export default async function IsverenHakedis({ searchParams }: { searchParams: { p?: string; pb?: string; kur?: string } }) {
+export default async function IsverenHakedis(props: { searchParams: Promise<{ p?: string; pb?: string; kur?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['fin_client_billings']);
   const { projects, pid } = await loadProjects(supabase, searchParams.p);

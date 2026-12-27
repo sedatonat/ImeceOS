@@ -35,7 +35,9 @@ function ActivityForm({ itpId, a, checklists, nextSeq }: { itpId: string; a?: an
 }
 
 /** ITP detail: activity table (party × intervention code), approval status, activity × location progress matrix. */
-export default async function Itp({ params, searchParams: sp }: { params: { id: string }; searchParams: { tab?: string; lv?: string; edit?: string; ok?: string; err?: string } }) {
+export default async function Itp(props: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; lv?: string; edit?: string; ok?: string; err?: string }> }) {
+  const sp = await props.searchParams;
+  const params = await props.params;
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;

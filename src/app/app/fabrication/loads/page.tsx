@@ -28,7 +28,8 @@ type State = 'yard' | 'road' | 'here';
 const stateOf = (b: Load): State => (b.arrived_on ? 'here' : b.sent_on ? 'road' : 'yard');
 
 /** What stands on which truck: loaded in the yard, on the road, arrived. A piece that was not on the truck shows on the day it is missed, not on the day the crane needs it. */
-export default async function Loads({ searchParams: sp }: { searchParams: SP }) {
+export default async function Loads(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), rights = await loadRights(supabase, 'fabrication');
   if (!rights.has('fabrication.records.view')) return <div><PageTitle title={tx('Truckloads')} /><div className="p-4 sm:p-6"><NoSight /></div></div>;
   const today = todayIst(), can = rights.has('fabrication.loads.change'), [loads, projects, on] = await Promise.all([loadLoads(supabase), loadProjects(supabase), fetchAll<{ id: string; load_id: string; weight_kg: number | null; fix: string | null }>(() => supabase.from('fb_pieces').select('id, load_id, weight_kg, fix').not('load_id', 'is', null))]);

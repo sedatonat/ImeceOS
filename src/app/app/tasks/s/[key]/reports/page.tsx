@@ -8,7 +8,8 @@ import { istDay } from '@/lib/day';
 export const dynamic = 'force-dynamic';
 
 /** Reports (Jira): distribution by status, work type and assignee; creation trend; resolution time. */
-export default async function SpaceReports({ params }: { params: { key: string } }) {
+export default async function SpaceReports(props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   const { cat, sp, items, P } = await spaceData(params.key);
   if (!cat.ok) return <NotInstalled />;
   const t = todayTR();

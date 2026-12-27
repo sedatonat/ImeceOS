@@ -16,7 +16,8 @@ const GROUPS: { key: string; title: string; test: (p: Profile) => boolean }[] = 
 ]);
 const COLS: [string, string][] = L([['name', 'User'], ['created_at', 'Signed up'], ['last_seen_at', 'Last seen']]);
 
-export default async function Users({ searchParams }: { searchParams: { sirala?: string; yon?: string } }) {
+export default async function Users(props: { searchParams: Promise<{ sirala?: string; yon?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireAdmin();
   const key = searchParams.sirala ?? 'last_seen_at';
   const asc = searchParams.yon === 'artan';

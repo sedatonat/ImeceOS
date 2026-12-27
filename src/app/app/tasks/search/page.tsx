@@ -15,7 +15,8 @@ import DeleteButton from '@/components/DeleteButton';
 export const dynamic = 'force-dynamic';
 
 /** Query (TQL, the Jira JQL counterpart) + saved filters. The list view is fed from here too. */
-export default async function Search({ searchParams }: { searchParams: { all?: string; q?: string; text?: string; filter?: string; ok?: string; err?: string; csv?: string } }) {
+export default async function Search(props: { searchParams: Promise<{ all?: string; q?: string; text?: string; filter?: string; ok?: string; err?: string; csv?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   const cat = await loadCatalog(supabase);
   if (!cat.ok) return <NotInstalled />;

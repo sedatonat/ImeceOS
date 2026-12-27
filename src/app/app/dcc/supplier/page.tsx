@@ -7,10 +7,11 @@ import { DCC_BASE, SD_ST, SD_PKG, today } from '@/lib/dcc';
 import { DHead, Tag, Btn, Ok } from '../kit';
 
 /** Supplier document packages (Aconex Supplier Documents › Active Packages): progress summary per package. */
-export default async function Packages({ searchParams: sp }: { searchParams: { status?: string; ok?: string } }) {
+export default async function Packages(props: { searchParams: Promise<{ status?: string; ok?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase: s, org } = await dccPage();
   if (!org.is_home) redirect(`${DCC_BASE}/supplier/items`);
-  const p = curProject();
+  const p = await curProject();
   const status = sp.status === 'draft' || sp.status === 'closed' || sp.status === 'all' ? sp.status : 'active';
   let q: any = s.from('dc_sd_packages').select('id, number, description, status, supplier_days, review_days, created_at, activated_at, project_id, projects(job_no), supplier:dc_orgs!dc_sd_packages_supplied_by_fkey(code, name), po(number), vdr_items(id, submission_status, required_date)').eq('owner_org', org.id).order('number');
   if (status !== 'all') q = q.eq('status', status);

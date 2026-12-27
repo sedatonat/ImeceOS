@@ -11,7 +11,8 @@ import DeleteButton from '@/components/DeleteButton';
 export const dynamic = 'force-dynamic';
 
 /** Filters (Jira): saved queries; starred ones show in the left panel. Default filters are ready for everyone. */
-export default async function Filters({ searchParams }: { searchParams: { q?: string; ok?: string; err?: string; new?: string } }) {
+export default async function Filters(props: { searchParams: Promise<{ q?: string; ok?: string; err?: string; new?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   const [{ data: fl }, { data: st }, { P }] = await Promise.all([
     supabase.from('tm_filters').select('*').order('name'),

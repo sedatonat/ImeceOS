@@ -13,7 +13,8 @@ export const dynamic = 'force-dynamic';
 
 type SP = { all?: string; s?: string; o?: string; g?: string; p?: string; f?: string; q?: string; ok?: string; err?: string };
 
-export default async function Assets({ searchParams: sp }: { searchParams: SP }) {
+export default async function Assets(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const L = await lookups(supabase);
   if (!L.ok) return <NotInstalled />;

@@ -6,7 +6,8 @@ import { GRIDS } from '@/lib/grids';
 import { tx } from '@/lib/tx';
 
 /** RFQ line item search: every requested line, with the terms of its RFQ. */
-export default async function RfqLineSearch({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function RfqLineSearch(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   return (
     <div>

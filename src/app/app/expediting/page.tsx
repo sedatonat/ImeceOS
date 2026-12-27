@@ -11,7 +11,8 @@ import { loadPackageFloats } from '@/lib/proc-float-load';
 import { todayIst } from '@/lib/day';
 
 /** Expediting board: approved but not fully received orders; ROS risk, last contact, next follow-up, VDR delay. */
-export default async function Takip({ searchParams }: { searchParams: { all?: string; risk?: string } }) {
+export default async function Takip(props: { searchParams: Promise<{ all?: string; risk?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const [{ data: pos }, { data: lines }, { data: logs }, { data: vdr }] = await Promise.all([
     supabase.from('v_po').select('id, number, title, vendor_name, status, gross_total, currency').eq('status', 'approved').neq('po_type', 'SC').order('number'),   // a subcontract brings no material to chase

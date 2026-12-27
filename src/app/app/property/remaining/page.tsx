@@ -24,7 +24,8 @@ const STATE = L({ paid: 'Cost and profit are covered', free: 'The cost is covere
 const pc = (v: number) => pctText(fmtNum(v * 100, 1));
 
 /** How low the price of what is left may go: expected cost and wanted profit, less what is sold already. */
-export default async function Remaining({ searchParams: sp }: { searchParams: { b?: string } }) {
+export default async function Remaining(props: { searchParams: Promise<{ b?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), rights = await loadRights(supabase, 'property');
   const head = <PageTitle title={tx('Lowest price')} sub={tx('How far the price of what is left can go down without losing the cost or the profit')} />;
   if (!rights.has('property.floor.view')) return <div>{head}<div className="p-4 sm:p-6"><div className="card"><Empty title={tx('Cost and profit are not shown to you')} text={tx('That needs the right “Lowest price: see it with the cost behind it”.')} /></div></div></div>;

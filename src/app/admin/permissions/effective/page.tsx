@@ -6,7 +6,8 @@ import { ACTS, PMODS, PGROUPS, compute, fieldsOf, modByKey, accLabel } from '@/l
 import { tx } from '@/lib/tx';
 
 /** Screen 9 · Effective permission: what a user can actually see and write, and why (role / field rule / exception). */
-export default async function Effective({ searchParams }: { searchParams: { u?: string; m?: string } }) {
+export default async function Effective(props: { searchParams: Promise<{ u?: string; m?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireAdmin();
   const { data: people } = await supabase.from('profiles').select('id, first_name, last_name, email, role').eq('status', 'active').order('first_name');
   const u = people?.find((p) => p.id === searchParams.u) ?? people?.[0];

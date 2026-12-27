@@ -18,7 +18,8 @@ import { tx } from '@/lib/tx';
 const IC: Record<string, any> = { Truck, Warehouse, ShoppingCart, KanbanSquare, HardHat, ShieldAlert, Tractor, Wallet, FolderOpen, BarChart3, Database, Workflow };
 
 /** Module selection: first screen after sign-in. Modules enabled for the company and visible to the user; the last used one is highlighted. */
-export default async function Launcher({ searchParams }: { searchParams?: { modul?: string } }) {
+export default async function Launcher(props: { searchParams?: Promise<{ modul?: string }> }) {
+  const searchParams = await props.searchParams;
   // At sign-in everyone sees the organization chart; module selection is reached with ?modul=1.
   // The administrator of a new company starts here, with the list of what to do first.
   const { supabase, user, profile } = await requireActive();
@@ -29,7 +30,7 @@ export default async function Launcher({ searchParams }: { searchParams?: { modu
   const can = (a: (typeof APPS)[number]) => a.groups({}).some((g) => g.items.some((it) => { const m = modOfPath(it.href.split('?')[0]); return !m || !hidden.includes(m.key); }));
   const list = APPS.filter((a) => org.includes(a.key) && can(a));
   const off = APPS.filter((a) => !org.includes(a.key));
-  const last = appByKey(cookies().get('app')?.value); const lastOk = last && list.includes(last) ? last : undefined;
+  const last = appByKey((await cookies()).get('app')?.value); const lastOk = last && list.includes(last) ? last : undefined;
   const h = new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', hour: 'numeric', hour12: false });
   const hi = +h < 12 ? tx('Good morning') : +h < 18 ? tx('Good afternoon') : tx('Good evening');
   return (

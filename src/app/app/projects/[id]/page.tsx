@@ -15,7 +15,8 @@ import { ViewTabs, money, pct, points } from '../parts';
 import { addDays, cpm, isLate } from '@/lib/schedule';
 
 /** Project 360: progress against the plan, what needs a look today, value, people, last lost time incident and weather; below it the project card: procurement summary + schedule progress, overdue on critical path, open NCRs, open permits, LTIFR. */
-export default async function ProjectCard({ params }: { params: { id: string } }) {
+export default async function ProjectCard(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireActive();
   const { data: p } = await supabase.from('projects').select('*').eq('id', params.id).maybeSingle();
   if (!p) notFound();

@@ -21,7 +21,8 @@ type SP = { p?: string; d?: string };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Written in the afternoon: which crew does what tomorrow, with which machine. What does not fit together is said before the crews have left. */
-export default async function TomorrowPage({ searchParams: sp }: { searchParams: SP }) {
+export default async function TomorrowPage(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), projects = await loadProjects(supabase), project = projects.of(sp.p);
   const next = await nextDay(supabase, today), day = sp.d && DAY.test(sp.d) && sp.d <= addDays(today, 30) ? sp.d : next;
   const title = day === next ? tx('Tomorrow on site') : day < today ? tx('The plan of {d}', { d: fmtDay(day) }) : day === today ? tx('Today on site') : tx('The plan of {d}', { d: fmtDay(day) });
@@ -50,7 +51,7 @@ export default async function TomorrowPage({ searchParams: sp }: { searchParams:
     </div>);
 }
 
-type HeadType = (p: { children?: React.ReactNode }) => JSX.Element;
+type HeadType = (p: { children?: React.ReactNode }) => React.JSX.Element;
 
 /** What reaches the site on the day, by the clock: from the registers, nothing is typed here. */
 function Comes({ f }: { f: DayFacts }) {

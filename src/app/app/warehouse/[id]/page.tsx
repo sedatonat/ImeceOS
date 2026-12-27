@@ -23,7 +23,8 @@ import { fmtDateTime } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import DeleteButton from '@/components/DeleteButton';
 
-export default async function StockDoc({ params }: { params: { id: string } }) {
+export default async function StockDoc(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireActive();
   const { data: d } = await supabase.from('stock_docs').select('*, w:warehouses!stock_docs_warehouse_id_fkey(code, name), tw:warehouses!stock_docs_to_warehouse_id_fkey(code, name), projects(job_no), vendors(name), shipments(scn), sc:po!stock_docs_for_po_fkey(id, number, vendors(name))').eq('id', params.id).maybeSingle();
   if (!d) notFound();

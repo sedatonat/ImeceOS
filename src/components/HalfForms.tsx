@@ -5,7 +5,7 @@ import { sendsAction } from '@/lib/did';
 import { keep, offer, onlyInTab, readHalves, without, type Field, type Half } from '@/lib/half-forms';
 import { fmtDateTime } from '@/lib/format';
 import { tx } from '@/lib/tx';
-import { elems, keepable, setValue, sigOf as fullSig } from './FormKeeper';
+import { elems, keepable, setValue, sigOf } from './FormKeeper';
 
 /*
  * HalfForms: what was typed into a form that was never saved is kept in this browser, and offered again when the person
@@ -19,8 +19,6 @@ const load = (user: string, path: string) => { try { return readHalves(box(path)
 const store = (user: string, path: string, all: Half[]) => { try { if (all.length) box(path).setItem(PRE + user, JSON.stringify(all)); else box(path).removeItem(PRE + user); } catch { /* no room or no storage: nothing is kept */ } };
 export const clearHalves = () => { for (const s of ['localStorage', 'sessionStorage'] as const) try { Object.keys(window[s]).filter((k) => k.startsWith(PRE)).forEach((k) => window[s].removeItem(k)); } catch { /* no storage */ } };
 
-// Without the framework's own hidden fields: their names change with every release of the site.
-const sigOf = (f: HTMLFormElement) => fullSig(f).split('|').filter((x) => !x.startsWith('$ACTION')).join('|');
 const fits = (f: HTMLFormElement) => !f.hasAttribute('data-nodraft') && sendsAction({ target: f }) && elems(f).filter(keepable).length >= 3;
 const titleOf = (f: HTMLFormElement) => (f.closest('[role="dialog"], section, main')?.querySelector('h1, h2, h3')?.textContent ?? document.title).trim().slice(0, 80);
 

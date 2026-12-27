@@ -41,7 +41,8 @@ const next = ({ r, f, pts, st }: Item, bills: Bills): string => {
 };
 
 /** Final accounts of the subcontractors: what is still open before the last money goes out. */
-export default async function FinalAccounts({ searchParams: sp }: { searchParams: SP }) {
+export default async function FinalAccounts(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), [rights, projects, data, { data: ends }] = await Promise.all([loadRights(supabase, 'maliyet'), loadProjects(supabase), loadFinals(supabase), supabase.from('fin_prime_contracts').select('project_id, end_date').order('id').limit(500)]);
   const over = new Set((ends ?? []).filter((e) => e.end_date && e.end_date < today).map((e) => e.project_id as string)), can = rights.has('maliyet.hakedis.create'), agree = rights.has('maliyet.finals.agree');
   const all: Item[] = data.list.map((r) => { const f = data.final(r.po_id); return { r, f, pts: data.points(f), st: stageOf(r, f, data.bills, over.has(r.project_id) || projects.of(r.project_id)?.is_active === false, today) }; });

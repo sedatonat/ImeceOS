@@ -9,7 +9,8 @@ import { saveChecklist } from '../actions';
 export const dynamic = 'force-dynamic';
 
 /** Checklist templates (ITR / inspection form). Items: nonconforming, measurement (min/max/unit), text, photo; a critical item requires result C. */
-export default async function Checklists({ searchParams: sp }: { searchParams: { id?: string; new?: string; ok?: string; err?: string } }) {
+export default async function Checklists(props: { searchParams: Promise<{ id?: string; new?: string; ok?: string; err?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const { data, error } = await supabase.from('qc_checklists').select('*').order('code');
   if (error) return <NotInstalled />;

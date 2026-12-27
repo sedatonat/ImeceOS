@@ -6,7 +6,8 @@ import { GRIDS } from '@/lib/grids';
 import { tx } from '@/lib/tx';
 
 /** PO list: status tabs, quick search, filter chips (U-07). */
-export default async function PoSearch({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function PoSearch(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   return (
     <div>

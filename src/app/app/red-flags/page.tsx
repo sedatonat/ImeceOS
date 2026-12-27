@@ -13,7 +13,8 @@ import { tx } from '@/lib/tx';
 const FEW = 8;
 
 /** Red-flag board: procurement irregularities on one screen. Tabs = flag type with counts; search narrows the rows. */
-export default async function RedFlags({ searchParams }: { searchParams: { all?: string; durum?: string; q?: string; level?: string } }) {
+export default async function RedFlags(props: { searchParams: Promise<{ all?: string; durum?: string; q?: string; level?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const flags = await redFlagBoard(supabase);
   const q = (searchParams.q ?? '').trim().toLowerCase();

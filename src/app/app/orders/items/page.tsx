@@ -6,7 +6,8 @@ import { GRIDS } from '@/lib/grids';
 import { tx } from '@/lib/tx';
 
 /** PO items: tabbed by PO status. */
-export default async function PoLineSearch({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function PoLineSearch(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   return (
     <div>

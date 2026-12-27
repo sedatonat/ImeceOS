@@ -19,7 +19,8 @@ import { numberInput } from '@/lib/number';
 type SP = { c?: string; d?: string; w?: string; m?: string };
 
 /** Meals: how many to order for tomorrow, how many ate, and whether the caterer's invoice agrees with that. */
-export default async function Meals({ searchParams: sp }: { searchParams: SP }) {
+export default async function Meals(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const today = todayIst(), [camps, rights, vendors] = await Promise.all([loadCamps(supabase), loadRights(supabase, 'camp'), loadVendors(supabase)]), cur = camps.of(sp.c) ?? camps.live[0];
   const head = <PageTitle title={tx('Meals')} sub={cur ? `${cur.name} · ${camps.job(cur)}` : tx('What to order, who ate, and whether the invoice is right')}><CampPick camps={camps} cur={cur?.id} one keep={{ w: sp.w }} /></PageTitle>;

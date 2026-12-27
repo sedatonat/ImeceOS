@@ -4,7 +4,8 @@ import { todayIst } from '@/lib/day';
 import Lookahead from './Lookahead';
 
 /** One project at a time: the work of the next six weeks, what holds it, and what was promised. */
-export default async function Page({ searchParams: sp }: { searchParams: { p?: string } }) {
+export default async function Page(props: { searchParams: Promise<{ p?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const can = (k: string) => supabase.rpc('has_perm', { p_org: org, p_key: k }).then((r) => !!r.data);

@@ -19,7 +19,8 @@ import { CampPick, NoCamp } from '../parts';
 type SP = { c?: string; m?: string; v?: string };
 
 /** What each firm owes for beds and meals of a month, with the nights of every person as proof, and the receivable that comes out of it. */
-export default async function CampFirms({ searchParams: sp }: { searchParams: SP }) {
+export default async function CampFirms(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const today = todayIst(), [camps, rights, vendors] = await Promise.all([loadCamps(supabase), loadRights(supabase, 'camp'), loadVendors(supabase)]);
   const month = /^\d{4}-\d{2}/.test(sp.m ?? '') ? monthOf(`${sp.m!.slice(0, 7)}-01`) : addMonths(monthOf(today), -1), over = lastDay(month) < today, cur = sp.c ? camps.of(sp.c) : null;

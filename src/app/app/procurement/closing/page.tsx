@@ -24,7 +24,8 @@ const TONE: Record<CloseGroup, Tone> = { ready: 'ok', rest: 'gold', invoice: 'wa
 const nq = (n: number) => fmtNum(n, n % 1 ? 2 : 0);
 
 /** Approved orders that stay open after the work is over: they keep money tied up in the budget and hide the ones that are really late. */
-export default async function Closing({ searchParams: sp }: { searchParams: SP }) {
+export default async function Closing(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst();
   const [all, rights, projects, people] = await Promise.all([loadOpenOrders(supabase), loadRights(supabase, 'procurement'), loadProjects(supabase), loadPeople(supabase)]);
   const url = (o: Partial<SP>) => { const q = new URLSearchParams(Object.entries({ v: sp.v, p: sp.p, ...o }).filter(([, v]) => v) as [string, string][]).toString(); return `/app/procurement/closing${q ? `?${q}` : ''}`; };

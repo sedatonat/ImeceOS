@@ -6,7 +6,8 @@ import { addProfile, removeProfile, saveProfile } from '../actions';
 import { tx, localName } from '@/lib/tx';
 import DeleteButton from '@/components/DeleteButton';
 
-export default async function Profiles({ searchParams }: { searchParams: { p?: string } }) {
+export default async function Profiles(props: { searchParams: Promise<{ p?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, orgId, orgName, can, orgAdmin } = await requireOrg();
   const [{ data: rows }, { data: perms }, { data: modules }, { data: links }] = await Promise.all([
     supabase.from('access_profiles').select('id, name, is_system').eq('org_id', orgId).order('name'),

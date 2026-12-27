@@ -14,7 +14,8 @@ import { NoAccess } from '../nav';
 import { fromEquipment, removeAsset, runDepreciation, saveAsset, undoDepreciation } from './actions';
 
 /** Fixed asset cards, their book value, and the depreciation of the month. */
-export default async function Page({ searchParams: sp }: { searchParams: { id?: string; d?: string; show?: string; q?: string } }) {
+export default async function Page(props: { searchParams: Promise<{ id?: string; d?: string; show?: string; q?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const P = await accPerms(supabase);
   const { data: can } = await supabase.rpc('has_perm', { p_org: P.org, p_key: 'acc.assets.manage' });

@@ -3,7 +3,8 @@ import { createClient } from '@/lib/supabase/server';
 import { tx } from '@/lib/tx';
 
 // Revision file: gives a short-lived signed link to users who can see the revision under RLS. ?inline=1 opens in the browser (preview).
-export async function GET(req: NextRequest, { params }: { params: { rev: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ rev: string }> }) {
+  const params = await props.params;
   const s = createClient();
   const { data: r } = await s.from('dc_revisions').select('storage_path, file_name, document_id').eq('id', params.rev).maybeSingle();
   const back = (path: string, message: string) => NextResponse.redirect(new URL(`/app/dcc/documents${path}?hata=${encodeURIComponent(message)}`, req.url));

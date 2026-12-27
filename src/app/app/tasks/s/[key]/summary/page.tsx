@@ -9,7 +9,8 @@ import { istDay } from '@/lib/day';
 export const dynamic = 'force-dynamic';
 
 /** Space summary (Jira): last 7 days, status distribution, priority, work types, recent activity. */
-export default async function SpaceSummary({ params }: { params: { key: string } }) {
+export default async function SpaceSummary(props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   const { supabase, cat, sp, items, P } = await spaceData(params.key);
   if (!cat.ok) return <NotInstalled />;
   const t = todayTR(), wk = addDays(t, -7);

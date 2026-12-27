@@ -17,7 +17,8 @@ import { PageTitle } from '../../../supply-chain/PageTitle';
 import { saveCrewFirms, saveHourCost, saveJob, takeRealRate } from '../actions';
 
 /** What one unit should take, what it really takes, what an hour costs, and which firm a crew belongs to. */
-export default async function ResultSetup({ searchParams: sp }: { searchParams: { p?: string } }) {
+export default async function ResultSetup(props: { searchParams: Promise<{ p?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), projects = await loadProjects(supabase), project = projects.of(sp.p) ?? projects.live[0];
   if (!project) return <div><PageTitle title={tx('Norms and crews')} /><div className="p-4 sm:p-6"><Empty title={tx('No project yet')} /></div></div>;
   const [jobs, real, costs, crews, vendors, rights, wps, { data: price }] = await Promise.all([loadJobs(supabase, project.id), loadJobRates(supabase, addDays(today, -60), project.id), loadHourCosts(supabase), loadCrews(supabase, 30).then((l) => l.filter((c) => c.project_id === project.id)), loadVendors(supabase), loadRights(supabase, 'saha'),

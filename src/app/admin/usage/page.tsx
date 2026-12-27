@@ -27,7 +27,8 @@ function change(now: number, before: number) {
   return tx('{p}% against the previous period', { p: p > 0 ? `+${p}` : String(p) });
 }
 
-export default async function Usage({ searchParams }: { searchParams: { tab?: string; days?: string } }) {
+export default async function Usage(props: { searchParams: Promise<{ tab?: string; days?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireAdmin();
   const tab = searchParams.tab === 'people' ? 'people' : 'modules';
   const days = [7, 30, 90, 365].includes(Number(searchParams.days)) ? Number(searchParams.days) : 30;

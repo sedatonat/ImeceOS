@@ -22,7 +22,8 @@ const TABS: [string, string, string][] = L([
 const CAT_TR: Record<string, string> = L({ TODO: 'To do', IN_PROGRESS: 'Ongoing', DONE: 'Finished' });
 
 /** Task management admin settings (Jira: Settings › Jira admin settings › Work items). Changes apply to all spaces. */
-export default async function TaskAdmin({ searchParams }: { searchParams: { tab?: string; w?: string; t?: string; id?: string; ok?: string; err?: string } }) {
+export default async function TaskAdmin(props: { searchParams: Promise<{ tab?: string; w?: string; t?: string; id?: string; ok?: string; err?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, profile } = await requireActive();
   if (profile.role !== 'admin') return <div className="p-10"><p className="kicker">{tx('Permission')}</p><h1 className="tracking-[-0.01em] mt-1 text-[22px] font-semibold">{tx('These settings are open to the site admin only')}</h1><p className="mt-2 text-sm text-muted">{tx('Work types, statuses and workflows affect all spaces.')}</p></div>;
   const cat = await loadCatalog(supabase);

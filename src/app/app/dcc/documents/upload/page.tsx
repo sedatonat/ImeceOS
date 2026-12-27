@@ -15,9 +15,10 @@ const nextRev = (revs: string[]) => {
 };
 
 /** Add / update documents (Aconex Add/Update Documents): new document, new revision of the selected document (?doc= or ?revs=), placeholder (?placeholder=1), supplier submission (?sd=). */
-export default async function UploadPage({ searchParams: sp }: { searchParams: { project?: string; doc?: string; revs?: string | string[]; sd?: string; placeholder?: string } }) {
+export default async function UploadPage(props: { searchParams: Promise<{ project?: string; doc?: string; revs?: string | string[]; sd?: string; placeholder?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase: s, org } = await dccPage();
-  const init: UploadInit = { project_id: sp.project || curProject() || undefined, placeholder: sp.placeholder === '1' };
+  const init: UploadInit = { project_id: sp.project || (await curProject()) || undefined, placeholder: sp.placeholder === '1' };
   let title = sp.placeholder === '1' ? tx('Add a placeholder') : tx('Add document');
   let docId = sp.doc;
   if (!docId && sp.revs) {

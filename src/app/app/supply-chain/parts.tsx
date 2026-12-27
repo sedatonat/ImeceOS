@@ -13,7 +13,7 @@ import { tx, uiLocale } from '@/lib/tx';
 export function useUrlState(key: string, init = ''): [string, (v: string) => void] {
   const sp = useSearchParams();
   const [v, setV] = useState(sp.get(key) ?? init);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const set = (next: string) => {
     setV(next);

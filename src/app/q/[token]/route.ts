@@ -5,7 +5,8 @@ import { createClient } from '@/lib/supabase/server';
 /** Short address of a QR label: /q/<code>, for a room, a paper copy of a drawing (0142) or a piece from the shop (0163).
  *  If the app is installed, iOS Universal Link / Android App Link opens this address in the app (/.well-known files);
  *  otherwise this page runs: it counts the scan and redirects to the NCR location page. Without a session it returns here after sign-in. */
-export async function GET(req: Request, { params }: { params: { token: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ token: string }> }) {
+ const params = await props.params;
   const origin = new URL(req.url).origin;
   const token = params.token.replace(/[^\w-]/g, '');
   const s = createClient();

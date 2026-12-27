@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
-import { headers } from 'next/headers';
-import { isRedirectError, getURLFromRedirectError } from 'next/dist/client/components/redirect';
+import { getURLFromRedirectError } from 'next/dist/client/components/redirect';
+import { isRedirectError } from 'next/dist/client/components/redirect-error';
+import { sentHeader } from './request';
 import { tx, L } from './tx';
 import { dbMessage } from './db-message';
 
@@ -89,7 +90,7 @@ export function humanError(e: unknown): string {
 
 /** Path (+ query) of the page the request came from, with `hata` and `ok` removed by withParam. */
 function backUrl(): string {
-  const ref = headers().get('referer') || '/app';
+  const ref = sentHeader('referer') || '/app';
   let u: URL;
   try { u = new URL(ref); } catch { u = new URL('https://x/app'); }
   return u.pathname + u.search;

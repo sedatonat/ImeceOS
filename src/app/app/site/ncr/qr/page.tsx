@@ -10,7 +10,8 @@ import { renewQr, bulkLocations } from '../actions';
 
 /** Room QR codes: pick a floor → tick rooms → generate and print labels for the selected ones.
  *  The QR holds a short address (/q/<code>): opens in the app if installed, otherwise on the web. */
-export default async function MahalQR({ searchParams }: { searchParams: { p?: string; kat?: string; f?: string; ok?: string } }) {
+export default async function MahalQR(props: { searchParams: Promise<{ p?: string; kat?: string; f?: string; ok?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['site_locations']);
   const { data: projects } = await supabase.from('projects').select('id, job_no, name').order('job_no');

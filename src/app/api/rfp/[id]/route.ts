@@ -3,7 +3,8 @@ import { csvResponse } from '@/lib/csv';
 import { tx } from '@/lib/tx';
 
 // RFP: request-for-quotation table to send to the vendor; price and delivery columns are blank.
-export async function GET(_: Request, { params }: { params: { id: string } }) {
+export async function GET(_: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const s = createClient();
   const { data: { user } } = await s.auth.getUser();
   if (!user) return new Response(tx('No session'), { status: 401 });

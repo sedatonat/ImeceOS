@@ -39,7 +39,7 @@ export default function LojistikClient({ data }: { data: LgData }) {
   const [wall, setWall] = useState(false);
   const [, force] = useState(0);
   const mapRef = useRef<MlMap | null>(null);
-  const hoverT = useRef<ReturnType<typeof setTimeout>>();
+  const hoverT = useRef<ReturnType<typeof setTimeout>>(undefined);
   const tour = useRef(0);
 
   // Clock: real time (1×) by default. 10× / 60× can be picked for presentations; positions freeze when paused.

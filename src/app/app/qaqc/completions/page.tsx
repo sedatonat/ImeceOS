@@ -14,7 +14,8 @@ export const dynamic = 'force-dynamic';
 
 /** Completions: system / subsystem → certificate. EPC: MC → RFC → RFSU; building: partial handover → provisional acceptance → final acceptance.
  *  Signature conditions are in the database (qc_system_blockers): open punch, pending inspection, open major/critical NCR, previous certificate. */
-export default async function Completions({ searchParams: sp }: { searchParams: { id?: string; p?: string; ok?: string; err?: string } }) {
+export default async function Completions(props: { searchParams: Promise<{ id?: string; p?: string; ok?: string; err?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['@quality']);
   const L = await lookups(supabase);

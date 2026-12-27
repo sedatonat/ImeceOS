@@ -25,7 +25,8 @@ const AT = '/app/site/man-days', DAY = /^\d{4}-\d{2}-\d{2}$/, OWN = 'own';
 const sign = (x: number | null) => (x === null ? '' : Math.abs(x) < 0.005 ? pctText('0') : `${x > 0 ? '+' : '−'}${pctText(fmtNum(Math.abs(x) * 100, 0))}`);
 
 /** Four people count the same day: the foreman, the guard, the cook and the firm. Before a month is paid the four figures stand side by side. */
-export default async function ManDaysPage({ searchParams: sp }: { searchParams: SP }) {
+export default async function ManDaysPage(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), now = today.slice(0, 7), months = Array.from({ length: 6 }, (_, i) => addMonths(now, -i)), month = months.includes(sp.m ?? '') ? sp.m! : today.slice(8) < '11' ? months[1] : now;
   const [projects, vendors, rights, seen] = await Promise.all([loadProjects(supabase), loadVendors(supabase), loadRights(supabase, 'saha'), loadManMonths(supabase, months[5])]);
   const project = projects.of(sp.p), can = rights.has('saha.man_days.change'), firm = (v: string | null) => (v ? vendors.name(v) ?? '—' : tx('Our own people'));

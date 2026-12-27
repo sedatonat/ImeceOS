@@ -24,7 +24,8 @@ type SP = { v?: string; p?: string; mr?: string; line?: string; id?: string };
 const nq = (n: number) => fmtNum(n, n % 1 ? 2 : 0);
 
 /** What one site wants to buy while another site has more of it than it uses. */
-export default async function Surplus({ searchParams: sp }: { searchParams: SP }) {
+export default async function Surplus(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst();
   const [needs, asks, places, houses, rights, buying, people, stock] = await Promise.all([loadNeeds(supabase, sp.mr), loadAsks(supabase), supabase.from('projects').select('id, job_no, name, country, is_active').order('job_no').limit(500), supabase.from('warehouses').select('id, name, project_id').limit(1000), loadRights(supabase, 'warehouse'), loadRights(supabase, 'procurement'), loadPeople(supabase), sp.v === 'left' ? loadStock() : null]);
   const by = new Map((places.data ?? []).map((p) => [p.id as string, p])), name = (id: string | null) => (id ? by.get(id)?.name ?? '—' : '—'), land = (id: string) => by.get(id)?.country ?? null, house = (id: string) => (houses.data ?? []).find((w) => w.id === id)?.name ?? '—', near = (n: Need, s: Spot) => land(n.project_id) === land(s.project_id);

@@ -15,7 +15,8 @@ const TONE: Record<string, Tone> = { no_line: 'danger', not_billed: 'warn', part
 const sums = (list: Row[]) => { const by = new Map<string, number>(); for (const r of list) by.set(r.currency, (by.get(r.currency) ?? 0) + r.amount - r.done); return [...by].sort((a, b) => b[1] - a[1]).map(([c, n]) => `${fmtNum(n, 0)} ${c}`).join(' + ') || '—'; };
 
 /** Extra work that was agreed or already costs money, and has not reached a progress payment. */
-export default async function Unbilled({ searchParams: sp }: { searchParams: { p?: string } }) {
+export default async function Unbilled(props: { searchParams: Promise<{ p?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), [{ data, error }, projects] = await Promise.all([supabase.rpc('fin_unbilled'), loadProjects(supabase)]);
   if (error) throw new Error(error.message);
   const all = ((data ?? []) as Row[]).map((r) => ({ ...r, amount: Number(r.amount), done: Number(r.done) })), rows = all.filter((r) => !sp.p || r.project_id === sp.p).sort((a, b) => a.since.localeCompare(b.since)), bill = rows.filter((r) => r.kind === 'billing'), agree = rows.filter((r) => r.kind === 'agree');

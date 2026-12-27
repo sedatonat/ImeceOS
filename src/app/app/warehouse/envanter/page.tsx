@@ -12,7 +12,8 @@ import { createInventoryItem } from '../actions';
 import { AbcBadge } from '@/components/AbcBadge';
 import { findWords } from '@/lib/find-words';
 
-export default async function Envanter({ searchParams }: { searchParams: { all?: string; q?: string; stok?: string; v?: string; new?: string } }) {
+export default async function Envanter(props: { searchParams: Promise<{ all?: string; q?: string; stok?: string; v?: string; new?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['inventory_items:create']);
   let q = supabase.from('inventory_summary').select('*').order('inv_no', { ascending: false }).limit(300);

@@ -19,7 +19,8 @@ type SP = { b?: string; new?: string };
 const CURRENCIES = ['TRY', 'USD', 'EUR', 'GBP', 'RUB'];
 
 /** Buildings, their units, prices, the limits of the sales team and the legal rates. */
-export default async function Setup({ searchParams: sp }: { searchParams: SP }) {
+export default async function Setup(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const today = todayIst(), [buildings, rights, units, people, projects, set, rates, cash] = await Promise.all([loadBuildings(supabase), loadRights(supabase, 'property'), loadUnits(supabase), loadPeople(supabase), loadProjects(supabase), loadSettings(supabase), loadRates(supabase), loadCash(supabase)]);
   const cur = buildings.of(sp.b), edit = rights.has('property.units.change'), rules = rights.has('property.setup.change'), mine = cur ? units.filter((u) => u.building_id === cur.id) : [], blocks = [...new Set(mine.map((u) => u.block).filter(Boolean))].sort(), layouts = [...new Set(mine.map((u) => u.layout).filter(Boolean))].sort() as string[];

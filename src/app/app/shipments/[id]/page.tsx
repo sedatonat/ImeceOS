@@ -23,7 +23,9 @@ import DeleteButton from '@/components/DeleteButton';
 /** Keys are the values stored in the database. */
 const INSPECTION_TYPE: Record<string, string> = L({ 'Sevk öncesi muayene': 'Pre-shipment inspection', 'Fabrika kabul testi (FAT)': 'Factory acceptance test (FAT)', 'Ara muayene': 'Interim inspection', 'Saha kabul (SAT)': 'Site acceptance (SAT)', 'Feragat': 'Waiver' });
 
-export default async function ShipmentDetail({ params, searchParams }: { params: { id: string }; searchParams: { sekme?: string } }) {
+export default async function ShipmentDetail(props: { params: Promise<{ id: string }>; searchParams: Promise<{ sekme?: string }> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['inspections']);
   const { data: s } = await supabase.from('shipments').select('*, po(id, number, cls_inspection, cls_sds, blanket_id), vendors(name), projects(job_no), voyages(id, name), consignments(number, shipment_type)').eq('id', params.id).maybeSingle();

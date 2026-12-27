@@ -22,7 +22,8 @@ type SP = { need?: string; new?: string; add?: string; edit?: string; offer?: st
 const CURRENCIES = ['TRY', 'EUR', 'USD', 'GBP'];
 
 /** What money is needed for and what each bank asks for it, side by side and by the same measure: what it costs in a year with everything in it. */
-export default async function Offers({ searchParams: sp }: { searchParams: SP }) {
+export default async function Offers(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), rights = await loadRights(supabase, 'financing');
   if (!rights.has('financing.records.view')) return <div><PageTitle title={tx('Offers of the banks')} /><div className="p-4 sm:p-6"><NoSight /></div></div>;
   const today = todayIst(), can = rights.has('financing.loans.change'), decide = rights.has('financing.loans.decide');

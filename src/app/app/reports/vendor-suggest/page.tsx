@@ -8,7 +8,8 @@ import ReportNav, { allReports } from '../ReportNav';
 import PrintButton from './PrintButton';
 
 /** Vendor Suggest: the parameters first, then the report with pages, export and printing. */
-export default async function VendorSuggest({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function VendorSuggest(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const sp = searchParams;
   const def = REPORT_GRIDS.rp_rfq_vendor_suggest;

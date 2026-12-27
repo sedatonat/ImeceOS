@@ -8,7 +8,8 @@ import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
 import { createUosd } from '../actions';
 
-export default async function Uosd({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function Uosd(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['uosd']);
   const [{ data: rc }] = await Promise.all([

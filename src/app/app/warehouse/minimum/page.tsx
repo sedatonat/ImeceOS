@@ -19,7 +19,8 @@ const POLICY = labels<[string, string][]>([['fixed', 'Fixed quantity'], ['cover'
  * Suggestion is based on stock position: on hand + on the way (open on approved orders) + open requisitions (v_min_stock). Matches by stock code if the rule has one.
  * Warehouse chief defines → cost unit approves → the same material group is collected into one MR → MR opens (manually or automatically).
  */
-export default async function MinStock({ searchParams }: { searchParams: { w?: string; e?: string; new?: string } }) {
+export default async function MinStock(props: { searchParams: Promise<{ w?: string; e?: string; new?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['min_stock', '@org_admin', 'min_stock']);
   const [{ data: whs }, { data: rules }, { data: nums }] = await Promise.all([

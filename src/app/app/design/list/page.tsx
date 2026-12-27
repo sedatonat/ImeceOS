@@ -23,7 +23,8 @@ type SP = { p?: string; t?: string; q?: string; disc?: string; mine?: string; id
 const PAGE = 100;
 
 /** Every drawing and calculation with its days, its person and the work that waits for it. */
-export default async function DrawingList({ searchParams: sp }: { searchParams: SP }) {
+export default async function DrawingList(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive();
   const today = todayIst(), projects = await loadProjects(supabase), cur = projects.of(sp.p), ids = cur ? [cur.id] : projects.live.map((p) => p.id);
   const [docs, names, people, rights] = await Promise.all([loadDocs(supabase, ids), loadNames(supabase), loadPeople(supabase), loadRights(supabase, 'design')]);

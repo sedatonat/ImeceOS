@@ -27,7 +27,8 @@ const moved = (n: number) => (n ? (n === 1 ? tx('put off once') : tx('put off {n
 const STONE: Record<Decision['status'], Tone> = { waiting: 'gold', decided: 'gold', done: 'ok', rejected: 'muted', withdrawn: 'muted' };
 
 /** Board decisions: what waits for a board, what it decided, who signed, and what became of it. */
-export default async function Decisions({ searchParams: sp }: { searchParams: SP }) {
+export default async function Decisions(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive(), today = todayIst();
   const rights = await loadRights(supabase, 'rapor'), manage = rights.has('rapor.decisions.change'), sees = manage || rights.has('rapor.decisions.view');
   const [boards, meetings, { list, signs }, people, projects] = await Promise.all([loadBoards(supabase), loadMeetings(supabase, addDays(today, -400)), loadDecisions(supabase), loadPeople(supabase), loadProjects(supabase)]);

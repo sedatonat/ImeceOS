@@ -22,7 +22,8 @@ type SP = { p?: string; t?: string; id?: string; new?: string; edit?: string };
 const CURRENCIES = ['USD', 'EUR', 'TRY', 'GBP'];
 
 /** Machines that came into a country for a while: when is the last day, and what is lost if they are still there after it? */
-export default async function Permits({ searchParams: sp }: { searchParams: SP }) {
+export default async function Permits(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase, user } = await requireActive(), today = todayIst(), [stays, items, own, abroad, old, projects, people, rights] = await Promise.all([loadStays(supabase, sp.p), loadItems(supabase), loadOwnMachines(supabase), loadAbroad(supabase), sp.p ? [] : loadOldPapers(supabase), loadProjects(supabase), loadPeople(supabase), loadRights(supabase, 'logistics')]);
   const can = rights.has('logistics.stays.change'), url = (o: Partial<SP>) => { const q = new URLSearchParams(Object.entries({ p: sp.p, t: sp.t, ...o }).filter(([, v]) => v) as [string, string][]).toString(); return `/app/shipments/permits${q ? `?${q}` : ''}`; };
   const names = new Intl.DisplayNames([uiLocale()], { type: 'region' }), land = (p: string) => { const c = abroad.get(p); return c ? names.of(c) ?? c : null; }, machines = new Map(own.map((m) => [m.id, m])), of = (s: string) => items.filter((i) => i.stay_id === s), state = (s: Stay) => stayState(s, today);

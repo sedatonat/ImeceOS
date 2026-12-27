@@ -22,7 +22,8 @@ type SP = { y?: string; r?: string; d?: string; rules?: string; rule?: string };
 const TONE: Record<TaxState, Tone> = { done: 'ok', late: 'danger', soon: 'warn', filed: 'gold', open: 'muted' };
 
 /** What has to be sent and paid, on which day, and how much it will be. */
-export default async function Taxes({ searchParams: sp }: { searchParams: SP }) {
+export default async function Taxes(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), rights = await loadRights(supabase, 'acc'), can = rights.has('acc.taxes.manage'), { data: seen } = await supabase.rpc('acc_tax_seen');
   const url = (o: Partial<SP>) => { const q = new URLSearchParams(Object.entries({ y: sp.y, ...o }).filter(([, v]) => v) as [string, string][]).toString(); return `/app/accounting/taxes${q ? `?${q}` : ''}`; };
   const head = (more?: React.ReactNode) => <><PageHead title={tx('Tax calendar')} kicker={tx('What is sent, what is paid, and when')} sub={tx('VAT comes from the books, income tax and premiums from the payroll. When you write that a VAT return was sent, the month is closed in the books; when you write that it was paid, the bank entry is made.')}>{more}</PageHead></>;

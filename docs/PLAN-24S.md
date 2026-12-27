@@ -78,7 +78,7 @@ Blocks 0–8 are done. 142 of 142 tests pass, type check and build are clean. Mi
 - Approvers are notified when an expense is opened, and the requester when it is decided.
 - Warehouse document screens have the success banner.
 - Muted text is at least 4.5:1 in all themes.
-- **Still open:** CSP is still report-only. If no violations are seen in the browser console in production it will be enforced; this must not be done without trying it in a browser.
+- CSP is enforced (`next.config.js`). It was tried in a browser on 410 pages, one of every page type, without a violation. A page that needs a new outside address (script, map, picture server) must add it to the policy first and be opened in a browser.
 
 ## Left out (does not fit in 24 hours)
 

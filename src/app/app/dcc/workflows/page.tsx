@@ -18,9 +18,10 @@ type SP = { mine?: string; initiated?: string; wst?: string; sst?: string; tpl?:
 const PER = 50;
 
 /** Workflow search (Aconex Workflows › Search): criteria, “Only my tasks”, grouping by workflow, initiator tools. */
-export default async function WorkflowSearch({ searchParams: sp }: { searchParams: SP }) {
+export default async function WorkflowSearch(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase: s, user, profile, org } = await dccPage();
-  const p = curProject();
+  const p = await curProject();
   const cfg = await loadCfg(s, p || null);
   const t = today();
   const group = sp.group === 'doc' || sp.group === 'none' ? sp.group : 'wf';

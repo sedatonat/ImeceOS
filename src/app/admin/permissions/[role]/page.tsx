@@ -9,7 +9,8 @@ import { tx, sys } from '@/lib/tx';
 import DeleteButton from '@/components/DeleteButton';
 
 /** Screen 4 · Role detail: module × action matrix, role information, users in the role. */
-export default async function RoleModules({ params }: { params: { role: string } }) {
+export default async function RoleModules(props: { params: Promise<{ role: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireAdmin();
   const [{ data: role }, { data: mp }, { data: ur }, { data: people }, { data: fp }] = await Promise.all([
     supabase.from('access_roles').select('*').eq('code', params.role).maybeSingle(), supabase.from('role_module_perms').select('*').eq('role_code', params.role),

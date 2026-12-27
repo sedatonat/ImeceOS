@@ -12,7 +12,8 @@ const ST: Record<string, string> = L({ open: 'Received', in_progress: 'Being rev
 const FIELD: Record<string, string> = L({ birth_date: 'date of birth', address: 'address', emergency_contact: 'next of kin' }, true);
 
 /** Data protection (KVKK): data subject requests, personal data read log, consent records, retention periods. */
-export default async function Kvkk({ searchParams }: { searchParams: { bolum?: string } }) {
+export default async function Kvkk(props: { searchParams: Promise<{ bolum?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireAdmin();
   const bolum = searchParams.bolum ?? 'talepler';
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });

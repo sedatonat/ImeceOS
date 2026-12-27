@@ -17,7 +17,8 @@ export const dynamic = 'force-dynamic';
  * Requisition → decision → assignment → dispatch (Tenna "reservations / dispatch", B2W Schedule).
  * A project user opens a requisition; the department assigns an owned unit or decides on external rental (MR in Procurement, P-01).
  */
-export default async function Requests({ searchParams: sp }: { searchParams: { all?: string; ok?: string; err?: string; warn?: string; v?: string } }) {
+export default async function Requests(props: { searchParams: Promise<{ all?: string; ok?: string; err?: string; warn?: string; v?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['@equipment', 'eq_requests', 'eq_requests:create']);
   const L = await lookups(supabase);

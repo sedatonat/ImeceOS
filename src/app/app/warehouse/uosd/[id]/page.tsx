@@ -8,7 +8,8 @@ import { fmtDate, fmtNum } from '@/lib/format';
 import { UOSD } from '../../meta';
 import { addUosdItem, setUosdStatus } from '../../actions';
 
-export default async function UosdDetail({ params }: { params: { id: string } }) {
+export default async function UosdDetail(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['uosd', 'uosd_items']);
   const { data: u } = await supabase.from('uosd').select('*, stock_docs(id, number)').eq('id', params.id).maybeSingle();

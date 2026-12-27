@@ -14,7 +14,8 @@ import { findWords } from '@/lib/find-words';
 type SP = { all?: string; durum?: string; tur?: string; q?: string; bas?: string; bit?: string };
 
 /** Journal entries: status tab, search, type filter, date range. */
-export default async function Fisler({ searchParams: sp }: { searchParams: SP }) {
+export default async function Fisler(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const P = await accPerms(supabase);
   if (!P.view) return <div><PageHead title={tx('Journal entries')} /><NoAccess /></div>;

@@ -16,7 +16,8 @@ import { fetchAll } from '@/lib/fetch-all';
 import { numberInput } from '@/lib/number';
 
 /** Employee salary card: salary, national ID, SGK no., occupation code, IBAN. Opens only with the "Salary card: view" permission. */
-export default async function PayCards({ searchParams }: { searchParams: { all?: string; id?: string; q?: string } }) {
+export default async function PayCards(props: { searchParams: Promise<{ all?: string; id?: string; q?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const has = async (k: string) => !!(await supabase.rpc('has_perm', { p_org: org, p_key: k })).data;

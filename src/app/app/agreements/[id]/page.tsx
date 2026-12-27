@@ -11,7 +11,8 @@ import { updateBa, setBaStatus, saveBaItem, removeBaItem, requestRegistration } 
 import BaFields from '../Fields';
 import { tx, sys } from '@/lib/tx';
 
-export default async function Agreement({ params }: { params: { id: string } }) {
+export default async function Agreement(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireActive();
   const { data: a } = await supabase.from('ba').select('*').eq('id', params.id).maybeSingle();
   if (!a) notFound();

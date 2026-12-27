@@ -21,7 +21,8 @@ async function delLineOk(f: FormData) { 'use server'; await withOk(() => delDail
 
 const CAT: Record<string, string> = L({ progress: 'Work done (production)', material: 'Material received', concrete: 'Concrete pour', equipment_in: 'Equipment in / out of site', instruction: 'Instruction / site correspondence', delay: 'Delay / obstacle', other: 'Other' });
 
-export default async function GunlukDetay({ params }: { params: { id: string } }) {
+export default async function GunlukDetay(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase, user } = await requireActive();
   const { data: r } = await supabase.from('daily_reports').select('*, projects(job_no, name)').eq('id', params.id).maybeSingle();
   if (!r) notFound();

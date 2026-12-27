@@ -31,7 +31,8 @@ const NCR_STATUS = L<Record<string, string>>({ draft: 'Draft', open: 'Open', act
 const REC_RE = /\b(\d{5}-\d{3}-(?:MR|PO)-[A-Z0-9]+-\d{5}|NCR-\d{5}-\d{3}|(?:\d{5}-)?[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-\d{1,6})\b/g;
 
 /** Company messenger: channels follow the organisation chart on the left, the chat in the middle, and the unit's team and the records the chat talks about on the right. */
-export default async function Messages({ searchParams }: { searchParams: { c?: string; q?: string; yeni?: string; k?: string } }) {
+export default async function Messages(props: { searchParams: Promise<{ c?: string; q?: string; yeni?: string; k?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user, profile } = await requireActive();
   await supabase.rpc('msg_ensure_channels');
   const [{ data: inbox }, { data: chats }, { data: unitRows }] = await Promise.all([

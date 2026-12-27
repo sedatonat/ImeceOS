@@ -9,7 +9,8 @@ import { fmtDateTimeS } from '@/lib/format';
 import { tx } from '@/lib/tx';
 import { saveSchedule, deleteSchedule, sendNow } from './actions';
 
-export default async function Schedules({ searchParams }: { searchParams: { id?: string } }) {
+export default async function Schedules(props: { searchParams: Promise<{ id?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   const may = await canWrite(supabase, ['rapor.report_schedules.change', 'rapor.report_schedules.create']);
   const [{ data: rows }, { data: org }] = await Promise.all([supabase.from('report_schedules').select('*').order('report_key'), supabase.rpc('current_org')]);

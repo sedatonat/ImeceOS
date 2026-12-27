@@ -23,7 +23,8 @@ function late(t: any, now: number) {
   return null;
 }
 
-export default async function IT({ searchParams }: { searchParams: { all?: string; durum?: string; id?: string; q?: string } }) {
+export default async function IT(props: { searchParams: Promise<{ all?: string; durum?: string; id?: string; q?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, user } = await requireActive();
   const { data: org } = await supabase.rpc('current_org');
   const has = async (k: string) => !!(await supabase.rpc('has_perm', { p_org: org, p_key: k })).data;

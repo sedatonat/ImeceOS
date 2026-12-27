@@ -19,7 +19,8 @@ const N = (v: number | null, d = 1) => (v === null ? '—' : pctText(fmtNum(v, d
 const M = (v: number) => (Math.abs(v) >= 1e6 ? tx('{a} M', { a: fmtNum(v / 1e6, 1) }) : fmtNum(v, 0));
 
 /** KPI center: live score (count and amount weighted side by side), composite score, month-end freeze and difference, contribution list, "if fixed" simulation, objection/explanation. */
-export default async function Kpi({ searchParams }: { searchParams: { p?: string; ay?: string; k?: string } }) {
+export default async function Kpi(props: { searchParams: Promise<{ p?: string; ay?: string; k?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, profile } = await requireActive();
   const may = await canWrite(supabase, ['kpi_snapshots', 'kpi_notes']);
   const { data: projects } = await supabase.from('projects').select('id, job_no, name').order('job_no');

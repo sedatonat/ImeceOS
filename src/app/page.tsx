@@ -10,12 +10,13 @@ const SEO = {
 
 // Only the landing page is open to search engines; the root layout keeps every other page closed.
 // The EN/TR pairing is declared in sitemap.ts (Next drops "?lang=tr" from alternate link tags).
-export function generateMetadata(): Metadata {
-  return { ...SEO[getLang()], robots: { index: true, follow: true } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { ...SEO[await getLang()], robots: { index: true, follow: true } };
 }
 
-export default function Home({ searchParams }: { searchParams: { hata?: string } }) {
-  const lang = getLang();
+export default async function Home(props: { searchParams: Promise<{ hata?: string }> }) {
+  const searchParams = await props.searchParams;
+  const lang = await getLang();
   const jsonLd = {
     '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'ImeceOS', url: 'https://www.imeceos.app/',
     applicationCategory: 'BusinessApplication', operatingSystem: 'Web', description: SEO[lang].description,

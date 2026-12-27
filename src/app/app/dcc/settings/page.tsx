@@ -18,10 +18,11 @@ const TABS = L<[string, string][]>([['orgs', 'Companies and users'], ['project',
 const COLORS = ['ok', 'warn', 'danger', 'gold', 'info', 'muted'];
 
 /** Settings (Aconex Setup › Project Settings / Organization Admin). */
-export default async function Settings({ searchParams: sp }: { searchParams: { tab?: string; list?: string; type?: string; set?: string } }) {
+export default async function Settings(props: { searchParams: Promise<{ tab?: string; list?: string; type?: string; set?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase: s, org, user, profile } = await dccPage();
   const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab! : 'orgs';
-  const p = curProject();
+  const p = await curProject();
   // Read only for another company, and for a person whose job does not include these settings (the actions ask the same).
   const ro = !org.is_home || !(await loadEff(s, user.id, profile.role)).can(DCC_MOD.settings, 'edit') || !(await canWrite(s, ['dc_orgs']))('dc_orgs');
   const cfg = await loadCfg(s, p || null);

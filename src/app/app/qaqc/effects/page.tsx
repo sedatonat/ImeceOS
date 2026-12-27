@@ -22,7 +22,8 @@ type SP = { v?: string; p?: string; c?: string; k?: string; id?: string };
 const SAME = L({ cause_vendor: 'the same cause at the same firm', cause: 'the same cause', vendor: 'another report about the same firm' }) as Record<string, string>;
 
 /** Whether the corrections of closed quality reports kept the fault away: what came again, what has to be judged, and which kind of correction holds. */
-export default async function Effects({ searchParams: sp }: { searchParams: SP }) {
+export default async function Effects(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst();
   const [rows, projects, vendors, people, rights, rule, causes] = await Promise.all([loadEffects(supabase, addDays(today, -365)), loadProjects(supabase), loadVendors(supabase), loadPeople(supabase), loadRights(supabase, 'qaqc'), chronicRule(supabase),
     supabase.from('qc_root_causes').select('code, name').then((r) => new Map((r.data ?? []).map((c: any) => [c.code as string, c.name as string])))]);

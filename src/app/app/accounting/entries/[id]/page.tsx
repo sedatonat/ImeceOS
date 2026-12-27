@@ -12,7 +12,8 @@ import { tx, uiLocale } from '@/lib/tx';
 import DeleteButton from '@/components/DeleteButton';
 
 /** Entry detail: lines, debit/credit totals; add lines and post a draft, reverse a posted entry. */
-export default async function Journal({ params }: { params: { id: string } }) {
+export default async function Journal(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireActive();
   const P = await accPerms(supabase);
   if (!P.view) return <div><PageHead title={tx('Entry')} /><NoAccess /></div>;

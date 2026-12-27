@@ -10,7 +10,9 @@ export const dynamic = 'force-dynamic';
 const SORTS: Record<string, string> = L({ rank: 'Rank', due: 'Finish-by date', updated: 'Updated date', created: 'Created date', priority: 'Priority', status: 'Item status' });
 
 /** List (Jira): all items of the space as a table; search, sort, open. */
-export default async function SpaceList({ params, searchParams }: { params: { key: string }; searchParams: { q?: string; sort?: string; done?: string; cat?: string; archive?: string } }) {
+export default async function SpaceList(props: { params: Promise<{ key: string }>; searchParams: Promise<{ q?: string; sort?: string; done?: string; cat?: string; archive?: string }> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase, cat, sp, items, P } = await spaceData(params.key, { archived: !!searchParams.archive });
   if (!cat.ok) return <NotInstalled />;
   const { data: rules } = await supabase.from('tm_recurrences').select('id, freq').eq('space_id', sp.id);

@@ -24,7 +24,8 @@ import { only } from '@/lib/only';
 type SP = { all?: string; v?: string; t?: string; id?: string; m?: string; new?: string; give?: string; edit?: string; amount?: string; due?: string };
 
 /** Calls for money with the day of every partner, and what the partners gave in money, machines, staff and letters. */
-export default async function Calls({ searchParams: sp }: { searchParams: SP }) {
+export default async function Calls(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), rights = await loadRights(supabase, 'ventures'), head = { title: tx('Cash calls and contributions'), sub: tx('What was asked of every partner, what came, and what the others still have to accept') };
   if (!rights.has('ventures.records.view')) return <div><PageTitle {...head} /><div className="p-4 sm:p-6"><NoSight /></div></div>;
   const [vs, books, people] = await Promise.all([loadVentures(supabase), loadBooks(supabase), loadPeople(supabase)]), can = rights.has('ventures.accounts.change'), given = sp.t === 'given';

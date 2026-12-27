@@ -6,7 +6,8 @@ import { ACTS, PMODS, PGROUPS, accLabel } from '@/lib/perms';
 import { tx, sys } from '@/lib/tx';
 
 /** Screen 8 · Role comparison: differences in module and field permissions of two roles. */
-export default async function Compare({ searchParams }: { searchParams: { a?: string; b?: string; fark?: string } }) {
+export default async function Compare(props: { searchParams: Promise<{ a?: string; b?: string; fark?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireAdmin();
   const [{ data: roles }, { data: mp }, { data: fp }] = await Promise.all([supabase.from('access_roles').select('code, name').order('name'), supabase.from('role_module_perms').select('*'), supabase.from('role_field_perms').select('*')]);
   const a = searchParams.a ?? roles?.[0]?.code, b = searchParams.b ?? roles?.[1]?.code;

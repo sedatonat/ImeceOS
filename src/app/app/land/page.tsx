@@ -22,7 +22,8 @@ import { Legend, NeedPill, Route, span } from './parts';
 export type SP = { all?: string; p?: string; t?: string; id?: string; crew?: string; new?: string; edit?: string; paste?: string };
 
 /** Which part of the route may be entered, on what day the crew reaches the first closed parcel, and what the land office has to get next. */
-export default async function Land({ searchParams: sp }: { searchParams: SP }) {
+export default async function Land(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), [rights, projects, parcels, fronts, off] = await Promise.all([loadRights(supabase, 'land'), loadProjects(supabase), loadParcels(supabase, sp.p), loadFronts(supabase, sp.p), loadHolidays(supabase, addDays(today, -200), addDays(today, 900))]);
   const can = rights.has('land.parcels.change'), sees = rights.has('land.records.view'), [owners, vows] = await Promise.all([sees ? loadOwners(supabase) : new Map(), loadVows(supabase, sp.p)]);
   const url = (o: Partial<SP>) => { const q = new URLSearchParams(Object.entries({ p: sp.p, t: sp.t, ...o }).filter(([, v]) => v) as [string, string][]).toString(); return `/app/land${q ? `?${q}` : ''}`; };

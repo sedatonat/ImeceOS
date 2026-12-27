@@ -25,7 +25,8 @@ const GROUPS: Record<string, RetState[]> = { money: ['money', 'paper', 'use'], d
 const nq = (n: number) => fmtNum(n, n % 1 ? 2 : 0);
 
 /** What went back to a supplier: did the credit note come and was it used, did the goods come again. */
-export default async function Returns({ searchParams: sp }: { searchParams: SP }) {
+export default async function Returns(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst();
   const [all, projects, buying, cost] = await Promise.all([loadReturns(supabase), loadProjects(supabase), loadRights(supabase, 'procurement'), loadRights(supabase, 'maliyet')]);
   const url = (o: Partial<SP>) => { const q = new URLSearchParams(Object.entries({ v: sp.v, p: sp.p, ...o }).filter(([, v]) => v) as [string, string][]).toString(); return `/app/procurement/returns${q ? `?${q}` : ''}`; };

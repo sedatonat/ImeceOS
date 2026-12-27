@@ -7,7 +7,8 @@ import { saveFieldAcrossRoles } from '../actions';
 import { tx, sys } from '@/lib/tx';
 
 /** Screen 7 · Field detail: access of all roles to a single field on one screen. */
-export default async function FieldDetail({ searchParams }: { searchParams: { m?: string; f?: string } }) {
+export default async function FieldDetail(props: { searchParams: Promise<{ m?: string; f?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireAdmin();
   const m = modByKey(searchParams.m ?? '');
   if (!m || !searchParams.f) notFound();

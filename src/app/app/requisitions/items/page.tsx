@@ -6,7 +6,8 @@ import { GRIDS } from '@/lib/grids';
 import { tx } from '@/lib/tx';
 
 /** MR items: tabbed by MR status. */
-export default async function MrLineSearch({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function MrLineSearch(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
   return (
     <div>

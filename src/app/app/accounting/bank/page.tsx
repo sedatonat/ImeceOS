@@ -8,7 +8,8 @@ import { saveCashAccount } from '../actions';
 import { tx } from '@/lib/tx';
 
 /** Bank and cash accounts: each is a sub-account under 100 / 102. Payments and collections choose from here. */
-export default async function Banka({ searchParams: sp }: { searchParams: { duzenle?: string } }) {
+export default async function Banka(props: { searchParams: Promise<{ duzenle?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive();
   const P = await accPerms(supabase);
   if (!P.view && !P.setup) return <div><PageHead title={tx('Bank and cash')} /><NoAccess /></div>;

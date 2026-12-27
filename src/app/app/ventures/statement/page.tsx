@@ -13,7 +13,8 @@ import PrintButton from '../../reports/vendor-suggest/PrintButton';
 import { money, NoSight, share } from '../parts';
 
 /** The account of one partner in one month, as it is sent to him: opening, every entry, closing, open calls, and what is not accepted yet. */
-export default async function Statement({ searchParams: sp }: { searchParams: { partner?: string; month?: string } }) {
+export default async function Statement(props: { searchParams: Promise<{ partner?: string; month?: string }> }) {
+  const sp = await props.searchParams;
   const { supabase } = await requireActive(), today = todayIst(), rights = await loadRights(supabase, 'ventures');
   if (!rights.has('ventures.records.view')) return <div className="p-4 sm:p-6"><NoSight /></div>;
   const [vs, projects, { data: org }] = await Promise.all([loadVentures(supabase), loadProjects(supabase), supabase.from('organizations').select('name').limit(1).maybeSingle()]), months = monthsBack(today, 24), month = months.includes(sp.month ?? '') ? sp.month! : today.slice(8) <= '10' ? months[1] : months[0];
