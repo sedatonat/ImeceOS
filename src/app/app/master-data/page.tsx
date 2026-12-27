@@ -12,6 +12,9 @@ import { numberInput } from '@/lib/number';
 import { tx } from '@/lib/tx';
 import DeleteButton from '@/components/DeleteButton';
 import { findWords } from '@/lib/find-words';
+import CodeRequest from '@/components/CodeRequest';
+import { codesConnected, CODE_SOURCE } from '@/lib/material-code';
+import { refreshRequestedCodes } from './code-actions';
 
 export default async function AnaVeri(props: { searchParams: Promise<{ t?: string; q?: string; e?: string; new?: string }> }) {
   const searchParams = await props.searchParams;
@@ -32,6 +35,8 @@ export default async function AnaVeri(props: { searchParams: Promise<{ t?: strin
   const [{ data: memberships }, { data: groupList }] = m.key === 'stok'
     ? await Promise.all([supabase.from('stock_code_groups').select('stock_code, group_code').order('stock_code').order('group_code').limit(5000), supabase.from('material_groups').select('code, name').order('code').limit(2000)])
     : [{ data: [] }, { data: [] }];
+  const { count: waiting } = m.key === 'stok' && write && codesConnected()
+    ? await supabase.from('stock_codes').select('code', { count: 'exact', head: true }).eq('status', 'draft').eq('attributes->>source', CODE_SOURCE) : { count: 0 };
   const groupsOf = new Map<string, string[]>();
   for (const x of (memberships ?? []) as any[]) groupsOf.set(x.stock_code, [...(groupsOf.get(x.stock_code) ?? []), x.group_code]);
   const { data: files } = m.files ? await supabase.from('attachments').select('id, doc_id, file_name').eq('doc_type', 'doc_template').limit(2000) : { data: [] };
@@ -82,6 +87,10 @@ export default async function AnaVeri(props: { searchParams: Promise<{ t?: strin
             <Link href="/admin/roles" className="block rounded-lg px-3 py-1.5 text-[13px] hover:bg-surface">{tx('Role assignments')}</Link></div>
         </nav>
         <div className="min-w-0 flex-1 space-y-4">
+        {isNew && write && m.key === 'stok' && (
+          <Section title={tx('Get the code from malzemekodu.com')} sub={tx('Describe the material; its code comes back. If it has none, malzemekodu.com makes one and records your company as the first to ask.')}>
+            {codesConnected() ? <CodeRequest /> : <p className="text-[13px] text-muted">{tx('Not connected yet: an administrator has to add the key of malzemekodu.com (MALZEMEKODU_API_KEY) to the server settings.')}</p>}
+          </Section>)}
         {(sel || (isNew && write)) && (
           <Section title={sel ? tx('Change: {name}', { name: String(sel.name ?? sel.title ?? sel.description ?? sel[m.pk[0]]) }) : tx('New record: {table}', { table: m.title })} action={<Link href={here()} className="btn-ghost !py-1">{tx('Close')}</Link>}>
             <May write={write}>
@@ -108,6 +117,7 @@ export default async function AnaVeri(props: { searchParams: Promise<{ t?: strin
               <May write={write} hide><form action={uploadSheet} className="flex flex-wrap items-center gap-2"><input type="hidden" name="_m" value={m.key} /><input type="file" name="file" accept=".csv,.txt" required aria-label={tx('File')} className="text-[12px]" /><button className="btn-ghost !py-1">{m.key === 'ambar' ? tx('Bulk upload (warehouses & locations)') : tx('Upload')}</button></form></May>
             </div>
           )}
+          {!!waiting && <form action={refreshRequestedCodes} className="mt-3"><button className="btn-ghost !py-1">{tx('Ask about codes waiting for approval ({n})', { n: waiting })}</button></form>}
           {m.key === 'stok' && (
             <May write={may('stock_codes')}><form id="bulk" action={deleteMaterials} className="mt-3 flex flex-wrap items-center gap-2">
               <select multiple size={3} name="groups" aria-label={tx('Material groups')} className="input !w-64 !py-1">{((groupList ?? []) as any[]).map((g) => <option key={g.code} value={g.code}>{g.code} · {g.name}</option>)}</select>
