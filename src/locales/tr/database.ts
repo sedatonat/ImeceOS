@@ -11,6 +11,7 @@ import { messengerDb } from './messenger';
 import { procurementExtDb } from './procurement-ext';
 import { shipmentWarehouseDb } from './shipment-warehouse';
 export const database: Record<string, string> = {
+  '% is not in the stock codes. Add it in Master data > Stock codes first; its code comes from malzemekodu.com.': "% stok kodları arasında yok. Önce Ana veri > Stok kodları sayfasından ekleyin; kodu malzemekodu.com'dan gelir.",
   'Equipment work order not found.': 'Makina iş emri bulunamadı.',
   ...procurementExtDb, ...shipmentWarehouseDb,
   ...wave3ProcurementDb, ...wave3SupplyDb, ...wave3ControlDb, ...wave4TenderDb, ...wave4OrdersDb, ...wave4InsightDb, ...wave4RulesDb, ...bilingualAuditDb, ...messengerDb,
