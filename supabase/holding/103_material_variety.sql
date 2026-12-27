@@ -1,9 +1,10 @@
 -- 103: requisitions of the demo play with thousands of materials instead of the same 80.
 -- Until 2026-12-28 demo_feed.new_purchase copied the lines of an old requisition, so no new material ever appeared.
--- Now it writes 5 to 25 lines from demo_feed.mat, the materials the play may ask for. Quotes, order, shipment, receipt and
+-- Now it writes 10 to 45 lines from demo_feed.mat, the materials the play may ask for. Quotes, order, shipment, receipt and
 -- invoice carry the stock code of the requisition line, so they follow by themselves.
 -- demo_feed.mat holds only codes that stand in stock_codes, approved (they come from malzemekodu.com one by one); while it has
--- fewer than 500 materials the play copies as before. The material used least comes first, so that every code gets its turn.
+-- fewer than 500 materials the play copies as before. A material the site has not asked for yet comes first, so that every
+-- site works with thousands of codes. No line is worth more than about 900,000 TRY, so a requisition stays as large as before.
 create table if not exists demo_feed.mat_group (
   c int primary key, label text not null, commodity text not null, category_code text not null, wps_code text not null, weight int not null);
 insert into demo_feed.mat_group values
@@ -17,6 +18,7 @@ create table if not exists demo_feed.mat (
   code text primary key references public.stock_codes(code) on update cascade on delete cascade,
   c int not null references demo_feed.mat_group(c), price_try numeric not null check (price_try > 0), qty_lo numeric not null, qty_hi numeric not null, used int not null default 0);
 create index if not exists mat_turn on demo_feed.mat(c, used);
+create table if not exists demo_feed.mat_site (project_id uuid not null, code text not null references demo_feed.mat(code) on update cascade on delete cascade, times int not null default 1, primary key (project_id, code));
 
 create or replace function demo_feed.new_purchase(p_day date, p_project uuid) returns void
 language plpgsql set search_path to 'public', 'pg_temp' as $function$
@@ -38,7 +40,7 @@ begin
       order by -ln((('x' || substr(md5(k || y.c), 1, 7))::bit(28)::int + 1) / 268435457.0) / y.weight limit 1;
     v_cur := coalesce((select x.currency from mr_lines x where x.mr_id = t.id and x.currency is not null limit 1), 'TRY');
     v_rate := case v_cur when 'USD' then 40 when 'EUR' then 45 else 1 end;
-    n := 5 + ('x' || substr(md5(k || 'n'), 1, 7))::bit(28)::int % 21;
+    n := 10 + ('x' || substr(md5(k || 'n'), 1, 7))::bit(28)::int % 36;
   end if;
   v_mr := demo_feed.ins(p_day, p_project, 'mr', jsonb_build_object('project_id', p_project, 'org_id', t.org_id, 'division', t.division, 'mr_type', t.mr_type,
      'commodity', case when v_many then g.commodity else t.commodity end, 'category_code', case when v_many then g.category_code else t.category_code end,
@@ -47,14 +49,16 @@ begin
 
   if v_many then
     for l in select m.code, m.price_try, m.qty_lo, m.qty_hi, s.description, coalesce(s.unit, 'EA') as unit from demo_feed.mat m join stock_codes s on s.code = m.code and s.status = 'approved'
-              where m.c = g.c order by m.used, md5(m.code || k) limit n loop
+                left join demo_feed.mat_site z on z.project_id = p_project and z.code = m.code
+              where m.c = g.c order by coalesce(z.times, 0), md5(m.code || k) limit n loop
       i := i + 1;
       perform demo_feed.ins(p_day, p_project, 'mr_lines', jsonb_build_object('mr_id', v_mr, 'org_id', t.org_id, 'item_no', i, 'rev', 0, 'description', l.description,
-         'qty', greatest(1, round(l.qty_lo + (l.qty_hi - l.qty_lo) * demo_feed.pct(v_mr::text || i) / 100.0)), 'unit', l.unit, 'material_type', 'material',
+         'qty', greatest(1, round(least(l.qty_lo + (l.qty_hi - l.qty_lo) * demo_feed.pct(v_mr::text || i) / 100.0, (100000 + 8000 * demo_feed.pct(v_mr::text || i || 'worth')) / l.price_try))), 'unit', l.unit, 'material_type', 'material',
          'stock_code', l.code, 'cost_code', g.wps_code, 'wps_code', g.wps_code,
          'drawing_no', case when demo_feed.pct(v_mr::text || i || 'drawing') < 60 then demo_feed.drawing_for(p_project, v_mr::text || i) end,
          'est_unit_price', round(l.price_try / v_rate, 2), 'currency', v_cur, 'ros_date', p_day + 60));
       update demo_feed.mat set used = used + 1 where code = l.code;
+      insert into demo_feed.mat_site values (p_project, l.code) on conflict (project_id, code) do update set times = demo_feed.mat_site.times + 1;
       if i = 1 then update mr set title = g.label || ' talebi · ' || left(l.description, 80) where id = v_mr; end if;
     end loop;
   else
