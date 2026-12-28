@@ -24,9 +24,10 @@ update public.budget_lines b set original_amount = b.original_amount - x.amount 
 -- Planning: the largest orders of each site as packages of the procurement plan, with their eleven stages.
 create temp table _pkg on commit drop as
 select o.*, md5('paket:' || o.id)::uuid as sid from (
-  select p.id, p.org_id, p.project_id, p.mr_id, p.title, coalesce(p.opening_date, p.created_at::date) as po_date, p.delivery_date, m.wps_code, m.category_code,
+  select p.id, p.org_id, p.project_id, m.id as mr_id, p.title, coalesce(p.opening_date, p.created_at::date) as po_date, p.delivery_date, m.wps_code, m.category_code,
          row_number() over (partition by p.project_id order by v.worth desc, p.id) as n
-    from public.po p join public.mr m on m.id = p.mr_id
+    from public.po p
+    join lateral (select x.mr_id from public.po_lines l join public.mr_lines x on x.id = l.mr_line_id where l.po_id = p.id order by l.item_no, l.id limit 1) f on true join public.mr m on m.id = f.mr_id
     join lateral (select sum(l.qty * l.unit_price) as worth from public.po_lines l where l.po_id = p.id and exists (select 1 from demo_feed.mat t where t.code = l.stock_code)) v on v.worth > 0
    where p.delivery_date > coalesce(p.opening_date, p.created_at::date) and not exists (select 1 from public.proc_schedule s where s.po_id = p.id)) o
  where o.n <= 50;
