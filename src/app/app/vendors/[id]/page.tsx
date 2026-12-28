@@ -11,6 +11,8 @@ import { fmtNum, fmtMoney, fmtDate } from '@/lib/format';
 import { VTYPE, VSTATUS, PASSIVE_REASONS, taxCheck, vendorBlockReason, blockText } from '@/lib/vendors';
 import { VendorDocuments, Prequalification } from './Compliance';
 import { saveVendor, changeVendorStatus } from '../actions';
+import { SOURCE, directoryConnected, firmPage, readDirectory } from '@/lib/tradeartery';
+import FirmSearch from './FirmSearch';
 import Reminders from '@/components/Reminders';
 import Performance from './Performance';
 import { tx, uiLocale, L } from '@/lib/tx';
@@ -19,7 +21,7 @@ const INV_ST: Record<string, string> = L({ received: 'Received', matched: 'Match
 
 const NEWEST = 8; // rows of a list before the rest is asked for
 
-export default async function Vendor(props: { params: Promise<{ id: string }>; searchParams: Promise<{ all?: string }> }) {
+export default async function Vendor(props: { params: Promise<{ id: string }>; searchParams: Promise<{ all?: string; name?: string }> }) {
   const searchParams = await props.searchParams;
   const params = await props.params;
   const { supabase, user } = await requireActive();
@@ -46,7 +48,10 @@ export default async function Vendor(props: { params: Promise<{ id: string }>; s
   const block = v ? blockText(vendorBlockReason(v, today)) : null;
   const { data: org } = isNew ? { data: null } : await supabase.rpc('current_org');
   const { data: canBlock } = org ? await supabase.rpc('has_perm', { p_org: org, p_key: 'procurement.vendors.block' }) : { data: false };
-  const F = ({ n, l, half = true, ...p }: any) => <label className={`block text-[11px] text-muted ${half ? '' : 'sm:col-span-2'}`}>{l}{p.type === 'date' ? <DateField name={n} defaultValue={v?.[n] ?? ''} className="input mt-1" /> : <input name={n} defaultValue={v?.[n] ?? ''} className="input mt-1" {...p} />}</label>;
+  const shared = isNew && directoryConnected();
+  const dir = isNew ? await readDirectory().catch(() => null) : null;
+  const typed = isNew ? { name: searchParams.name } as Record<string, any> : v;
+  const F = ({ n, l, half = true, ...p }: any) => <label className={`block text-[11px] text-muted ${half ? '' : 'sm:col-span-2'}`}>{l}{p.type === 'date' ? <DateField name={n} defaultValue={typed?.[n] ?? ''} className="input mt-1" /> : <input name={n} defaultValue={typed?.[n] ?? ''} className="input mt-1" {...p} />}</label>;
   return (
     <div>
       <PageHead back={{ href: '/app/vendors', label: tx('Vendors') }} status={!isNew && st ? <StatusMark s={v.status} label={st[1]} /> : undefined} title={isNew ? tx('New vendor') : v.name} kicker={isNew ? tx('Duplicates are checked before saving (tax no., similar name, Cyrillic–Latin)') : `${VTYPE.find((x) => x[0] === v.vendor_type)?.[1] ?? v.vendor_type}${st ? ` · ${st[1]}` : ''}${v.status_reason ? ` · ${v.status_reason}` : ''}${v.status_date ? ` · ${fmtDate(v.status_date)}` : ''}`}>
@@ -55,26 +60,30 @@ export default async function Vendor(props: { params: Promise<{ id: string }>; s
       {target && <div className="mx-4 mt-4 sm:mx-6 rounded-lg border border-warn/40 p-3 text-sm text-warn">{tx('This record was merged')}{' '}<Link href={`/app/vendors/${target.id}`} className="underline">{target.name}</Link>{' '}{tx('; new transactions are on that record.')}</div>}
       <div className="grid grid-cols-1 gap-4 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4">
-          <form action={saveVendor} className="card grid gap-3 p-4 sm:grid-cols-4">
+          {isNew && <FirmSearch dir={dir} name={searchParams.name ?? ''} shared={shared} />}
+          {(!isNew || !dir || searchParams.name) && <form action={saveVendor} className="card grid gap-3 p-4 sm:grid-cols-4">
             {!isNew && <input type="hidden" name="id" value={v.id} />}
             {!isNew && <input type="hidden" name="_stamp" value={await formStamp(supabase, 'vendors', v.id, STAMP.vendors)} />}
             <F n="name" l={tx('Legal name *')} half={false} required />
             <label className="block text-[11px] text-muted">{tx('Item type')}<select name="vendor_type" defaultValue={v?.vendor_type ?? 'supplier'} className="input mt-1">{VTYPE.map(([k, l, d]) => <option key={k} value={k} title={d}>{l}</option>)}</select></label>
             <F n="tax_no" l={tx('Tax no.{a}', { a: tw ? ` · ⚠ ${tw}` : '' })} />
-            <F n="country" l={tx('Country (TR, RU…)')} /><F n="city" l={tx('City')} /><F n="contact_name" l={tx('Contact name')} /><F n="email" l={tx('Email')} />
+            <F n="country" l={`${tx('Country (TR, RU…)')}${shared ? ' *' : ''}`} required={shared} /><F n="city" l={`${tx('City')}${shared ? ' *' : ''}`} required={shared} /><F n="contact_name" l={tx('Contact name')} /><F n="email" l={tx('Email')} />
             <F n="phone" l={tx('Phone')} />
-            <MoreFields what={[tx('Payment terms'), tx('Approved vendor until'), tx('Category codes (comma-separated)'), tx('Notes')].join(', ')}>
+            {isNew && <F n="website" l={tx('Website')} />}
+            {isNew && dir && <label className="block text-[11px] text-muted">{tx('Category')}{shared ? ' *' : ''}<select name="category_codes" required={shared} defaultValue="" className="input mt-1"><option value="">—</option>{Object.entries(dir.categories).map(([k, [tr, en]]) => <option key={k} value={k}>{uiLocale().startsWith('tr') ? tr : en}</option>)}</select></label>}
+            {isNew && <F n="materials" l={tx('Materials / services')} half={false} />}
+            <MoreFields what={[tx('Payment terms'), tx('Approved vendor until'), ...(dir ? [] : [tx('Category codes (comma-separated)')]), tx('Notes')].join(', ')}>
               <F n="payment_terms" l={tx('Payment terms')} /><F n="approved_until" l={tx('Approved vendor until')} type="date" />
-              <label className="block text-[11px] text-muted sm:col-span-full">{tx('Category codes (comma-separated)')}<input name="category_codes" defaultValue={(v?.category_codes ?? []).join(', ')} className="input mt-1" /></label>
+              {!dir && <label className="block text-[11px] text-muted sm:col-span-full">{tx('Category codes (comma-separated)')}<input name="category_codes" defaultValue={(v?.category_codes ?? []).join(', ')} className="input mt-1" /></label>}
               <label className="block text-[11px] text-muted sm:col-span-full">{tx('Notes')}<textarea name="notes" defaultValue={v?.notes ?? ''} className="input mt-1" /></label>
             </MoreFields>
             <div className="flex items-center gap-3 sm:col-span-4"><button className="btn-gold">{isNew ? tx('Check and save') : tx('Save')}</button>{isNew && <label className="text-[12px] text-muted"><input type="checkbox" name="force" value="1" />{' '}{tx('Add anyway even if a similar record exists')}</label>}</div>
-          </form>
+          </form>}
           {(v?.legal_name || v?.materials || v?.brands || v?.address || v?.website) && <section className="card space-y-1 p-4 text-sm">
             <p className="font-semibold">{tx('Company information')}</p>
             {[[tx('Trade name'), v.legal_name], [tx('Materials / services'), v.materials], [tx('Brands'), v.brands], [tx('Address'), v.address]].filter((x) => x[1]).map(([l, x]) => <p key={String(l)}><span className="text-muted">{l}: </span>{x}</p>)}
             <p className="flex flex-wrap gap-3 pt-1 text-[12px]">{/^https?:\/\//i.test(v.website ?? '') && <a href={v.website} target="_blank" rel="noopener noreferrer nofollow" className="text-gold">{tx('Website ↗')}</a>}
-              {v.source === 'tradeartery' && <a href={`https://tradeartery.com/tedarikci/f/${encodeURIComponent(v.source_id)}/`} target="_blank" rel="noopener noreferrer" className="text-gold">{tx('TradeArtery page ↗')}</a>}</p>
+              {v.source === SOURCE && v.source_hash && <a href={firmPage(v.source_id)} target="_blank" rel="noopener noreferrer" className="text-gold">{tx('TradeArtery page ↗')}</a>}</p>
           </section>}
           {Object.keys(v?.details ?? {}).length > 0 && <section className="card p-4 text-sm">
             <p className="mb-2 font-semibold">{tx('More details')}</p>

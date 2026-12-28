@@ -3,20 +3,20 @@ import { assertFresh, formStamp, STAMP } from '@/lib/stale';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
-import { fail } from '@/lib/fail';
+import { fail, ok } from '@/lib/fail';
 import { otherEyes } from '@/lib/approve-alone';
 import { str } from '@/lib/form';
 import { audit } from '@/lib/audit';
 import { fetchAll } from '@/lib/fetch-all';
 import { taxCheck, similarity } from '@/lib/vendors';
-import { syncTradeArtery } from '@/lib/tradeartery';
+import { SOURCE, directoryConnected, directoryCountry, firmId, lookUp, readDirectory, sendFirm, syncTradeArtery, toRow } from '@/lib/tradeartery';
 import { tx } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
 
 export async function saveVendor(f: FormData) {
   const { supabase, user } = await requireActive();
   const id = str(f, 'id');
-  const row: any = { name: str(f, 'name'), vendor_type: str(f, 'vendor_type') ?? 'supplier', tax_no: str(f, 'tax_no'), country: str(f, 'country'), city: str(f, 'city'), email: str(f, 'email'), phone: str(f, 'phone'), contact_name: str(f, 'contact_name'), payment_terms: str(f, 'payment_terms'), approved_until: str(f, 'approved_until'), notes: str(f, 'notes'), category_codes: (str(f, 'category_codes') ?? '').split(',').map((x) => x.trim().toUpperCase()).filter(Boolean) };
+  const row: any = { name: str(f, 'name'), vendor_type: str(f, 'vendor_type') ?? 'supplier', tax_no: str(f, 'tax_no'), country: str(f, 'country'), city: str(f, 'city'), email: str(f, 'email'), phone: str(f, 'phone'), contact_name: str(f, 'contact_name'), payment_terms: str(f, 'payment_terms'), approved_until: str(f, 'approved_until'), notes: str(f, 'notes'), category_codes: (str(f, 'category_codes') ?? '').split(',').map((x) => x.trim().toUpperCase()).filter(Boolean), ...(id ? {} : { website: str(f, 'website'), materials: str(f, 'materials') }) };
   if (!row.name) fail(tx('Legal name is required.'));
   const tc = taxCheck(row.country, row.tax_no); if (tc) fail(tc);
   if (!id && str(f, 'force') !== '1') {
@@ -28,12 +28,51 @@ export async function saveVendor(f: FormData) {
     const dup = all.find((v) => (row.tax_no && v.tax_no === row.tax_no) || similarity(v.name, row.name) >= 0.88);
     if (dup) fail(tx('A similar record exists: "{name}"{a}. If it is the same company use it; if not, tick the "add anyway" box.', { name: dup.name, a: dup.tax_no ? ` (${dup.tax_no})` : '' }));
   }
+  const shared = !id && directoryConnected();
+  if (shared) {
+    if (!row.category_codes.length || !row.country || !row.city) fail(tx('Category, country and city are required: the firm is added to TradeArtery.'));
+    if (!directoryCountry(row.country)) fail(tx('The country was not recognised. Write its name or its two-letter code, e.g. TR.'));
+    if (row.website && !/^https?:\/\//i.test(row.website)) row.website = `https://${row.website}`;
+    let dir; try { dir = await readDirectory(true); } catch (e: any) { fail(e.message); }
+    const same = str(f, 'force') === '1' ? undefined : lookUp(dir!.firms, row.name, 1).find((x) => x.same >= 0.88)?.firm;
+    if (same) fail(tx('TradeArtery already has "{name}" ({city}). Choose it from the list above; if it is another company, tick the "add anyway" box.', { name: same.name, city: same.city || same.country }));
+    const taken = new Set([...dir!.firms.map((x) => x.id), ...Object.keys(dir!.moved)]), base = firmId(row.name);
+    let n = 1; while (taken.has(n > 1 ? `${base}-${n}` : base)) n++;
+    Object.assign(row, { source: SOURCE, source_id: n > 1 ? `${base}-${n}` : base });
+  }
   if (id) await assertFresh(f, () => formStamp(supabase, 'vendors', id, STAMP.vendors));
   const { data, error } = id ? await supabase.from('vendors').update(row).eq('id', id).select('id').single() : await supabase.from('vendors').insert(row).select('id').single();
   if (error) fail(error.message.includes('duplicate') ? tx('A vendor with this tax number already exists.') : error.message);
   await audit(supabase, user, id ? 'vendor_update' : 'create_vendor', row.name);
   revalidatePath('/app/vendors');
-  redirect(`/app/vendors/${data!.id}`);
+  const card = `/app/vendors/${data!.id}`;
+  if (!shared) redirect(card);
+  // Saved here first, so nothing reaches the public site that the database would refuse. An unsent firm goes with the nightly sync.
+  let sent = await sendFirm(row.source_id, row);
+  for (let n = 2; sent === 'taken' && n < 6; n++) {
+    const next = `${firmId(row.name)}-${Date.now().toString(36)}${n}`;
+    const moved = await supabase.from('vendors').update({ source_id: next }).eq('id', data!.id);
+    if (moved.error) break;
+    sent = await sendFirm(next, row);
+  }
+  ok(sent === 'sent' ? tx('Saved and added to TradeArtery. It appears there in a few minutes.') : tx('Saved. TradeArtery could not be reached; the firm is sent there tonight.'), card);
+}
+/** A firm of the directory that is not in ImeceOS yet (added there since the last sync) is brought over; then its card opens. */
+export async function takeFirm(f: FormData) {
+  const { supabase, user } = await requireActive();
+  const id = str(f, 'firm') ?? '';
+  const find = () => supabase.from('vendors').select('id').eq('source', SOURCE).eq('source_id', id).maybeSingle();
+  let { data: own } = await find();
+  if (!own) {
+    let firm; try { firm = (await readDirectory()).firms.find((x) => x.id === id); } catch (e: any) { fail(e.message); }
+    if (!firm) fail(tx('Record not found, or you are not allowed to see it.'));
+    const { data, error } = await supabase.from('vendors').insert({ ...toRow(firm!), status: 'candidate' }).select('id').single();
+    if (error) fail(error.message);
+    own = data;
+    await audit(supabase, user, 'create_vendor', firm!.name);
+    revalidatePath('/app/vendors');
+  }
+  redirect(`/app/vendors/${own!.id}`);
 }
 export async function changeVendorStatus(f: FormData) {
   const { supabase, user } = await requireActive();
@@ -98,5 +137,5 @@ export async function syncDirectory() {
   try { r = await syncTradeArtery(supabase, org as string); } catch (e: any) { fail(e.message); }
   await audit(supabase, user, 'vendor_sync', 'tradeartery', r);
   revalidatePath('/app/vendors');
-  redirect(`/app/vendors?sync=${r!.added}.${r!.updated + r!.linked}.${r!.failed}.${r!.left}`);
+  redirect(`/app/vendors?sync=${r!.added}.${r!.updated + r!.linked}.${r!.failed}`);
 }

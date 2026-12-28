@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   for (const o of orgs ?? []) {
     const { count } = await s.from('vendors').select('id', { count: 'exact', head: true }).eq('org_id', o.id).eq('source', SOURCE);
     if (!count) continue;
-    try { out.push({ org: o.id, ...(await syncTradeArtery(s, o.id, { maxNew: 100, refresh: 80 })) }); }
+    try { out.push({ org: o.id, ...(await syncTradeArtery(s, o.id)) }); }
     catch (e: any) { out.push({ org: o.id, error: e.message }); }
   }
   return NextResponse.json({ ok: true, out });
