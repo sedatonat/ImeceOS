@@ -41,6 +41,14 @@ export async function readDirectory(fresh = false): Promise<Directory> {
   return dir;
 }
 
+/** Version mark of the list on the site; it changes with every publish. Null: the site cannot be reached. */
+export async function directoryMark(): Promise<string | null> {
+  try {
+    const r = await fetch(`${SITE}/data/tedarikci.js`, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(10000) });
+    return r.ok ? r.headers.get('etag') : null;
+  } catch { return null; }
+}
+
 /** Firms of the directory that may be the one meant: the name contains every word written, or is nearly the same. Best first. */
 export function lookUp(firms: Firm[], name: string, max = 8): { firm: Firm; same: number }[] {
   const n = normName(name), words = n.split(' ').filter(Boolean);
