@@ -53,3 +53,6 @@ The demo's own stock codes (ST-…, CAB.…) become the codes of malzemekodu.com
 
 ## 101_approved_codes.sql (2026-12-28)
 Only codes that malzemekodu.com has approved stay in the demo. The 13 materials whose code still waited there (lifts, air handling unit, chiller, boards…) and the 33 `MK-…` codes of the first logistics trips (325 consignments) become approved ones; where the site has no such material another one is chosen and its name changes in every record. Quantities, prices, weights and sizes stay. Load the codes of its second list in Master data > Stock codes first. Applied on live 2026-12-28.
+
+## 104_directory_vendors.sql (2026-12-28)
+The invented vendors of the demo company become firms of the TradeArtery directory. Sync with TradeArtery first. The firms are chosen by rule (kind of work, country, contact details), so no real name is written in this repository. Ids stay, names are replaced everywhere; invented contact persons, e-mails and bank accounts are emptied, and no firm is left blacklisted. Run `../demo_daily_feed.sql` afterwards: its new vendor of every second Monday now comes from the directory too.

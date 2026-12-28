@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/session';
 import { addAdminEmail, removeAdminEmail } from '../actions';
 import Link from 'next/link';
 import { tx } from '@/lib/tx';
+import { directoryConnected } from '@/lib/tradeartery';
 import { codesConnected } from '@/lib/material-code';
 
 export default async function Settings() {
@@ -11,7 +12,7 @@ export default async function Settings() {
   const env = {
     service: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
     resend: !!process.env.RESEND_API_KEY,
-    codes: codesConnected(),
+    codes: codesConnected(), firms: directoryConnected(),
     site: process.env.NEXT_PUBLIC_SITE_URL || '—',
   };
   const Row = ({ ok, title, text }: { ok: boolean | null; title: string; text: string }) => (
@@ -43,6 +44,7 @@ export default async function Settings() {
             <Row ok={env.resend} title={tx('Approval e-mails (Resend)')} text={env.resend ? tx('On: approval and rejection e-mails are sent.') : tx('Off: approval still works, the user just gets no e-mail. Add RESEND_API_KEY.')} />
             <Row ok={env.service} title={tx('Server key')} text={env.service ? tx('Set.') : tx('Not set. It is only needed for e-mails, phone notices and a real e-invoice provider.')} />
             <Row ok={env.codes} title={tx('Material codes (malzemekodu.com)')} text={env.codes ? tx('On: stock codes can be requested from malzemekodu.com.') : tx('Off: no new stock code can be opened. Create a key on malzemekodu.com/gelistirici and add it as MALZEMEKODU_API_KEY.')} />
+            <Row ok={env.firms} title={tx('Company list (TradeArtery)')} text={env.firms ? tx('On: a new vendor is also added to tradeartery.com.') : tx('Read only: new vendors stay in ImeceOS. Add TRADEARTERY_TOKEN to share them with tradeartery.com.')} />
             <Row ok title={tx('Site address')} text={env.site} />
           </ul>
         </section>

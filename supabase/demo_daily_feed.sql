@@ -322,9 +322,7 @@ CREATE OR REPLACE FUNCTION demo_feed.enrich(p_day date)
  LANGUAGE plpgsql
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-declare x record; e record; r record; v_city text[] := array['Kocaeli','Ankara','İzmir','Bursa','Mersin','Konya','Gaziantep','Adana'];
-  v_a text[] := array['Demo Kuzey','Demo Güney','Demo Doğu','Demo Batı','Demo Anadolu','Demo Marmara','Demo Ege','Demo Akdeniz'];
-  v_b text[] := array['Çelik','Elektrik','Mekanik','Yapı Malzemeleri','Boru ve Vana','İzolasyon','Makine','Lojistik'];
+declare x record; r record;
 begin
   for r in select * from (values
     ('walkdowns', 'observation', array['Kablo tavasında eksik kapak görüldü.','Platform korkuluğunda gevşek bağlantı var.','İskele etiketi güncel değil.','Boru desteğinde boya hasarı mevcut.','Geçiş yolunda malzeme istifi var.','Flanş cıvatalarında eksik var.','Drenaj kanalı tıkalı.','Aydınlatma armatürü yanmıyor.']),
@@ -348,13 +346,11 @@ begin
     exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'edoc', sqlerrm); end;
   end loop;
 
-  -- a new supplier every second Monday (demo name, no contact, tax or bank data)
+  -- every second Monday the company starts to work with another firm of the TradeArtery directory (no vendor is invented)
   if extract(isodow from p_day) = 1 and extract(week from p_day)::int % 2 = 0 then
-    select * into e from vendors v where v.status is not null and v.category_codes is not null and v.id not in (select row_id from demo_feed.log where table_name = 'vendors') order by demo_feed.pct(v.id::text || p_day), v.id limit 1;
-    if e.id is not null then
-      perform demo_feed.ins(p_day, null, 'vendors', jsonb_build_object('org_id', e.org_id, 'name', v_a[1 + demo_feed.pct(p_day::text || 'a') % 8] || ' ' || v_b[1 + demo_feed.pct(p_day::text || 'b') % 8] || ' ' || to_char(p_day, 'YYMMDD'),
-         'vendor_type', e.vendor_type, 'category_codes', e.category_codes, 'country', e.country, 'city', v_city[1 + demo_feed.pct(p_day::text || 'c') % 8], 'status', e.status, 'payment_terms', e.payment_terms, 'notes', 'Demo tedarikçi'));
-    end if;
+    update vendors set status = 'active', status_date = p_day, status_reason = 'Demo: kayıtlar kurgusaldır'
+     where id = (select v.id from vendors v where v.source = 'tradeartery' and v.status = 'candidate' and v.phone is not null and v.website is not null and v.org_id in (select org_id from demo_feed.flow f join projects p on p.id = f.project_id)
+                  order by demo_feed.pct(v.id::text || p_day), v.id limit 1);
   end if;
 end $function$
 ;
