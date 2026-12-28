@@ -11,7 +11,7 @@
 -- It also stops by itself when the database grows past 7 GB (Pro plan: 8 GB; it was 470 MB on the free plan).
 
 create table if not exists demo_feed.back_mr (mr_id uuid primary key);
-alter table demo_feed.back_mr add column if not exists tried date;
+create table if not exists demo_feed.back_tried (flow_id uuid primary key, day date not null);
 create table if not exists demo_feed.back_state (id int primary key default 1 check (id = 1), next_day date not null, last_day date not null, done_days int not null default 0, stopped text);
 
 -- One past day, first half: every chain of this file that is due moves one stage on. A day with many large requisitions does not fit in one call
@@ -20,7 +20,7 @@ create or replace function demo_feed.back_due(p_day date, p_until timestamptz) r
 declare f demo_feed.flow;
 begin
   if extract(isodow from p_day) = 7 or demo_feed.holiday(p_day) then return true; end if;
-  for f in select y.* from demo_feed.flow y join demo_feed.back_mr b on b.mr_id = y.mr_id where y.due <= p_day and b.tried is distinct from p_day order by y.due, y.id loop
+  for f in select y.* from demo_feed.flow y join demo_feed.back_mr b on b.mr_id = y.mr_id where y.due <= p_day and not exists (select 1 from demo_feed.back_tried t where t.flow_id = y.id and t.day = p_day) order by y.due, y.id loop
     if clock_timestamp() > p_until then return false; end if;
     begin
       perform demo_feed.advance(p_day, f);
@@ -28,7 +28,7 @@ begin
       when others then
       insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, f.project_id, 'back:' || f.stage, sqlerrm);
     end;
-    update demo_feed.back_mr set tried = p_day where mr_id = f.mr_id;
+    insert into demo_feed.back_tried values (f.id, p_day) on conflict (flow_id) do update set day = excluded.day;
   end loop;
   return true;
 end $function$;
