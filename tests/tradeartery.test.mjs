@@ -1,7 +1,7 @@
 import './load.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-const { parseDirectory, toRow, toShare, landline, patchFor, lookUp, directoryCountry, firmId, plan, hashOf, sendFirm } = await import('../src/lib/tradeartery.ts');
+const { parseDirectory, toRow, toShare, landline, patchFor, lookUp, directoryCountry, firmId, plan, hashOf, sendFirm, directoryMark } = await import('../src/lib/tradeartery.ts');
 
 const js = `window.TEDARIK=${JSON.stringify({ u: ['Türkiye', 'Germany'], s: ['İstanbul', ''], kat: { elektrik: ['Elektrik', 'Electrical'] }, y: { 'eski-kablo': 'ornek-kablo' }, f: [
   ['ornek-kablo', 'Örnek Kablo', 'elektrik', 0, 0, 'Tuzla', 41, 29, 'a', 0, 'http://example.com', '+90 212 000 00 00', 'Kablo', 'Marka', 't', 0, 'Örnek Kablo A.Ş.', 'Sanayi Cad. 1', 'tr-marmara'],
@@ -71,4 +71,14 @@ test('sending a firm: one new file, the answer is told apart', async () => {
     assert.equal(JSON.parse(Buffer.from(body.content, 'base64').toString()).n, 'Yeni Vana');
     assert.equal(body.sha, undefined);
   } finally { globalThis.fetch = real; delete process.env.TRADEARTERY_TOKEN; }
+});
+
+test('the version mark of the list: read without the list itself; null when the site is away', async () => {
+  const real = globalThis.fetch; let how;
+  try {
+    globalThis.fetch = async (_, init) => { how = init.method; return new Response(null, { headers: { etag: '"a1"' } }); };
+    assert.equal(await directoryMark(), '"a1"'); assert.equal(how, 'HEAD');
+    globalThis.fetch = async () => { throw new Error('away'); };
+    assert.equal(await directoryMark(), null);
+  } finally { globalThis.fetch = real; }
 });

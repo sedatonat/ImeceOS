@@ -11,6 +11,7 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  { rev: 81, date: '2026-12-28', note: 'A company added or changed on TradeArtery now comes into the vendor list by itself, within a few minutes while ImeceOS is open. The “Sync from TradeArtery” button is only needed when you do not want to wait.' },
   { rev: 80, date: '2026-12-28', note: 'The vendor list now follows the whole supplier directory of TradeArtery. For a new vendor the name is looked for there first: choose the company if it is listed; if not, fill in the form and it is added to TradeArtery as well.' },
   { rev: 79, date: '2026-12-28', note: 'A stock code that is not in the stock codes can no longer be typed anywhere: reserves, minimum stock, warehouse items, agreements and exchange rates now refuse it too. Add the material in Master data, Stock codes first; its code comes from malzemekodu.com.' },
   { rev: 78, date: '2026-12-27', note: 'Every new stock code now comes from malzemekodu.com. The form for a new stock code sends the description, the size and the color there and is saved with the code that comes back. In a spreadsheet you leave the code of a new material empty; it is filled in when you upload, and a code that is not from malzemekodu.com is refused. Codes you already have stay and can still be changed.' },
