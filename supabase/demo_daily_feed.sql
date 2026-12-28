@@ -530,7 +530,7 @@ CREATE OR REPLACE FUNCTION demo_feed.signed(p_table text, p_project uuid, p_row 
  STABLE
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-  select p_row || coalesce((select jsonb_object_agg(k.key, demo_feed.someone(p_table, p_project, coalesce(p_row->>'id', '') || k.key)) from jsonb_each_text(p_row) k where k.value = demo_feed.owner()::text), '{}') $function$
+  select p_row || coalesce((select jsonb_object_agg(k.key, demo_feed.someone(p_table, p_project, coalesce(p_row->>'id', '') || k.key)) from jsonb_each_text(p_row) k where k.value = (select demo_feed.owner())::text), '{}') $function$
 ;
 
 CREATE OR REPLACE FUNCTION demo_feed.ins(p_day date, p_project uuid, p_table text, p_row jsonb)
@@ -541,7 +541,7 @@ AS $function$
 declare v_id uuid := gen_random_uuid(); v_row jsonb; v_cols text;
 begin
   v_row := demo_feed.signed(p_table, p_project, p_row || jsonb_build_object('id', v_id));
-  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = p_table and column_name = 'created_at') then
+  if exists (select 1 from pg_attribute where attrelid = format('public.%I', p_table)::regclass and attname = 'created_at' and not attisdropped) then
     v_row := v_row || jsonb_build_object('created_at', p_day + time '05:00');
   end if;
   select string_agg(quote_ident(k), ',') into v_cols from jsonb_object_keys(v_row) k;
