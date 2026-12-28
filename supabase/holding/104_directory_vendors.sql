@@ -67,7 +67,7 @@ end $$;
 -- Takes tables until the seconds are used up; answers how many are left. The job stops itself when none is.
 create or replace function demo_feed.swap_step_104(p_seconds int default 40) returns int language plpgsql set search_path to 'public', 'pg_temp' as $$
 declare c record; pat text; v_n bigint; v_left int; begin
-  perform set_config('session_replication_role', 'replica', true);
+  set local session_replication_role = replica;
   select string_agg(regexp_replace(a, '([.()\[\]+*?|^$\\])', '\\\1', 'g'), '|') into pat from (select name a from demo_feed.vendors_before_104 union select legal_name from demo_feed.vendors_before_104 where legal_name <> '') w;
   for c in select k.table_name t, string_agg(format(case when k.data_type = 'jsonb' then '%1$I = demo_feed.swapped_104(%1$I::text, true)::jsonb' else '%1$I = demo_feed.swapped_104(%1$I, false)' end, k.column_name), ', ') sets,
       string_agg(format('%I::text ~ $1', k.column_name), ' or ') looks
