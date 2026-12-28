@@ -4482,7 +4482,8 @@ end $function$
 
 -- Schedule: 05:00 UTC = 08:00 Turkey. Stop with: select cron.unschedule('demo-daily-feed');
 create extension if not exists pg_cron;
-select cron.schedule('demo-daily-feed', '0 5 * * *', 'select demo_feed.step()');
+-- With requisitions of up to 45 lines a day takes longer than the two minutes the database allows a call.
+select cron.schedule('demo-daily-feed', '0 5 * * *', $$set statement_timeout = '10min'; select demo_feed.step()$$);
 -- the vehicles report every hour
 select cron.schedule('demo-vehicle-signal', '37 * * * *', 'select demo_feed.pings()');
 -- the team's routine cards, during the working day
