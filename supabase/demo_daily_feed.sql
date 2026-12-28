@@ -4339,6 +4339,12 @@ begin
 
   if extract(isodow from p_day) > 5 then return; end if;
   perform demo_feed.act_as(demo_feed.who('KL-01'));
+  -- What should have been looked at long ago (the reports of a past that was filled in later) is written in one go: one by one, each save reads all reports again.
+  update ncr n set effectiveness_result = case when q.again > 0 and demo_feed.pct(q.id::text || 'tekrar') < 80 then 'not_effective' else 'effective' end,
+         effectiveness_note = case when q.again > 0 and demo_feed.pct(q.id::text || 'tekrar') < 80 then format('Aynı hata %s kez daha görüldü. Ekip değişti, kontrol günlük yapılacak.', q.again)
+                                   when q.again > 0 then 'Tekrar eden kayıt başka bir işten; bu noktada hata görülmedi.' else format('Son %s kontrolde aynı hata görülmedi.', 4 + demo_feed.pct(q.id::text) % 8) end,
+         effectiveness_checked_at = q.check_on + demo_feed.pct(q.id::text || 'bakış') % 6, effectiveness_by = demo_feed.who('KL-01')
+    from qc_effects(p_day - 200) q where q.id = n.id and q.result is null and q.check_on < p_day - 10;
   for e in select q.* from qc_effects(p_day - 200) q where q.result is null and q.check_on <= p_day - demo_feed.pct(q.id::text || 'bakış') % 6 loop
     if e.again > 0 and demo_feed.pct(e.id::text || 'tekrar') < 80 then perform qc_effect_save(array[e.id], 'not_effective', format('Aynı hata %s kez daha görüldü. Ekip değişti, kontrol günlük yapılacak.', e.again), e.fix_kind);
     else perform qc_effect_save(array[e.id], 'effective', case when e.again > 0 then 'Tekrar eden kayıt başka bir işten; bu noktada hata görülmedi.' else format('Son %s kontrolde aynı hata görülmedi.', 4 + demo_feed.pct(e.id::text) % 8) end, e.fix_kind); end if;
