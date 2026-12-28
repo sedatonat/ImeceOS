@@ -11,20 +11,33 @@
 -- It also stops by itself when the database grows past 7 GB (Pro plan: 8 GB; it was 470 MB on the free plan).
 
 create table if not exists demo_feed.back_mr (mr_id uuid primary key);
+alter table demo_feed.back_mr add column if not exists tried date;
 create table if not exists demo_feed.back_state (id int primary key default 1 check (id = 1), next_day date not null, last_day date not null, done_days int not null default 0, stopped text);
 
--- One past day: new requisitions on the working sites, findings, and every chain of this file that is due moves one stage on.
-create or replace function demo_feed.back_day(p_day date) returns void language plpgsql set search_path to 'public', 'pg_temp' as $function$
-declare p record; f demo_feed.flow; flt record; i int; v_who uuid; v_name text; v_no text; v_vendor uuid;
+-- One past day, first half: every chain of this file that is due moves one stage on. A day with many large requisitions does not fit in one call
+-- (the database stops it after two minutes), so it leaves at p_until and says false; the next call goes on with the chains not tried that day.
+create or replace function demo_feed.back_due(p_day date, p_until timestamptz) returns boolean language plpgsql set search_path to 'public', 'pg_temp' as $function$
+declare f demo_feed.flow;
 begin
-  if extract(isodow from p_day) = 7 or demo_feed.holiday(p_day) then return; end if;
-  for f in select y.* from demo_feed.flow y join demo_feed.back_mr b on b.mr_id = y.mr_id where y.due <= p_day order by y.due, y.id loop
+  if extract(isodow from p_day) = 7 or demo_feed.holiday(p_day) then return true; end if;
+  for f in select y.* from demo_feed.flow y join demo_feed.back_mr b on b.mr_id = y.mr_id where y.due <= p_day and b.tried is distinct from p_day order by y.due, y.id loop
+    if clock_timestamp() > p_until then return false; end if;
     begin
       perform demo_feed.advance(p_day, f);
-    exception when others then
+    exception when query_canceled then raise;
+      when others then
       insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, f.project_id, 'back:' || f.stage, sqlerrm);
     end;
+    update demo_feed.back_mr set tried = p_day where mr_id = f.mr_id;
   end loop;
+  return true;
+end $function$;
+
+-- Second half: new requisitions on the working sites and findings.
+create or replace function demo_feed.back_day(p_day date) returns void language plpgsql set search_path to 'public', 'pg_temp' as $function$
+declare p record; flt record; i int; v_who uuid; v_name text; v_no text; v_vendor uuid;
+begin
+  if extract(isodow from p_day) = 7 or demo_feed.holiday(p_day) then return; end if;
   -- A site works when its contract has begun and timesheets were written that week.
   for p in select x.id, x.org_id, x.job_no from projects x where x.is_active
              and not exists (select 1 from fin_prime_contracts pc where pc.project_id = x.id and (pc.status = 'draft' or pc.start_date > p_day))
@@ -74,6 +87,7 @@ begin
       perform cron.unschedule('demo-busier-past');
       return;
     end if;
+    if not demo_feed.back_due(s.next_day, t0 + interval '50 seconds') or clock_timestamp() - t0 > interval '30 seconds' then return; end if;
     perform demo_feed.back_day(s.next_day);
     update demo_feed.back_state set next_day = s.next_day + 1, done_days = done_days + 1 where id = 1;
     exit when clock_timestamp() - t0 > interval '20 seconds';
