@@ -11,20 +11,33 @@
 -- It also stops by itself when the database grows past 7 GB (Pro plan: 8 GB; it was 470 MB on the free plan).
 
 create table if not exists demo_feed.back_mr (mr_id uuid primary key);
+create table if not exists demo_feed.back_tried (flow_id uuid primary key, day date not null);
 create table if not exists demo_feed.back_state (id int primary key default 1 check (id = 1), next_day date not null, last_day date not null, done_days int not null default 0, stopped text);
 
--- One past day: new requisitions on the working sites, findings, and every chain of this file that is due moves one stage on.
-create or replace function demo_feed.back_day(p_day date) returns void language plpgsql set search_path to 'public', 'pg_temp' as $function$
-declare p record; f demo_feed.flow; flt record; i int; v_who uuid; v_name text; v_no text; v_vendor uuid;
+-- One past day, first half: every chain of this file that is due moves one stage on. A day with many large requisitions does not fit in one call
+-- (the database stops it after two minutes), so it leaves at p_until and says false; the next call goes on with the chains not tried that day.
+create or replace function demo_feed.back_due(p_day date, p_until timestamptz) returns boolean language plpgsql set search_path to 'public', 'pg_temp' as $function$
+declare f demo_feed.flow;
 begin
-  if extract(isodow from p_day) = 7 or demo_feed.holiday(p_day) then return; end if;
-  for f in select y.* from demo_feed.flow y join demo_feed.back_mr b on b.mr_id = y.mr_id where y.due <= p_day order by y.due, y.id loop
+  if extract(isodow from p_day) = 7 or demo_feed.holiday(p_day) then return true; end if;
+  for f in select y.* from demo_feed.flow y join demo_feed.back_mr b on b.mr_id = y.mr_id where y.due <= p_day and not exists (select 1 from demo_feed.back_tried t where t.flow_id = y.id and t.day = p_day) order by y.due, y.id loop
+    if clock_timestamp() > p_until then return false; end if;
     begin
       perform demo_feed.advance(p_day, f);
-    exception when others then
+    exception when query_canceled then raise;
+      when others then
       insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, f.project_id, 'back:' || f.stage, sqlerrm);
     end;
+    insert into demo_feed.back_tried values (f.id, p_day) on conflict (flow_id) do update set day = excluded.day;
   end loop;
+  return true;
+end $function$;
+
+-- Second half: new requisitions on the working sites and findings.
+create or replace function demo_feed.back_day(p_day date) returns void language plpgsql set search_path to 'public', 'pg_temp' as $function$
+declare p record; flt record; i int; v_who uuid; v_name text; v_no text; v_vendor uuid;
+begin
+  if extract(isodow from p_day) = 7 or demo_feed.holiday(p_day) then return; end if;
   -- A site works when its contract has begun and timesheets were written that week.
   for p in select x.id, x.org_id, x.job_no from projects x where x.is_active
              and not exists (select 1 from fin_prime_contracts pc where pc.project_id = x.id and (pc.status = 'draft' or pc.start_date > p_day))
@@ -59,6 +72,19 @@ begin
     from demo_feed.log g where g.row_id = n.id and g.table_name = 'ncr' and g.run_day <= p_day - 12 - demo_feed.pct(n.id::text) % 9 and n.status = 'verify';
 end $function$;
 
+-- The daily play must not touch these chains: their dates lie in the past, so it would move them all on today. Before it runs they are put
+-- on hold (another stage name and a far date, still there so that nothing adopts them a second time), afterwards they are released.
+alter table demo_feed.back_state add column if not exists held boolean not null default false;
+create or replace function demo_feed.back_hold(p_hold boolean) returns void language plpgsql set search_path to 'public', 'pg_temp' as $function$
+begin
+  if p_hold then
+    update demo_feed.flow y set stage = 'hold:' || y.stage, due = y.due + 36500 from demo_feed.back_mr b, demo_feed.back_state s where b.mr_id = y.mr_id and s.next_day <= s.last_day and y.stage not like 'hold:%';
+  else
+    update demo_feed.flow y set stage = substr(y.stage, 6), due = y.due - 36500 where y.stage like 'hold:%';
+  end if;
+  update demo_feed.back_state set held = p_hold where id = 1;
+end $function$;
+
 -- One portion: the next day, and a second one when the first was quick. Ends the cron job when the last day is done or the database is full.
 create or replace function demo_feed.back_next() returns void language plpgsql set search_path to 'public', 'pg_temp' as $function$
 declare s demo_feed.back_state; t0 timestamptz := clock_timestamp();
@@ -66,14 +92,17 @@ begin
   for k in 1 .. 2 loop
     select * into s from demo_feed.back_state where id = 1 for update;
     if s.next_day > s.last_day or s.stopped is not null then
-      perform cron.unschedule('demo-busier-past');
+      perform demo_feed.back_hold(false);
+      perform cron.unschedule(j.jobname) from cron.job j where j.jobname in ('demo-busier-past', 'demo-past-hold', 'demo-past-release');
       return;
     end if;
+    if s.held then return; end if;
     if pg_database_size(current_database()) > 7000::bigint * 1024 * 1024 then
       update demo_feed.back_state set stopped = 'database over 7 GB on ' || s.next_day where id = 1;
       perform cron.unschedule('demo-busier-past');
       return;
     end if;
+    if not demo_feed.back_due(s.next_day, t0 + interval '35 seconds') or clock_timestamp() - t0 > interval '25 seconds' then return; end if;
     perform demo_feed.back_day(s.next_day);
     update demo_feed.back_state set next_day = s.next_day + 1, done_days = done_days + 1 where id = 1;
     exit when clock_timestamp() - t0 > interval '20 seconds';
@@ -84,5 +113,13 @@ create or replace function demo_feed.back_start(p_from date, p_to date) returns 
 begin
   insert into demo_feed.back_state(id, next_day, last_day) values (1, p_from, p_to)
     on conflict (id) do update set next_day = excluded.next_day, last_day = excluded.last_day, done_days = 0, stopped = null;
-  perform cron.schedule('demo-busier-past', '* * * * *', 'select demo_feed.back_next()');
+  perform demo_feed.back_pace('*/6 * * * *');
+end $function$;
+
+-- The small database server slows down for everybody after some minutes of full work, so a portion runs only every six minutes. On a bigger server: '* * * * *'.
+create or replace function demo_feed.back_pace(p_schedule text) returns void language plpgsql set search_path to 'public', 'pg_temp' as $function$
+begin
+  perform cron.schedule('demo-busier-past', p_schedule, 'select demo_feed.back_next()');
+  perform cron.schedule('demo-past-hold', '25 4 * * *', 'select demo_feed.back_hold(true)');
+  perform cron.schedule('demo-past-release', '40 5 * * *', 'select demo_feed.back_hold(false)');
 end $function$;

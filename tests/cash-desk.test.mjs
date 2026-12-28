@@ -107,6 +107,7 @@ test('an approved payroll reaches the books from the month the company chose, an
 
 test('the tax calendar: working days, amounts from the books, closing the VAT and paying it', async () => {
   const month = addMonths(today.slice(0, 7), -1), last = addDays(`${today.slice(0, 7)}-01`, -1), rule = async (code) => (await one('select id from acc_tax_rules where org_id=$1 and code=$2', [org, code])).id, vat = await rule('vat');
+  await db.query(`update acc_tax_rules set since = since - 60 where org_id=$1`, [org]); // on the last days of a month the due day has passed already
   const due = async (uid = admin) => await as(uid, 'select rule_id, code, period, due_on::text due_on, amount::float8 amount, guess, filed_on::text filed_on, paid_on::text paid_on, booked from acc_tax_due($1,$2)', [addDays(today, -200), addDays(today, 400)]);
   const all = await due(); assert.equal((await due(reader)).length, 0); assert.ok(all.length > 30); assert.ok(all.every((t) => ![0, 6].includes(new Date(`${t.due_on}T00:00:00Z`).getUTCDay())), 'never on a weekend');
   assert.equal(all.find((t) => t.code === 'vat' && t.period === '2027-01')?.due_on ?? '2027-03-01', '2027-03-01', '28 February 2027 is a Sunday');

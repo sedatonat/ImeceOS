@@ -151,7 +151,7 @@ begin
        and not exists (select 1 from demo_feed.log g where g.row_id = p.id) order by (p.commodity = m.commodity) desc, p.id limit 1;
     if v.vendor_id is null or t.id is null then raise exception 'no vendor or template order for file %', f.id; end if;
     v_id := demo_feed.ins(p_day, f.project_id, 'po', jsonb_build_object('project_id', f.project_id, 'org_id', m.org_id, 'vendor_id', v.vendor_id, 'rfq_id', f.rfq_id,
-       'title', m.title, 'currency', coalesce((select max(q.currency) from rfq_quotes q where q.rfq_id = f.rfq_id), 'TRY'), 'status', 'waiting', 'rev', 0, 'division', t.division, 'po_type', t.po_type, 'commodity', m.commodity,
+       'title', m.title, 'currency', coalesce((select max(q.currency) from rfq_quotes q where q.rfq_id = f.rfq_id), 'TRY'), 'status', 'waiting', 'opening_date', p_day, 'rev', 0, 'division', t.division, 'po_type', t.po_type, 'commodity', m.commodity,
        'incoterms', t.incoterms, 'incoterm_code', t.incoterm_code, 'incoterm_place', t.incoterm_place, 'delivery_place', t.delivery_place,
        'delivery_date', p_day + v.lead, 'created_by', m.originator, 'originator', m.originator));
     for l in select r.item_no, r.description, r.qty, r.unit, r.mr_line_id, q.unit_price, ml.cost_code, ml.wps_code, ml.stock_code, ml.material_type, ml.drawing_no, r.org_id
@@ -526,7 +526,7 @@ CREATE OR REPLACE FUNCTION demo_feed.signed(p_table text, p_project uuid, p_row 
  STABLE
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-  select p_row || coalesce((select jsonb_object_agg(k.key, demo_feed.someone(p_table, p_project, coalesce(p_row->>'id', '') || k.key)) from jsonb_each_text(p_row) k where k.value = demo_feed.owner()::text), '{}') $function$
+  select p_row || coalesce((select jsonb_object_agg(k.key, demo_feed.someone(p_table, p_project, coalesce(p_row->>'id', '') || k.key)) from jsonb_each_text(p_row) k where k.value = (select demo_feed.owner())::text), '{}') $function$
 ;
 
 CREATE OR REPLACE FUNCTION demo_feed.ins(p_day date, p_project uuid, p_table text, p_row jsonb)
@@ -537,7 +537,7 @@ AS $function$
 declare v_id uuid := gen_random_uuid(); v_row jsonb; v_cols text;
 begin
   v_row := demo_feed.signed(p_table, p_project, p_row || jsonb_build_object('id', v_id));
-  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = p_table and column_name = 'created_at') then
+  if exists (select 1 from pg_attribute where attrelid = format('public.%I', p_table)::regclass and attname = 'created_at' and not attisdropped) then
     v_row := v_row || jsonb_build_object('created_at', p_day + time '05:00');
   end if;
   select string_agg(quote_ident(k), ',') into v_cols from jsonb_object_keys(v_row) k;
@@ -4334,6 +4334,12 @@ begin
 
   if extract(isodow from p_day) > 5 then return; end if;
   perform demo_feed.act_as(demo_feed.who('KL-01'));
+  -- What should have been looked at long ago (the reports of a past that was filled in later) is written in one go: one by one, each save reads all reports again.
+  update ncr n set effectiveness_result = case when q.again > 0 and demo_feed.pct(q.id::text || 'tekrar') < 80 then 'not_effective' else 'effective' end,
+         effectiveness_note = case when q.again > 0 and demo_feed.pct(q.id::text || 'tekrar') < 80 then format('Aynı hata %s kez daha görüldü. Ekip değişti, kontrol günlük yapılacak.', q.again)
+                                   when q.again > 0 then 'Tekrar eden kayıt başka bir işten; bu noktada hata görülmedi.' else format('Son %s kontrolde aynı hata görülmedi.', 4 + demo_feed.pct(q.id::text) % 8) end,
+         effectiveness_checked_at = q.check_on + demo_feed.pct(q.id::text || 'bakış') % 6, effectiveness_by = demo_feed.who('KL-01')
+    from qc_effects(p_day - 200) q where q.id = n.id and q.result is null and q.check_on < p_day - 10;
   for e in select q.* from qc_effects(p_day - 200) q where q.result is null and q.check_on <= p_day - demo_feed.pct(q.id::text || 'bakış') % 6 loop
     if e.again > 0 and demo_feed.pct(e.id::text || 'tekrar') < 80 then perform qc_effect_save(array[e.id], 'not_effective', format('Aynı hata %s kez daha görüldü. Ekip değişti, kontrol günlük yapılacak.', e.again), e.fix_kind);
     else perform qc_effect_save(array[e.id], 'effective', case when e.again > 0 then 'Tekrar eden kayıt başka bir işten; bu noktada hata görülmedi.' else format('Son %s kontrolde aynı hata görülmedi.', 4 + demo_feed.pct(e.id::text) % 8) end, e.fix_kind); end if;
@@ -4477,7 +4483,8 @@ end $function$
 
 -- Schedule: 05:00 UTC = 08:00 Turkey. Stop with: select cron.unschedule('demo-daily-feed');
 create extension if not exists pg_cron;
-select cron.schedule('demo-daily-feed', '0 5 * * *', 'select demo_feed.step()');
+-- With requisitions of up to 45 lines a day takes longer than the two minutes the database allows a call.
+select cron.schedule('demo-daily-feed', '0 5 * * *', $$set statement_timeout = '10min'; select demo_feed.step()$$);
 -- the vehicles report every hour
 select cron.schedule('demo-vehicle-signal', '37 * * * *', 'select demo_feed.pings()');
 -- the team's routine cards, during the working day
