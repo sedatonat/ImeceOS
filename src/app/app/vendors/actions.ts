@@ -47,7 +47,7 @@ export async function saveVendor(f: FormData) {
   revalidatePath('/app/vendors');
   const card = `/app/vendors/${data!.id}`;
   if (!shared) redirect(card);
-  // Saved here first, so nothing reaches the public site that the database would refuse. An unsent firm goes with the nightly sync.
+  // Saved here first, so nothing reaches the public site that the database would refuse. An unsent firm goes with the next sync.
   let sent = await sendFirm(row.source_id, row);
   for (let n = 2; sent === 'taken' && n < 6; n++) {
     const next = `${firmId(row.name)}-${Date.now().toString(36)}${n}`;
@@ -55,7 +55,7 @@ export async function saveVendor(f: FormData) {
     if (moved.error) break;
     sent = await sendFirm(next, row);
   }
-  ok(sent === 'sent' ? tx('Saved and added to TradeArtery. It appears there in a few minutes.') : tx('Saved. TradeArtery could not be reached; the firm is sent there tonight.'), card);
+  ok(sent === 'sent' ? tx('Saved and added to TradeArtery. It appears there in a few minutes.') : tx('Saved. TradeArtery could not be reached; “Sync from TradeArtery” on the vendor list sends the firm.'), card);
 }
 /** A firm of the directory that is not in ImeceOS yet (added there since the last sync) is brought over; then its card opens. */
 export async function takeFirm(f: FormData) {

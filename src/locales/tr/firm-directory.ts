@@ -5,7 +5,7 @@ export const firmDirectory: Record<string, string> = {
   'The country was not recognised. Write its name or its two-letter code, e.g. TR.': 'Ülke tanınmadı. Adını ya da iki harfli kodunu yaz, ör. TR.',
   'TradeArtery already has "{name}" ({city}). Choose it from the list above; if it is another company, tick the "add anyway" box.': 'TradeArtery’de zaten “{name}” ({city}) var. Yukarıdaki listeden seç; başka bir firmaysa “yine de ekle” kutusunu işaretle.',
   'Saved and added to TradeArtery. It appears there in a few minutes.': 'Kaydedildi ve TradeArtery’ye eklendi. Birkaç dakika içinde orada görünür.',
-  'Saved. TradeArtery could not be reached; the firm is sent there tonight.': 'Kaydedildi. TradeArtery’ye ulaşılamadı; firma bu gece gönderilecek.',
+  'Saved. TradeArtery could not be reached; “Sync from TradeArtery” on the vendor list sends the firm.': 'Kaydedildi. TradeArtery’ye ulaşılamadı; tedarikçi listesindeki “TradeArtery’den eşitle” düğmesi firmayı gönderir.',
   'Company name': 'Firma adı',
   'Search in TradeArtery': 'TradeArtery’de ara',
   'Is it one of these? Then choose it; no new record is needed.': 'Bunlardan biri mi? Öyleyse onu seç, yeni kayıt gerekmez.',
