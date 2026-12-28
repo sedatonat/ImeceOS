@@ -1,6 +1,6 @@
 /*
  * Reads lines.txt (group;price in TRY;at size;exponent;quantity from;to;description with choices) and gives every description with its
- * group, price and quantities. The descriptions were asked at malzemekodu.com through /api/stock-codes; 104_materials.sql
+ * group, price and quantities. The descriptions were asked at malzemekodu.com through /api/stock-codes; 105_materials.sql
  * then joins them to the codes that came back (stock_codes.attributes.asked). `$X=` lines are lists of sizes.
  */
 function materials(source) {

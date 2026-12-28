@@ -322,9 +322,7 @@ CREATE OR REPLACE FUNCTION demo_feed.enrich(p_day date)
  LANGUAGE plpgsql
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-declare x record; e record; r record; v_city text[] := array['Kocaeli','Ankara','İzmir','Bursa','Mersin','Konya','Gaziantep','Adana'];
-  v_a text[] := array['Demo Kuzey','Demo Güney','Demo Doğu','Demo Batı','Demo Anadolu','Demo Marmara','Demo Ege','Demo Akdeniz'];
-  v_b text[] := array['Çelik','Elektrik','Mekanik','Yapı Malzemeleri','Boru ve Vana','İzolasyon','Makine','Lojistik'];
+declare x record; r record;
 begin
   for r in select * from (values
     ('walkdowns', 'observation', array['Kablo tavasında eksik kapak görüldü.','Platform korkuluğunda gevşek bağlantı var.','İskele etiketi güncel değil.','Boru desteğinde boya hasarı mevcut.','Geçiş yolunda malzeme istifi var.','Flanş cıvatalarında eksik var.','Drenaj kanalı tıkalı.','Aydınlatma armatürü yanmıyor.']),
@@ -348,13 +346,11 @@ begin
     exception when others then insert into demo_feed.errors(run_day, project_id, table_name, message) values (p_day, null, 'edoc', sqlerrm); end;
   end loop;
 
-  -- a new supplier every second Monday (demo name, no contact, tax or bank data)
+  -- every second Monday the company starts to work with another firm of the TradeArtery directory (no vendor is invented)
   if extract(isodow from p_day) = 1 and extract(week from p_day)::int % 2 = 0 then
-    select * into e from vendors v where v.status is not null and v.category_codes is not null and v.id not in (select row_id from demo_feed.log where table_name = 'vendors') order by demo_feed.pct(v.id::text || p_day), v.id limit 1;
-    if e.id is not null then
-      perform demo_feed.ins(p_day, null, 'vendors', jsonb_build_object('org_id', e.org_id, 'name', v_a[1 + demo_feed.pct(p_day::text || 'a') % 8] || ' ' || v_b[1 + demo_feed.pct(p_day::text || 'b') % 8] || ' ' || to_char(p_day, 'YYMMDD'),
-         'vendor_type', e.vendor_type, 'category_codes', e.category_codes, 'country', e.country, 'city', v_city[1 + demo_feed.pct(p_day::text || 'c') % 8], 'status', e.status, 'payment_terms', e.payment_terms, 'notes', 'Demo tedarikçi'));
-    end if;
+    update vendors set status = 'active', status_date = p_day, status_reason = 'Demo: kayıtlar kurgusaldır'
+     where id = (select v.id from vendors v where v.source = 'tradeartery' and v.status = 'candidate' and v.phone is not null and v.website is not null and v.org_id in (select org_id from demo_feed.flow f join projects p on p.id = f.project_id)
+                  order by demo_feed.pct(v.id::text || p_day), v.id limit 1);
   end if;
 end $function$
 ;
@@ -4027,17 +4023,16 @@ begin
   perform demo_feed.act_as(null);
 end $function$
 ;
--- The guard counts who walks in and hands his book over the next morning. The motorway has no gate. Two firms write more people on the timesheet than come through it.
+-- The guard counts who walks in and hands his book over the next morning. The motorway has no gate.
 CREATE OR REPLACE FUNCTION demo_feed.gate(p_day date, p_from date DEFAULT NULL::date)
  RETURNS void
  LANGUAGE sql
  SET search_path TO 'public', 'pg_temp'
 AS $function$
   insert into st_gate_days(org_id, project_id, day, vendor_id, people, created_by, created_at)
-  select t.org_id, t.project_id, t.work_date, t.vendor_id, greatest(0, t.n + case when p.job_no = '20006' and v.name = 'İklim Mekanik' and x.k < 62 then -ceil(t.n * 0.17)::int when p.job_no = '20001' and v.name = 'Fırat Tesisat' and x.k < 40 then -ceil(t.n * 0.16)::int
-           when t.vendor_id is null then x.k % 9 - 5 else x.k % 3 - 1 end), demo_feed.who(case when p.job_no in ('20005') then 'ALT-SS1' else 'INS-SS1' end), t.work_date + 1 + time '04:40'
+  select t.org_id, t.project_id, t.work_date, t.vendor_id, greatest(0, t.n + case when t.vendor_id is null then x.k % 9 - 5 else x.k % 3 - 1 end), demo_feed.who(case when p.job_no in ('20005') then 'ALT-SS1' else 'INS-SS1' end), t.work_date + 1 + time '04:40'
     from (select t.org_id, t.project_id, t.work_date, t.vendor_id, sum(t.headcount)::int as n from timesheets t where t.work_date between coalesce(p_from, p_day - 4) and p_day - 1 group by 1, 2, 3, 4) t
-    join projects p on p.id = t.project_id and p.job_no not in ('20003', '20009') left join vendors v on v.id = t.vendor_id cross join lateral (select demo_feed.pct(t.project_id::text || coalesce(t.vendor_id::text, 'biz') || t.work_date) as k) x
+    join projects p on p.id = t.project_id and p.job_no not in ('20003', '20009') cross join lateral (select demo_feed.pct(t.project_id::text || coalesce(t.vendor_id::text, 'biz') || t.work_date) as k) x
    where demo_feed.pct(p.job_no || t.work_date || 'defter') >= 7
   on conflict do nothing
 $function$
@@ -4053,7 +4048,7 @@ begin
   for r in select t.project_id, t.vendor_id, p.job_no, v.name, sum(t.headcount)::int as n from timesheets t join projects p on p.id = t.project_id join vendors v on v.id = t.vendor_id where t.work_date >= v_month and t.work_date < v_month + interval '1 month' group by 1, 2, 3, 4 order by 3, 4 loop
     h := demo_feed.pct(r.job_no || r.name || to_char(v_month, 'YYYYMM') || 'liste'); s := 2 + h % 4; v_on := demo_feed.office_day(p_day, s); v_who := case when r.job_no in ('20003', '20005') then 'ALT-SS1' else 'INS-SS1' end;
     continue when h >= 97;                                                                             -- never sends one
-    v_ask := case when r.job_no = '20006' and r.name = 'İklim Mekanik' or r.job_no = '20001' and r.name = 'Fırat Tesisat' then r.n + 6 + h % 9 when h < 58 then r.n when h < 76 then round(r.n * (1.015 + h % 3 / 100.0)) when h < 88 then round(r.n * (1.05 + h % 6 / 100.0)) else round(r.n * 0.985) end;
+    v_ask := case when h < 58 then r.n when h < 76 then round(r.n * (1.015 + h % 3 / 100.0)) when h < 88 then round(r.n * (1.05 + h % 6 / 100.0)) else round(r.n * 0.985) end;
     if p_day = v_on or p_all and v_on <= p_day then
       perform demo_feed.act_as(demo_feed.who(v_who));
       perform st_claim_save(jsonb_build_object('project', r.project_id, 'vendor', r.vendor_id, 'month', to_char(v_month, 'YYYY-MM'), 'man_days', v_ask, 'ref', to_char(v_month, 'YYMM') || '-' || lpad((h % 40 + 1)::text, 2, '0'))) where not exists (select 1 from st_man_claims x where x.project_id = r.project_id and x.vendor_id = r.vendor_id and x.month = to_char(v_month, 'YYYY-MM'));

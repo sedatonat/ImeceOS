@@ -56,7 +56,7 @@ export default async function Vendors(props: { searchParams: Promise<{ q?: strin
         <Link href="/app/vendors/new" className="btn-gold">{tx('+ New vendor')}</Link>
       </PageHead>
       <div className="space-y-3 p-4 sm:p-6">
-        {sync && <p className="card px-4 py-2 text-sm">{tx('Sync finished: {a} new, {b} updated{c}{d}.', { a: sync[0], b: sync[1], c: sync[2] ? tx(', {a} could not be read', { a: sync[2] }) : '', d: sync[3] ? tx(', {a} queued (sync again)', { a: sync[3] }) : '' })}</p>}
+        {sync && <p className="card px-4 py-2 text-sm">{tx('Sync finished: {a} new, {b} updated{c}.', { a: sync[0], b: sync[1], c: sync[2] ? tx(', {a} could not be read', { a: sync[2] }) : '' })}</p>}
         <StatusTabs cur={searchParams.t ?? ''} href={(k) => { const u = new URLSearchParams(); Object.entries({ ...searchParams, t: k || undefined }).forEach(([a, b]) => b && u.set(a, b)); return '?' + u.toString(); }}
           tabs={[{ k: '', l: tx('All'), n: searchParams.t ? undefined : total }, ...VTYPE.map(([k, l]) => ({ k, l: String(l), n: searchParams.t === k ? total : undefined }))]} />
         <form className="flex flex-wrap items-center gap-2">

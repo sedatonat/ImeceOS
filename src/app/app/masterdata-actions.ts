@@ -23,17 +23,6 @@ export async function setProjectGroup(f: FormData) {
   revalidatePath('/app/organization');
 }
 
-export async function addVendor(f: FormData) {
-  const { supabase, user } = await requireActive();
-  const { error } = await supabase.from('vendors').insert({
-    name: str(f, 'name'), vendor_type: str(f, 'vendor_type') ?? 'supplier', tax_no: str(f, 'tax_no'),
-    country: str(f, 'country'), email: str(f, 'email'), phone: str(f, 'phone'),
-  });
-  if (error) fail(error.message.includes('duplicate') ? tx('A vendor with this tax number already exists (duplicate block).') : error.message);
-  await audit(supabase, user, 'create_vendor', str(f, 'name') ?? '');
-  revalidatePath('/app/vendors');
-}
-
 export async function setVendorStatus(f: FormData) {
   const { supabase, user } = await requireActive();
   await supabase.from('vendors').update({ status: str(f, 'status') }).eq('id', str(f, 'id'));

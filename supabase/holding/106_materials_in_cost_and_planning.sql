@@ -1,4 +1,4 @@
--- 105: the new materials in cost, planning and minimum stock. Run after the play has bought them (104, then demo_feed.back_start).
+-- 106: the new materials in cost, planning and minimum stock. Run after the play has bought them (105, then demo_feed.back_start).
 -- Every statement can run again: ids come from the content, and money moves from a budget line only once.
 
 -- What each site asked for since the materials came: one row per kind of material ("Dikişsiz çelik boru") under its budget code.
