@@ -151,7 +151,7 @@ begin
        and not exists (select 1 from demo_feed.log g where g.row_id = p.id) order by (p.commodity = m.commodity) desc, p.id limit 1;
     if v.vendor_id is null or t.id is null then raise exception 'no vendor or template order for file %', f.id; end if;
     v_id := demo_feed.ins(p_day, f.project_id, 'po', jsonb_build_object('project_id', f.project_id, 'org_id', m.org_id, 'vendor_id', v.vendor_id, 'rfq_id', f.rfq_id,
-       'title', m.title, 'currency', coalesce((select max(q.currency) from rfq_quotes q where q.rfq_id = f.rfq_id), 'TRY'), 'status', 'waiting', 'rev', 0, 'division', t.division, 'po_type', t.po_type, 'commodity', m.commodity,
+       'title', m.title, 'currency', coalesce((select max(q.currency) from rfq_quotes q where q.rfq_id = f.rfq_id), 'TRY'), 'status', 'waiting', 'opening_date', p_day, 'rev', 0, 'division', t.division, 'po_type', t.po_type, 'commodity', m.commodity,
        'incoterms', t.incoterms, 'incoterm_code', t.incoterm_code, 'incoterm_place', t.incoterm_place, 'delivery_place', t.delivery_place,
        'delivery_date', p_day + v.lead, 'created_by', m.originator, 'originator', m.originator));
     for l in select r.item_no, r.description, r.qty, r.unit, r.mr_line_id, q.unit_price, ml.cost_code, ml.wps_code, ml.stock_code, ml.material_type, ml.drawing_no, r.org_id

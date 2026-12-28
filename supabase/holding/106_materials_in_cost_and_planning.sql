@@ -1,6 +1,9 @@
 -- 106: the new materials in cost, planning and minimum stock. Run after the play has bought them (105, then demo_feed.back_start).
 -- Every statement can run again: ids come from the content, and money moves from a budget line only once.
 
+-- The orders of the past were opened on the day of the play, not on the day they were typed in.
+update public.po o set opening_date = g.run_day from demo_feed.log g where g.table_name = 'po' and g.row_id = o.id and o.opening_date is distinct from g.run_day;
+
 -- What each site asked for since the materials came: one row per kind of material ("Dikişsiz çelik boru") under its budget code.
 create temp table _kind on commit drop as
 select l.org_id, m.project_id, l.wps_code, left(split_part(l.description, ',', 1), 90) as kind, min(l.unit) as unit, sum(l.qty) as qty, count(distinct l.stock_code) as codes,
@@ -46,9 +49,10 @@ on conflict do nothing;
 insert into public.min_stock (id, org_id, warehouse_id, stock_code, description, unit, min_qty, reorder_qty, notes, lead_days, daily_usage, policy, cover_days, material_group, status, ordering_cost, holding_pct)
 select md5('asgari:' || q.warehouse_id || q.stock_code)::uuid, q.org_id, q.warehouse_id, q.stock_code, q.description, q.unit, greatest(1, floor(q.bal * 0.15)), greatest(1, floor(q.bal * 0.3)), 'Son altı ayın kullanımına göre',
        10 + demo_feed.pct(q.stock_code) % 30, round(q.bal / 200.0, 3), 'fixed', 20, g.label, 'approved', 1500, 20
-  from (select i.org_id, m.warehouse_id, i.stock_code, max(i.description) as description, max(i.unit) as unit, sum(m.qty) as bal,
-               row_number() over (partition by m.warehouse_id order by count(*) desc, md5(i.stock_code)) as n
-          from public.stock_moves m join public.stock_docs d on d.id = m.doc_id and d.status = 'approved' join public.inventory_items i on i.id = m.inventory_item_id join demo_feed.mat t on t.code = i.stock_code
+  from (select i.org_id, m.warehouse_id, t.code as stock_code, max(i.description) as description, max(i.unit) as unit, sum(m.qty) as bal,
+               row_number() over (partition by m.warehouse_id order by count(*) desc, md5(t.code)) as n
+          from public.stock_moves m join public.stock_docs d on d.id = m.doc_id and d.status = 'approved' join public.inventory_items i on i.id = m.inventory_item_id
+          join public.po_lines l on l.id = i.po_line_id join demo_feed.mat t on t.code = coalesce(i.stock_code, l.stock_code)
          group by 1, 2, 3 having sum(m.qty) >= 10) q
   join demo_feed.mat t on t.code = q.stock_code join demo_feed.mat_group g on g.c = t.c
  where q.n <= 40 and not exists (select 1 from public.min_stock x where x.warehouse_id = q.warehouse_id and x.stock_code = q.stock_code)
