@@ -56,3 +56,6 @@ Only codes that malzemekodu.com has approved stay in the demo. The 13 materials 
 
 ## 104_directory_vendors.sql (2026-12-28)
 The invented vendors of the demo company become firms of the TradeArtery directory. Sync with TradeArtery first. The firms are chosen by rule (kind of work, country, contact details), so no real name is written in this repository. Ids stay, names are replaced everywhere; invented contact persons, e-mails and bank accounts are emptied, and no firm is left blacklisted. Run `../demo_daily_feed.sql` afterwards: its new vendor of every second Monday now comes from the directory too.
+
+## 103_material_variety.sql, 105_materials.sql, 106_materials_in_cost_and_planning.sql (2026-12-28)
+More than 10,000 approved stock codes in the demo. `materials/lines.txt` holds descriptions with a price and usual quantities; they are asked at malzemekodu.com through `/api/stock-codes`, 105 joins the answers to the play, and from then on (103) a new requisition takes 10 to 45 lines, first the materials its site has not asked for yet. `96_busier_past.sql` plays the past with them. Run 106 afterwards: details of the budget (its total stays), packages of the procurement plan and minimum stock.
