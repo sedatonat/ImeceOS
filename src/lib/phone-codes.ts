@@ -14,7 +14,7 @@ export const findPlace = (raw: string, places: PhonePlace[]) => {
 
 /** ImeceOS material labels hold "SOPS|INV:<no>|PO:…"; other barcodes are matched with the codes on the material. More than one order can hold the same code. */
 export function findItems(raw: string, items: PhoneItem[]): PhoneItem[] {
-  const code = raw.trim(), inv = code.match(/^SOPS\|INV:(\d+)/)?.[1];
+  const code = raw.trim().replace(/^https?:\/\/(www\.)?malzemekodu\.com\//i, ''), inv = code.match(/^SOPS\|INV:(\d+)/)?.[1];
   if (inv) return items.filter((i) => String(i.no) === inv);
   const same = code.toLowerCase();
   return items.filter((i) => i.codes.some((c) => c.trim().toLowerCase() === same) || String(i.no) === code);

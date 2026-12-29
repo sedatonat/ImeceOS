@@ -6,6 +6,8 @@ import { audit } from '@/lib/audit';
 import { askForCode, codeStates, CODE_SOURCE, type CodeAnswer, type CodeRequest } from '@/lib/material-code';
 import { MASTERS } from '@/lib/master';
 import { readNumber } from '@/lib/form-number';
+import { fillSiteInfo } from '@/lib/site-code';
+import { redirect } from 'next/navigation';
 import { tx } from '@/lib/tx';
 
 /** What a company writes next to a code. Code, name and status come from the site. */
@@ -56,6 +58,7 @@ export async function saveRequestedCode(f: FormData) {
   const { error } = await supabase.from('stock_codes').insert(row);
   if (error) fail(error);
   await audit(supabase, user, 'master_save', 'stock_codes', row);
+  if (status === 'approved') await fillSiteInfo(supabase, [code]); // full code and label numbers; the list offers it again if this fails
   revalidatePath('/app/master-data');
   ok(tx('{code} was added to your stock codes.', { code }), `/app/master-data?t=stok&q=${code}&e=${code}`);
 }
@@ -76,8 +79,28 @@ export async function refreshRequestedCodes() {
     const { data: saved, error: refused } = await supabase.from('stock_codes').update({ status }).in('code', now).eq('status', 'draft').select('code');
     if (refused) fail(refused);
     count[status] = saved?.length ?? 0;
+    if (status === 'approved') await fillSiteInfo(supabase, (saved ?? []).map((r) => r.code as string));
   }
   if (count.approved + count.closed) await audit(supabase, user, 'master_save', 'stock_codes', { source: CODE_SOURCE, ...count });
   revalidatePath('/app/master-data');
   ok(tx('{approved} approved, {closed} refused and closed, {waiting} still waiting.', { ...count, waiting: codes.length - count.approved - count.closed }));
+}
+
+/** The label sheet of the ticked stock codes. */
+export async function printLabels(f: FormData) {
+  await requireActive();
+  const codes = f.getAll('sel').map(String).slice(0, 200);
+  if (!codes.length) fail(tx('Select the materials first.'));
+  redirect(`/api/material-label?codes=${encodeURIComponent(codes.join(','))}`);
+}
+
+/** Asks the site again about one code: its category may have been corrected there. */
+export async function refreshSiteCode(f: FormData) {
+  const { supabase } = await requireActive();
+  if (!(await mayChange(supabase))) fail(tx('You do not have permission for this action.'));
+  const code = text(f.get('code'), 7);
+  const { error, missing } = await fillSiteInfo(supabase, [code]);
+  if (error) fail(error);
+  revalidatePath(`/app/master-data/code/${code}`);
+  ok(missing ? tx('malzemekodu.com has no approved material with this code.') : tx('Updated from malzemekodu.com.'), `/app/master-data/code/${code}`);
 }

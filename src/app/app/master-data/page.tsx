@@ -12,6 +12,9 @@ import { numberInput } from '@/lib/number';
 import { tx } from '@/lib/tx';
 import DeleteButton from '@/components/DeleteButton';
 import { findWords } from '@/lib/find-words';
+import SiteCode from '@/components/SiteCode';
+import FillSiteCodes from '@/components/FillSiteCodes';
+import { printLabels } from './code-actions';
 import CodeRequest from '@/components/CodeRequest';
 import { codesConnected, CODE_SOURCE } from '@/lib/material-code';
 import { refreshRequestedCodes } from './code-actions';
@@ -30,7 +33,8 @@ export default async function AnaVeri(props: { searchParams: Promise<{ t?: strin
   let q: any = supabase.from(m.table).select('*').limit(1000);
   for (const k of new Set([...m.order.split(','), ...m.pk])) q = q.order(k); // rows keep their place after a save
   const textKeys = m.fields.filter((f) => !f.type || f.type === 'text').map((f) => f.key);
-  if (textKeys.length) q = findWords(q, searchParams.q, textKeys);
+  // a stock code is also found by its full code and by a label number
+  if (textKeys.length) q = findWords(q, searchParams.q, m.key === 'stok' ? [...textKeys, 'full_code', 'label_numbers'] : textKeys);
   const refs = Array.from(new Set(m.fields.map((f) => f.ref).filter(Boolean))) as string[];
   const [{ data: rows }, ...refData] = await Promise.all([q, ...refs.map((r) => supabase.from(REFS[r].table).select(REFS[r].cols).limit(2000))]);
   const opts: Record<string, [string, string][]> = {};
@@ -43,6 +47,8 @@ export default async function AnaVeri(props: { searchParams: Promise<{ t?: strin
     : [{ data: [] }, { data: [] }];
   const { count: waiting } = m.key === 'stok' && write && codesConnected()
     ? await supabase.from('stock_codes').select('code', { count: 'exact', head: true }).eq('status', 'draft').eq('attributes->>source', CODE_SOURCE) : { count: 0 };
+  const { count: bare } = m.key === 'stok' && write && codesConnected()
+    ? await supabase.from('stock_codes').select('code', { count: 'exact', head: true }).eq('status', 'approved').eq('attributes->>source', CODE_SOURCE).is('site_info', null) : { count: 0 };
   const groupsOf = new Map<string, string[]>();
   for (const x of (memberships ?? []) as any[]) groupsOf.set(x.stock_code, [...(groupsOf.get(x.stock_code) ?? []), x.group_code]);
   const { data: files } = m.files ? await supabase.from('attachments').select('id, doc_id, file_name').eq('doc_type', 'doc_template').limit(2000) : { data: [] };
@@ -125,9 +131,11 @@ export default async function AnaVeri(props: { searchParams: Promise<{ t?: strin
           )}
           {m.key === 'stok' && write && <p className="mt-2 text-[12px] text-muted">{tx('In the file, leave the code of a new material empty: malzemekodu.com gives it. A code that is not from there is refused.')}</p>}
           {!!waiting && <form action={refreshRequestedCodes} className="mt-3"><button className="btn-ghost !py-1">{tx('Ask about codes waiting for approval ({n})', { n: waiting })}</button></form>}
+          {!!bare && <FillSiteCodes waiting={bare} label={tx('Fetch full codes and label numbers ({n})', { n: bare })} busy={tx('Fetching, codes left:')} />}
           {m.key === 'stok' && (
             <May write={may('stock_codes')}><form id="bulk" action={deleteMaterials} className="mt-3 flex flex-wrap items-center gap-2">
               <select multiple size={3} name="groups" aria-label={tx('Material groups')} className="input !w-64 !py-1">{((groupList ?? []) as any[]).map((g) => <option key={g.code} value={g.code}>{g.code} · {g.name}</option>)}</select>
+              <button formAction={printLabels} className="btn-ghost !py-1">{tx('Print labels')}</button>
               <button formAction={assignGroups} className="btn-ghost !py-1">{tx('Assign to material group(s)')}</button>
               <ConfirmButton title={tx('Delete the selected materials?')} message={tx('This cannot be undone.')} className="btn-danger !py-1">{tx('Delete all selected')}</ConfirmButton>
             </form></May>
@@ -138,7 +146,9 @@ export default async function AnaVeri(props: { searchParams: Promise<{ t?: strin
               {((rows ?? []) as any[]).map((r) => (
                 <tr key={keyOf(r)} className={sel === r ? 'bg-surface-2/60' : ''}>
                   {m.key === 'stok' && <td><input type="checkbox" form="bulk" name="sel" value={r.code} aria-label={r.code} /></td>}
-                  {cols.map((fd) => <td key={fd.key} className={fd.type === 'num' ? 'num' : m.pk.includes(fd.key) ? 'font-mono' : 'break-words'}>{shown(fd, r[fd.key])}</td>)}
+                  {cols.map((fd) => <td key={fd.key} className={fd.type === 'num' ? 'num' : m.pk.includes(fd.key) ? 'font-mono' : 'break-words'}>{m.key === 'stok' && fd.key === 'code'
+                    ? <Link href={`/app/master-data/code/${encodeURIComponent(r.code)}`} className="hover:underline"><SiteCode code={r.code} full={r.full_code} /></Link>
+                    : shown(fd, r[fd.key])}</td>)}
                   {m.key === 'stok' && <td><div className="flex flex-wrap gap-1">{(groupsOf.get(r.code) ?? []).map((g) => <May key={g} write={may('stock_codes')}><form key={g} action={removeFromGroup}><input type="hidden" name="stock_code" value={r.code} /><input type="hidden" name="group_code" value={g} /><button className="pill border-border font-mono" title={tx('Remove from group')}>{g} ×</button></form></May>)}</div></td>}
                   {m.files && <td>{((files ?? []) as any[]).filter((a) => a.doc_id === r.id).map((a) => <a key={a.id} href={`/api/file/${a.id}`} className="block break-all text-[12px] text-gold">{a.file_name}</a>)}</td>}
                   <td className="text-end"><Link href={here({ e: keyOf(r) })} className="text-[12px] text-gold">{tx('Edit')}</Link></td>

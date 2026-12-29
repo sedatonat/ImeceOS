@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { fetchAll } from '@/lib/fetch-all';
 import { fmtDay, fmtNum } from '@/lib/format';
 import { tx, uiLang } from '@/lib/tx';
+import { labelOf, labelSheet, sheetChoices } from '@/lib/material-label';
 
 const esc = (x: unknown) => String(x ?? '').replace(/[<&]/g, (c) => (c === '<' ? '&lt;' : '&amp;'));
 const CARD = '.g{display:grid;grid-template-columns:repeat(2,1fr);gap:4mm}.c{display:flex;gap:4mm;align-items:center;border:0.5mm solid #000;border-radius:2mm;padding:4mm;break-inside:avoid}.c svg{width:34mm;height:34mm;flex:none}.t{display:grid;gap:1mm;min-width:0}strong{font-size:16pt}span{font-size:9pt}small{font-size:7.5pt}';
@@ -90,15 +91,29 @@ export async function GET(req: Request, props: { params: Promise<{ type: string;
     const html = `<!DOCTYPE html><html lang="${uiLang()}"><head><meta charset="utf-8"><title>${tx('Pallet labels')} ${esc((d as any).number)}</title><style>body{font:12px Arial;margin:10px}.p{border:2px solid #000;padding:10px;margin-bottom:12px;break-after:page}header{display:flex;gap:16px;align-items:flex-start;border-bottom:1px solid #000;padding-bottom:6px}header div{flex:1}header b{display:block;font-size:22px}small{display:block;font-size:10px;color:#444}.q{flex:none!important}.q svg{width:110px;height:110px}.m{margin:6px 0}table{width:100%;border-collapse:collapse}th,td{border:1px solid #888;padding:3px 5px;text-align:left}.r{text-align:right}@media print{button{display:none}}</style></head><body><button onclick="print()">${tx('Print')}</button>${Array.from({ length: n }, (_, i) => label(i + 1)).join('')}</body></html>`;
     return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
   }
-  let items: { inv: number; desc: string; po: string; line: string; qty: string; loc: string }[] = [];
+  let items: { inv: number; desc: string; po: string; line: string; qty: string; loc: string; code?: string | null }[] = [];
   if (params.type === 'ambar') {
-    const { data } = await s.from('stock_moves').select('qty, inventory_items(inv_no, description, unit, po(number), po_lines(item_no)), locations(code)').eq('doc_id', params.id).gt('qty', 0);
-    items = (data ?? []).map((m: any) => ({ inv: m.inventory_items?.inv_no, desc: m.inventory_items?.description, po: m.inventory_items?.po?.number ?? '—', line: m.inventory_items?.po_lines?.item_no ?? '—', qty: `${m.qty} ${m.inventory_items?.unit}`, loc: m.locations?.code ?? '' }));
+    const { data } = await s.from('stock_moves').select('qty, inventory_items(inv_no, description, unit, stock_code, po(number), po_lines(item_no)), locations(code)').eq('doc_id', params.id).gt('qty', 0);
+    items = (data ?? []).map((m: any) => ({ inv: m.inventory_items?.inv_no, desc: m.inventory_items?.description, po: m.inventory_items?.po?.number ?? '—', line: m.inventory_items?.po_lines?.item_no ?? '—', qty: `${m.qty} ${m.inventory_items?.unit}`, loc: m.locations?.code ?? '', code: m.inventory_items?.stock_code }));
   } else {
-    const { data } = await s.from('inventory_items_r').select('inv_no, description, qty, unit, po(number), po_lines(item_no)').eq('po_id', params.id);
-    items = (data ?? []).map((m: any) => ({ inv: m.inv_no, desc: m.description, po: m.po?.number ?? '—', line: m.po_lines?.item_no ?? '—', qty: `${m.qty} ${m.unit}`, loc: '' }));
+    const { data } = await s.from('inventory_items_r').select('inv_no, description, qty, unit, stock_code, po(number), po_lines(item_no)').eq('po_id', params.id);
+    items = (data ?? []).map((m: any) => ({ inv: m.inv_no, desc: m.description, po: m.po?.number ?? '—', line: m.po_lines?.item_no ?? '—', qty: `${m.qty} ${m.unit}`, loc: '', code: m.stock_code }));
   }
+  // Items whose stock code has a label number at malzemekodu.com get its label; the inventory and order numbers stand on it.
+  const codes = [...new Set(items.map((i) => i.code).filter(Boolean))] as string[];
+  const { data: known } = codes.length ? await s.from('stock_codes').select('code, description, site_info').in('code', codes) : { data: [] };
+  const site = new Map(((known ?? []) as any[]).filter((r) => r.site_info?.labels).map((r) => [r.code as string, r]));
+  const q = new URL(req.url).searchParams, choices = sheetChoices(q);
+  const labels = items.flatMap((i) => {
+    const r = i.code ? site.get(i.code) : undefined;
+    return r ? [labelOf(r.description, r.site_info, choices.condition, null, `${tx('INV')} ${i.inv} · ${i.po} #${i.line}`)] : [];
+  });
+  items = items.filter((i) => !i.code || !site.has(i.code));
   const cards = await Promise.all(items.map(async (i) => `<div class="c">${await QRCode.toString(`SOPS|INV:${i.inv}|PO:${i.po}|L:${i.line}`, { type: 'svg', margin: 0, width: 110 })}<div><b>${tx('INV')} ${i.inv}</b><br>${i.po} · #${i.line}<br><small>${String(i.desc ?? '').replace(/</g, '&lt;')}</small><br>${i.qty} ${i.loc}</div></div>`));
+  if (labels.length) {
+    const extra = cards.length ? `<style>.old{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8mm;background:#fff;break-before:page;font-size:11px}.old .c{display:flex;gap:8px;border:1px dashed #999;padding:8px;break-inside:avoid}.old svg{width:90px;height:90px;flex:none}</style><div class="old">${cards.join('')}</div>` : '';
+    return new Response(labelSheet(labels, { ...choices, keep: [], lang: uiLang(), extra }), { headers: { 'content-type': 'text/html; charset=utf-8' } });
+  }
   const html = `<!DOCTYPE html><html lang="${uiLang()}"><head><meta charset="utf-8"><title>${tx('QR labels')}</title><style>body{font:11px Arial;margin:12px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.c{display:flex;gap:8px;border:1px dashed #999;padding:8px;break-inside:avoid}.c svg{width:90px;height:90px;flex:none}@media print{button{display:none}}</style></head><body><button onclick="print()">${tx('Print')}</button><div class="g">${cards.join('')}</div></body></html>`;
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
 }

@@ -10,6 +10,7 @@ import { fileLang } from '@/lib/number';
 import { SHEETS, parseSheet, readSheet } from '@/lib/sheet';
 import { codesFromSite } from '@/lib/material-sheet';
 import { orgPath } from '@/lib/storage-path';
+import { fillSiteInfo } from '@/lib/site-code';
 import { tx } from '@/lib/tx';
 
 /** A saved or removed row closes its form: back to the list it was opened from. */
@@ -155,6 +156,7 @@ export async function uploadSheet(f: FormData) {
     }
   }
   await audit(supabase, user, 'master_import', sheet.table, { rows: n });
+  if (key === 'stok') await fillSiteInfo(supabase, records.filter((r) => r.status === 'approved').map((r) => r.code), Date.now() + 10_000);
   revalidatePath('/app/master-data');
   ok(`${tx('{n} rows loaded.', { n })}${leftOut.length ? ` ${tx('Not understood and left out: {words}', { words: leftOut.join(' | ') })}` : ''}`);
 }
