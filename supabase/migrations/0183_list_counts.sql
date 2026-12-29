@@ -25,11 +25,11 @@ with rules as materialized (select * from min_stock where p_warehouse is null or
 ), codes as materialized (select distinct stock_code from rules where stock_code is not null
 ), phrases as materialized (select distinct lower(description) as words from rules where stock_code is null
 ), issued as materialized (                         -- the last 13 weeks per place, item and week; a date still to come has no week
-  select warehouse_id, stock_code, lower(description) as words, case when doc_date <= current_date then (current_date - doc_date) / 7 end as week, sum(qty) as qty
-    from v_wh_consumption where doc_date > current_date - 91 and (stock_code in (select stock_code from codes) or exists (select 1 from phrases f where strpos(lower(description), f.words) > 0)) group by 1, 2, 3, 4
+  select warehouse_id, stock_code, lower(description) as words, case when doc_date <= (select public.core_today()) then ((select public.core_today()) - doc_date) / 7 end as week, sum(qty) as qty
+    from v_wh_consumption where doc_date > (select public.core_today()) - 91 and (stock_code in (select stock_code from codes) or exists (select 1 from phrases f where strpos(lower(description), f.words) > 0)) group by 1, 2, 3, 4
 ), came as materialized (                             -- final receipts: the price, and for the last two years the days since the order
   select d.id as doc_id, d.doc_date, d.created_at, coalesce(i.stock_code, pl.stock_code) as stock_code, lower(i.description) as words, coalesce(i.unit_price, pl.unit_price) * coalesce(x.rate_try, 1) as price,
-    case when d.doc_date > current_date - 730 then greatest(d.doc_date - o.created_at::date, 0) end as days
+    case when d.doc_date > (select public.core_today()) - 730 then greatest(d.doc_date - o.created_at::date, 0) end as days
     from stock_docs d join stock_moves m on m.doc_id = d.id join inventory_items_r i on i.id = m.inventory_item_id left join po o on o.id = i.po_id left join po_lines_r pl on pl.id = i.po_line_id left join v_fx_now x on x.currency = i.currency
    where d.doc_type = 'receipt' and stock_doc_final(d.doc_type, d.status) and (coalesce(i.stock_code, pl.stock_code) in (select stock_code from codes) or exists (select 1 from phrases f where strpos(lower(i.description), f.words) > 0))
 ), bought as materialized (
