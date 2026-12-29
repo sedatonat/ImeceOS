@@ -61,6 +61,10 @@ test('totals of the inventory and lines per warehouse match the lists behind the
 });
 
 test('minimum stock: daily use, its spread over 13 weeks, waiting time and price, by stock code or by words', async () => {
+  // 0183: the page asks for one place at a time; the numbers stay those of the view
+  const place = 'select u.* from v_min_stock_usage u join min_stock r on r.id = u.id where r.warehouse_id = $1 order by u.id';
+  assert.deepEqual(await q('select * from min_stock_usage() order by id'), await q('select * from v_min_stock_usage order by id'));
+  for (const { warehouse_id: w } of await q('select distinct warehouse_id from min_stock')) assert.deepEqual(await q('select * from min_stock_usage($1) order by id', [w]), await q(place, [w]));
   const [cable, grease, elsewhere, none] = await q('select * from v_min_stock_usage order by id'), near = (a, b) => assert.ok(Math.abs(Number(a) - b) < 1e-6, `${a} is not ${b}`);
   const spread = (weeks) => { const all = [...weeks, ...Array(13 - weeks.length).fill(0)], mean = all.reduce((a, b) => a + b, 0) / 13; return Math.sqrt(all.reduce((a, b) => a + (b - mean) ** 2, 0) / 12) / Math.sqrt(7); };
   near(cable.d_avg, 12 / 91); near(cable.d_sd, spread([5, 2, 4])); // the issue dated in two days counts as use, but in no week

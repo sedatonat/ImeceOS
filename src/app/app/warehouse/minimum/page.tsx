@@ -28,9 +28,9 @@ export default async function MinStock(props: { searchParams: Promise<{ w?: stri
     supabase.from('min_stock').select('*, warehouses(code), mr:last_mr_id(id, number)').order('material_group').order('description'),
     supabase.from('v_min_stock').select('id, on_hand, on_order, open_req, held_qty'),
   ]);
-  const [{ data: usage }, { data: cfg }] = await Promise.all([supabase.rpc('min_stock_usage'), supabase.from('wh_stock_settings').select('*').maybeSingle()]);
-  const use = (id: string) => (usage ?? []).find((u: any) => u.id === id) ?? ({} as any);
   const wid = searchParams.w ?? whs?.[0]?.id;
+  const [{ data: usage }, { data: cfg }] = await Promise.all([supabase.rpc('min_stock_usage', { p_warehouse: wid ?? null }), supabase.from('wh_stock_settings').select('*').maybeSingle()]);
+  const use = (id: string) => (usage ?? []).find((u: any) => u.id === id) ?? ({} as any);
   const calc = (r: any) => { const u = use(r.id); return minStockPlan(r, (nums ?? []).find((n: any) => n.id === r.id) ?? {}, { S: u.ordering_cost, H: holdingCost(u.unit_cost, u.holding_pct, r.holding_cost) }); };
   // Suggestions only (never written automatically): derived daily usage and min = safety stock z·sqrt(L·σd² + d²·σL²).
   const sug = (r: any) => { const u = use(r.id); return { u, s: suggestMin({ d: u.d_avg, sd: u.d_sd, L: r.lead_days, sL: Number(u.lt_n) > 1 ? u.lt_sd : 0, abc: u.abc_class, levels: { A: u.service_a, B: u.service_b, C: u.service_c } }) }; };
