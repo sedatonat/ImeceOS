@@ -35,3 +35,17 @@ test('the suggestions of the minimum stock page: the same rows as the view', asy
   const db = await freshDb(), q = async (sql) => (await db.query(sql)).rows;
   assert.deepEqual(await q('select * from min_stock_usage()'), await q('select * from v_min_stock_usage'));
 });
+test('0184: orders whose work package is in no budget line are found as before', async () => {
+  const db = await freshDb(), q = async (sql, p) => (await db.query(sql, p)).rows, id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const org = (await q('select id from organizations order by created_at limit 1'))[0].id;
+  await db.exec('set session_replication_role = replica');
+  const put = (t, row) => q(`insert into ${t}(${Object.keys(row).join(', ')}) values (${Object.keys(row).map((_, i) => `$${i + 1}`).join(', ')})`, Object.values(row));
+  for (const p of [1, 2]) await put('projects', { org_id: org, id: id(p), job_no: `H${p}`, name: `Site ${p}` });
+  await put('budget_lines', { org_id: org, id: id(5), project_id: id(1), wps_code: '10.2', description: 'Pipes', original_amount: 1 });
+  // the package itself, one below it, one that only begins alike, none at all; a site without a budget
+  for (const [n, project, wps] of [[1, 1, '10.2'], [2, 1, '10.2.4'], [3, 1, '10.20'], [4, 1, null], [5, 2, '77']]) {
+    await put('po', { org_id: org, id: id(20 + n), title: `Order ${n}`, project_id: id(project), status: 'approved', number: `P${n}`, created_by: id(9) });
+    await put('po_lines', { org_id: org, id: id(40 + n), po_id: id(20 + n), item_no: 1, description: 'Pipe', qty: 1, unit: 'EA', wps_code: wps });
+  }
+  assert.deepEqual((await q("select label, a->>'n' as n from dh_find($1) where key = 'order_code' order by 1", [org])), [{ label: 'P3', n: '1' }, { label: 'P4', n: '1' }]);
+});
