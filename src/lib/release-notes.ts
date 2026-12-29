@@ -11,6 +11,7 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  { rev: 82, date: '2026-12-29', note: 'Order lines, requisition lines and RFQ lines open faster when there are very many of them, and the minimum stock page shows its suggestions again: with a large number of issues they were missing.' },
   { rev: 81, date: '2026-12-28', note: 'A company added or changed on TradeArtery now comes into the vendor list by itself, within a few minutes while ImeceOS is open. The “Sync from TradeArtery” button is only needed when you do not want to wait.' },
   { rev: 80, date: '2026-12-28', note: 'The vendor list now follows the whole supplier directory of TradeArtery. For a new vendor the name is looked for there first: choose the company if it is listed; if not, fill in the form and it is added to TradeArtery as well.' },
   { rev: 79, date: '2026-12-28', note: 'A stock code that is not in the stock codes can no longer be typed anywhere: reserves, minimum stock, warehouse items, agreements and exchange rates now refuse it too. Add the material in Master data, Stock codes first; its code comes from malzemekodu.com.' },
