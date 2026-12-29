@@ -31,14 +31,14 @@ function refusal(status: number, message?: string): string {
   return tx('malzemekodu.com cannot answer right now. Try again in a few minutes.');
 }
 
-async function call(path: string, init: RequestInit = {}, seconds = 20): Promise<{ data?: any; error?: string; left?: number }> {
+async function call(path: string, init: RequestInit = {}, seconds = 20): Promise<{ data?: any; error?: string; left?: number; status?: number }> {
   const key = process.env.MALZEMEKODU_API_KEY?.trim();
   if (!key) return { error: tx('The connection to malzemekodu.com is not set up yet.') };
   try {
     const res = await fetch(API + path, { ...init, headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(seconds * 1000) });
     const data = await res.json().catch(() => null);
     const left = res.headers.get('x-ratelimit-remaining');
-    return res.ok && data ? { data, ...(left && { left: Number(left) }) } : { error: refusal(res.status, data?.message) };
+    return res.ok && data ? { data, ...(left && { left: Number(left) }) } : { error: refusal(res.status, data?.message), status: res.status };
   } catch {
     return { error: refusal(503) };
   }
@@ -86,4 +86,27 @@ export async function matchLines(lines: string[]): Promise<{ found?: { exact: bo
     // A word against the material found, or a detail that disagrees: better no code than a wrong one.
     return reading?.conflicts?.length ? { exact: false, codes: [] } : own.length ? { exact: true, codes: own } : { exact: false, codes };
   }) };
+}
+
+export type Condition = 'SF' | 'IE';
+type Pair = Record<Condition, string>;
+export type SiteBrand = { suffix: string; name: string; fullCodes: Pair; labels: Pair };
+/** What the site says about one approved code: the number of its category, its full codes, its label numbers and the known brands. */
+export type SiteInfo = { no: string; category: string; categoryEn: string; fullCodes: Pair; labels: Pair; brands: SiteBrand[] };
+
+const pair = (v: any, form: RegExp): Pair | null => (form.test(v?.SF ?? '') && form.test(v?.IE ?? '') ? { SF: v.SF, IE: v.IE } : null);
+const FULL = /^[0-9A-Z./-]{9,40}$/, LABEL = /^\d{9}$/;
+
+/** `missing`: the site has no approved material with this code. */
+export async function siteInfo(code: string): Promise<{ info?: SiteInfo; missing?: true; error?: string }> {
+  const { data: d, error, status } = await call(`/items/${encodeURIComponent(code)}`);
+  if (status === 404) return { missing: true };
+  if (error) return { error };
+  const fullCodes = pair(d.fullCodes, FULL), labels = pair(d.labels, LABEL);
+  if (d.code !== code || !fullCodes || !labels) return { error: refusal(503) };
+  const brands: SiteBrand[] = ((d.brands ?? []) as any[]).flatMap((b) => {
+    const f = pair(b.fullCodes, FULL), l = pair(b.labels, LABEL);
+    return f && l && b.suffix ? [{ suffix: String(b.suffix), name: [b.brand, b.model].filter(Boolean).join(' '), fullCodes: f, labels: l }] : [];
+  });
+  return { info: { no: String(d.category?.breakdown ?? ''), category: String(d.category?.nameTr ?? ''), categoryEn: String(d.category?.nameEn ?? ''), fullCodes, labels, brands } };
 }

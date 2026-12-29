@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { audit } from '@/lib/audit';
 import { CODE_SOURCE, codeStates, matchLines, MAX_LINES } from '@/lib/material-code';
+import { fillSiteInfo } from '@/lib/site-code';
 import { tx } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
@@ -48,6 +49,7 @@ export async function POST(req: NextRequest) {
       const { error: refused } = await supabase.from('stock_codes').insert(rows);
       if (refused) return no(refused.message, 409);
       await audit(supabase, user, 'master_import', 'stock_codes', { count: rows.length, source: CODE_SOURCE });
+      await fillSiteInfo(supabase, rows.map((r) => r.code), Date.now() + 15_000);
     }
   }
   return NextResponse.json({ added: got.map((c) => c?.code ?? null), matched: found.map((f) => f.codes.length), left });

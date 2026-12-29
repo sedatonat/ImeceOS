@@ -11,6 +11,7 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  { rev: 83, date: '2026-12-29', note: 'Stock codes now look as on malzemekodu.com: the full code with its category number and check digit, a page for each code with its parts, brand and new or used, and the material label with QR code, nine digit number and bar code. Goods received and order labels use the same label, and the phone reads it.' },
   { rev: 82, date: '2026-12-29', note: 'Order lines, requisition lines and RFQ lines open faster when there are very many of them, and the minimum stock page shows its suggestions again: with a large number of issues they were missing.' },
   { rev: 81, date: '2026-12-28', note: 'A company added or changed on TradeArtery now comes into the vendor list by itself, within a few minutes while ImeceOS is open. The “Sync from TradeArtery” button is only needed when you do not want to wait.' },
   { rev: 80, date: '2026-12-28', note: 'The vendor list now follows the whole supplier directory of TradeArtery. For a new vendor the name is looked for there first: choose the company if it is listed; if not, fill in the form and it is added to TradeArtery as well.' },
