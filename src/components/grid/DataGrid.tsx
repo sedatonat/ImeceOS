@@ -4,7 +4,7 @@ import Refresh from './Refresh';
 import Link from 'next/link';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Download, Search, SlidersHorizontal, RotateCcw, Settings2 } from 'lucide-react';
-import { runGrid, gridCounts, gridColumns, cellText, parseRules, OPS, type GridDef, type Params } from '@/lib/grid';
+import { runGrid, gridCounts, countsInOne, gridColumns, cellText, parseRules, OPS, type GridDef, type Params } from '@/lib/grid';
 import { Empty, FilterChips, Pill, StatusTabs, toneOf } from '@/components/ui';
 import { tx, uiLocale } from '@/lib/tx';
 
@@ -26,10 +26,12 @@ const LONG = /^(title|description|notes|remarks|item_notes|delivery_(address|loc
  */
 export default async function DataGrid({ supabase, def, sp, gridId, statusKey, emptyAction }: { supabase: SupabaseClient; def: GridDef; sp: Params; gridId?: string; statusKey?: string | false; emptyAction?: React.ReactNode }) {
   const stCol = statusKey === false ? undefined : def.columns.find((c) => c.key === (statusKey ?? 'status') && c.type === 'select' && c.options?.length);
-  const [{ rows, total, page, size, error }, counts] = await Promise.all([
-    runGrid(supabase, def, sp),
+  const picks = stCol && sp['f_' + stCol.key], known = !!stCol && countsInOne(def, sp, stCol.key) && (!picks || stCol.options!.some(([k]) => k === picks));
+  const [{ rows, total: read, page, size, error }, counts] = await Promise.all([
+    runGrid(supabase, def, sp, false, !known),
     stCol ? gridCounts(supabase, def, sp, stCol.key, stCol.options!.map(([k]) => k)) : Promise.resolve(null),
   ]);
+  const total = known && counts ? (picks ? counts.by[picks] : counts.all) : read;
   const picked = (await cookies()).get(`grid_hide_${def.key}`)?.value;
   const { all, cols } = gridColumns(def, picked, sp);
   const pages = Math.max(1, Math.ceil(total / size));

@@ -98,11 +98,23 @@ export function ruleExpr(r: Rule, c?: Col): string | null {
   return null;
 }
 
+/** Without any other filter one read gives the numbers of all tabs, and the total of the list. */
+export function countsInOne(def: GridDef, sp: Params, key: string) {
+  return !def.extra && !Object.keys(def.base ?? {}).length && !sp.q && !sp.adv && !def.columns.some((c) => c.key !== key && sp['f_' + c.key]);
+}
+
 /** Counts for the status tabs: all other filters apply, only the status filter is left out. */
 export async function gridCounts(supabase: SupabaseClient, def: GridDef, sp: Params, key: string, values: string[]) {
   const base = Object.fromEntries(Object.entries(sp).filter(([k]) => k !== 'f_' + key));
+  if (countsInOne(def, sp, key)) {
+    const { data, error } = await supabase.rpc('grid_status_counts', { p_source: def.source, p_key: key });
+    if (!error && Array.isArray(data)) {
+      const n = new Map((data as { status: string | null; n: number }[]).map((r) => [r.status, Number(r.n)]));
+      return { all: [...n.values()].reduce((a, b) => a + b, 0), by: Object.fromEntries(values.map((v) => [v, n.get(v) ?? 0])) as Record<string, number> };
+    }
+  }
   const one = async (v?: string) => {
-    let q: any = supabase.from(def.source).select('*', { count: 'exact', head: true });
+    let q: any = supabase.from(def.source).select('id', { count: 'exact', head: true });
     q = applyGrid(q, def, v ? { ...base, ['f_' + key]: v } : base);
     const { count } = await q;
     return count ?? 0;
@@ -114,11 +126,11 @@ export async function gridCounts(supabase: SupabaseClient, def: GridDef, sp: Par
 // The server answers at most 1000 rows per request: an export reads page after page.
 const BATCH = 1000, EXPORT_MAX = 100000;
 
-export async function runGrid(supabase: SupabaseClient, def: GridDef, sp: Params, all = false) {
+export async function runGrid(supabase: SupabaseClient, def: GridDef, sp: Params, all = false, counted = true) {
   const size = all ? BATCH : Math.min(Number(sp.n ?? 50) || 50, 500);
   const page = all ? 1 : Math.max(Number(sp.p ?? 1) || 1, 1);
   // The id as second sort key keeps the order stable from one page to the next.
-  const read = (from: number) => applyGrid(supabase.from(def.source).select('*', { count: 'exact' }), def, sp).order('id').range(from, from + size - 1);
+  const read = (from: number) => applyGrid(supabase.from(def.source).select('*', counted ? { count: 'exact' } : undefined), def, sp).order('id').range(from, from + size - 1);
   const { data, count, error } = await read((page - 1) * size);
   const rows = (data ?? []) as any[];
   let failed = error?.message as string | undefined;

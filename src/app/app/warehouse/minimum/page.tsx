@@ -28,7 +28,7 @@ export default async function MinStock(props: { searchParams: Promise<{ w?: stri
     supabase.from('min_stock').select('*, warehouses(code), mr:last_mr_id(id, number)').order('material_group').order('description'),
     supabase.from('v_min_stock').select('id, on_hand, on_order, open_req, held_qty'),
   ]);
-  const [{ data: usage }, { data: cfg }] = await Promise.all([supabase.from('v_min_stock_usage').select('*'), supabase.from('wh_stock_settings').select('*').maybeSingle()]);
+  const [{ data: usage }, { data: cfg }] = await Promise.all([supabase.rpc('min_stock_usage'), supabase.from('wh_stock_settings').select('*').maybeSingle()]);
   const use = (id: string) => (usage ?? []).find((u: any) => u.id === id) ?? ({} as any);
   const wid = searchParams.w ?? whs?.[0]?.id;
   const calc = (r: any) => { const u = use(r.id); return minStockPlan(r, (nums ?? []).find((n: any) => n.id === r.id) ?? {}, { S: u.ordering_cost, H: holdingCost(u.unit_cost, u.holding_pct, r.holding_cost) }); };
