@@ -1,5 +1,6 @@
 'use client';
 import { PageTitle } from './PageTitle';
+import { SiteLinks } from '@/components/SiteLinks';
 import { DataTable, LineDrawer, lineCols, ProjectSelect, useLines, useUrlState } from './parts';
 import { Stat, StatGrid } from '@/components/ui';
 import { fmtNum } from '@/lib/format';
@@ -38,6 +39,7 @@ export default function MetroLine({ lines, projects, today }: { lines: SupplyLin
     <div>
       <PageTitle title={tx('Metro line')} sub={tx('Where in the chain is material piling up?')}>
         <ProjectSelect projects={projects} value={project} onChange={(v) => { setProject(v); if (at) setPick(station); }} />
+        <SiteLinks />
       </PageTitle>
       <div className="space-y-5 p-4 sm:p-6">
         <StatGrid>
