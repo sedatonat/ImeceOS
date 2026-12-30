@@ -11,6 +11,7 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  { rev: 86, date: '2026-12-30', note: 'The demo scores on real companies are gone: companies whose records are demo data have no score, are not on the watch list and are not shown among the weakest vendors.' },
   { rev: 85, date: '2026-12-29', note: 'The Supply Chain screen also has the MalzemeKodu and TradeArtery buttons.' },
   { rev: 84, date: '2026-12-29', note: 'The home page has two buttons with their logos that open MalzemeKodu and TradeArtery in a new tab.' },
   { rev: 83, date: '2026-12-29', note: 'Stock codes now look as on malzemekodu.com: the full code with its category number and check digit, a page for each code with its parts, brand and new or used, and the material label with QR code, nine digit number and bar code. Goods received and order labels use the same label, and the phone reads it.' },

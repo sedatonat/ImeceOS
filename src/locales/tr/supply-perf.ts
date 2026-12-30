@@ -50,6 +50,7 @@ export const supplyPerf: Record<string, string> = {
   'Rejected · PPM': 'Reddedilen · PPM',
   'Lead time (days) · σ': 'Tedarik süresi (gün) · σ',
   'Performance and scorecard': 'Performans ve karne',
+  'This firm is not scored: its records here are demo data.': 'Bu firma puanlanmıyor: buradaki kayıtları demo verisidir.',
   'not enough data': 'yeterli veri yok',
   'Price is not part of the score. Bands: ≥{p} preferred, ≥{a} approved, below that watch.': 'Fiyat puana girmez. Bantlar: ≥{p} tercihli, ≥{a} onaylı, altı izlemede.',
   'Rate this period ({period})': 'Bu dönemi puanla ({period})',

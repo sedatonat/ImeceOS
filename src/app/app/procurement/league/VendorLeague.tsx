@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { Empty, Pill } from '@/components/ui';
 import { fmtNum } from '@/lib/format';
-import { median, toMeet, type Category, type VendorRow } from '@/lib/procurement';
+import { isWeak, median, toMeet, type Category, type VendorRow } from '@/lib/procurement';
 import { percent, shortUsd } from '@/lib/supply-chain';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
@@ -48,7 +48,7 @@ export default function VendorLeague({ vendors, categories }: { vendors: VendorR
                     const on = picked.includes(v), px = x(v.usd!);
                     return (
                       <button key={v.id} type="button" aria-pressed={on} onClick={() => toggle(v.id)} aria-label={`${v.name}, ${percent(v.otif)}, ${shortUsd(v.usd)}`} title={`${v.name}\n${tx('Delivered in full and on time')}: ${percent(v.otif)}\n${tx('Purchases in 12 months')}: ${shortUsd(v.usd)}`}
-                        className={`absolute -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-surface shadow hover:scale-125 ${on ? 'z-10 h-[18px] w-[18px] bg-gold' : `h-3.5 w-3.5 ${v.otif < 50 ? 'bg-danger/70' : 'bg-ink/70'}`}`} style={{ left: `${px}%`, bottom: `${v.otif}%` }}>
+                        className={`absolute -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-surface shadow hover:scale-125 ${on ? 'z-10 h-[18px] w-[18px] bg-gold' : `h-3.5 w-3.5 ${isWeak(v) ? 'bg-danger/70' : 'bg-ink/70'}`}`} style={{ left: `${px}%`, bottom: `${v.otif}%` }}>
                         {on && <span className={`absolute top-1/2 hidden -translate-y-1/2 whitespace-nowrap rounded bg-surface/90 px-1 text-[12px] font-semibold text-ink sm:block ${px > 60 ? 'end-5' : 'start-5'}`}>{v.name}</span>}
                       </button>);
                   })}
