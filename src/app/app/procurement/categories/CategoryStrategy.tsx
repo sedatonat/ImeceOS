@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useMemo } from 'react';
 import { Empty, Pill } from '@/components/ui';
 import { fmtNum } from '@/lib/format';
-import { kraljic, type Category, type VendorRow, type Zone } from '@/lib/procurement';
+import { isWeak, kraljic, type Category, type VendorRow, type Zone } from '@/lib/procurement';
 import { percent, shortUsd } from '@/lib/supply-chain';
 import { L, tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
@@ -59,7 +59,7 @@ export default function CategoryStrategy({ vendors, categories, open }: { vendor
           </div>
           <h3 className="border-t border-border px-5 pb-2 pt-4 text-[15px] font-semibold">{tx('Vendors')} <span className="font-normal text-muted">{sel.vendors.length}</span></h3>
           <ul className="max-h-[360px] divide-y divide-border overflow-y-auto">
-            {sel.vendors.map((v) => <li key={v.id}><Link href={`/app/vendors/${v.id}`} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[13px] hover:bg-surface-2/60"><span><span className="block font-medium">{v.name}</span><span className="block text-[12px] text-muted">{shortUsd(v.usd)}</span></span><Pill tone={v.otif < 50 ? 'danger' : v.otif < 90 ? 'warn' : 'ok'}>{percent(v.otif)}</Pill></Link></li>)}
+            {sel.vendors.map((v) => <li key={v.id}><Link href={`/app/vendors/${v.id}`} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[13px] hover:bg-surface-2/60"><span><span className="block font-medium">{v.name}</span><span className="block text-[12px] text-muted">{shortUsd(v.usd)}</span></span><Pill tone={v.scored === false ? 'muted' : isWeak(v) ? 'danger' : v.otif < 90 ? 'warn' : 'ok'}>{percent(v.otif)}</Pill></Link></li>)}
           </ul>
         </section>
       </div>

@@ -66,13 +66,15 @@ export function scoreBids(lines: BidLine[], vendors: BidVendor[], quotes: Quote[
 export const bestBid = (bids: Bid[]) => bids.filter((b) => b.usable).sort((a, b) => b.score - a.score || a.total - b.total)[0] as Bid | undefined;
 
 // ── Vendor league and category strategy ───────────────────────────────────────
-export type VendorRow = { id: string; name: string; country: string | null; city: string | null; category: string | null; n: number; otif: number; lead: number | null; spread: number; ppm: number | null; usd: number | null; open: number };
+export type VendorRow = { id: string; name: string; country: string | null; city: string | null; category: string | null; n: number; otif: number; lead: number | null; spread: number; ppm: number | null; usd: number | null; open: number; /** false: no verdict on this vendor */ scored?: boolean };
+/** Delivers less than half in full and on time, and may be judged. */
+export const isWeak = (v: VendorRow) => v.scored !== false && v.otif < 50;
 export type Category = { code: string; name: string };
 
 /** Large vendors that deliver less than half of their lines in full and on time. */
 export function toMeet(vendors: VendorRow[]): VendorRow[] {
   const mid = median(vendors.map((v) => v.usd ?? 0));
-  return vendors.filter((v) => v.otif < 50 && (v.usd ?? 0) >= mid).sort((a, b) => (b.usd ?? 0) - (a.usd ?? 0));
+  return vendors.filter((v) => isWeak(v) && (v.usd ?? 0) >= mid).sort((a, b) => (b.usd ?? 0) - (a.usd ?? 0));
 }
 
 export type Zone = 'strategic' | 'bottleneck' | 'leverage' | 'routine';

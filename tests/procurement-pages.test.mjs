@@ -54,6 +54,7 @@ test('categories: four quarters, split by rank', () => {
   const rows = P.kraljic([v('1', 's', 100, 10, 90), v('2', 'b', 1, 20, 90), v('3', 'l', 90, 95, 5), v('4', 'r', 2, 99, 5)], cats);
   assert.deepEqual(Object.fromEntries(rows.map((r) => [r.code, r.zone])), { s: 'strategic', b: 'bottleneck', l: 'leverage', r: 'routine' });
   assert.deepEqual(P.toMeet([v('1', 's', 100, 10, 1), v('2', 's', 1, 10, 1), v('3', 's', 90, 95, 1)]).map((x) => x.id), ['1']);
+  assert.deepEqual(P.toMeet([{ ...v('1', 's', 100, 10, 1), scored: false }]), [], 'no verdict on a vendor that is not scored');
 });
 
 test('prices: the last month against the average before it, costliest rise first', () => {
@@ -86,4 +87,16 @@ test('0116: functions answer signed-in users only; lines carry the buyer id', as
   });
   const { rows: [{ src }] } = await db.query("select prosrc src from pg_proc where proname = 'supply_lines'");
   assert.match(src, /'buyer_id', st\.buyer,/);
+});
+
+test('0188: a vendor that is not scored has no figures behind a score', async () => {
+  const org = (await db.query('select id from organizations limit 1')).rows[0]?.id ?? (await db.query("insert into organizations(name) values ('T') returning id")).rows[0].id;
+  const add = async (name) => (await db.query('insert into vendors(org_id, name) values ($1, $2) returning id', [org, name])).rows[0].id;
+  const a = await add('Scored'), b = await add('Not scored');
+  await db.query('update vendors set scored = false where id = $1', [b]);
+  const { rows } = await db.query('select vendor_id from v_vendor_perf where vendor_id = any($1)', [[a, b]]);
+  assert.deepEqual(rows.map((r) => r.vendor_id), [a]);
+  const src = (f) => db.query('select pg_get_functiondef($1::regprocedure) d', [f]).then((r) => r.rows[0].d);
+  assert.match(await src('public.supply_scorecard()'), /and ve\.scored/);
+  assert.match(await src('public.procurement_vendors()'), /'scored', v\.scored/);
 });
