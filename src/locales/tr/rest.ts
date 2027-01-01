@@ -1256,7 +1256,6 @@ export const rest: Record<string, string> = {
   'Tree': 'Ağaç',
   'No units yet': 'Henüz birim yok',
   'You can set up companies, branches, departments, sites and warehouses to any depth.': 'Şirket, şube, departman, şantiye ve ambarları istediğiniz derinlikte kurabilirsiniz.',
-  'ImeceOS · One platform for construction and EPC companies': 'ImeceOS · İnşaat ve EPC firmaları için tek platform',
   'Open source ERP for construction and EPC companies.': 'İnşaat ve EPC firmaları için açık kaynak ERP.',
   'ImeceOS: İmece. Open source ERP for construction and EPC companies.': 'ImeceOS: İmece. İnşaat ve EPC firmaları için açık kaynak ERP.',
   'One platform for construction and EPC companies': 'İnşaat ve EPC firmaları için tek platform',

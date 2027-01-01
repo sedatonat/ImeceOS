@@ -103,7 +103,7 @@ test('opening the private part of a card is logged; the person sees who looked, 
 
 test('privacy request: 30-day deadline set by the database; erase anonymises the HR file', async () => {
   const r = (await rows(worker, `insert into core_privacy_requests(kind, detail, due_on) values ('erase','sil','2099-01-01') returning *`))[0];
-  assert.ok(r.due_on.getTime() < Date.parse('2027-02-01'));
+  assert.equal((await one(`select due_on = (now() at time zone 'Europe/Istanbul')::date + 30 ok from core_privacy_requests where id=$1`, [r.id])).ok, true, 'the date sent by the person is replaced by today + 30');
   assert.equal((await as(worker, `update core_privacy_requests set status='done' where id=$1`, [r.id])).affectedRows, 0);
   assert.equal((await rows(hr, 'select * from core_privacy_requests')).length, 0, 'HR is not the privacy desk');
   await assert.rejects(as(admin, `update core_privacy_requests set detail='x' where id=$1`, [r.id]), /cannot be changed|does not change|cannot be edited/i);

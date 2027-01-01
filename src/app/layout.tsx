@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
   const image = { url: `/og-${lang}.png`, width: 1200, height: 630, alt: tx('ImeceOS: İmece. Open source ERP for construction and EPC companies.') };
   return {
-    title: tx('ImeceOS · One platform for construction and EPC companies'),
+    title: 'İmece OS',
     description: tx('Open source ERP for construction and EPC companies.'),
     // Link preview: public/og-en.png or og-tr.png. Crawlers send no cookie; "?lang=tr" in the link picks Turkish.
     metadataBase: new URL('https://www.imeceos.app'),
