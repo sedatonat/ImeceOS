@@ -75,7 +75,7 @@ export async function updateRfqLine(f: FormData) {
   if (r?.status !== 'open') fail(tx('Only an open RFQ can be edited.'));
   const { error } = await supabase.from('rfq_lines').update(readFields(f, RFQ_LINE_EXTRA)).eq('id', id).eq('rfq_id', rfq_id);
   if (error) fail(error.message);
-  revalidatePath(path(rfq_id, 'kalem'));
+  revalidatePath(path(rfq_id));
 }
 
 export async function updateRfq(f: FormData) {
@@ -108,7 +108,7 @@ export async function addRfqLine(f: FormData) {
   const { data: last } = await supabase.from('rfq_lines').select('item_no').eq('rfq_id', rfq_id).order('item_no', { ascending: false }).limit(1).maybeSingle();
   const { error } = await supabase.from('rfq_lines').insert({ rfq_id, item_no: num(f, 'item_no') ?? Math.floor(Number(last?.item_no ?? 0)) + 1, description: str(f, 'description'), qty: num(f, 'qty'), unit: str(f, 'unit') ?? 'EA' });
   if (error) fail(error.message);
-  revalidatePath(path(rfq_id, 'kalem'));
+  revalidatePath(path(rfq_id));
 }
 
 /** Quote entry: all item prices of one vendor in a single form; with a round number. */

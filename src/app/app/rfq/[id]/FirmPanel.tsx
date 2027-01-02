@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Eye, FileText, Mail, Phone } from 'lucide-react';
+import { Eye, FileText, Mail, PencilLine, Phone } from 'lucide-react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { SidePanel } from '@/components/ui';
 import ConfirmButton from '@/components/ConfirmButton';
@@ -66,6 +66,7 @@ export default async function FirmPanel({ supabase, rfq, f, board, sells, open, 
               <label className="flex items-center gap-2"><input type="checkbox" name="called" />{f.called_at ? tx('Called again (last {when})', { when: at(f.called_at) }) : tx('I called the firm')}</label><button className="btn-ghost">{tx('Save')}</button></form>)}</section>}
         <div className="flex flex-wrap gap-2 border-t border-border/70 pt-4">
           {prices && f.sent_at && <Link href={`/supplier/rfq/${rfq}?as=${f.vendor}`} className="btn-ghost"><Eye size={15} aria-hidden />{tx('See what the firm sees')}</Link>}
+          {may && open && !gone(f) && <Link href={`/app/rfq/${rfq}?sekme=teklif#v-${f.vendor}`} className="btn-ghost"><PencilLine size={15} aria-hidden />{tx('Enter its quote')}</Link>}
           <Link href={`/app/vendors/${f.vendor}`} className="btn-ghost">{tx('Card of the firm')}</Link>
           {may && open && f.answer !== 'no' && <form action={setBidderPassive}>{ids}<input type="hidden" name="on" value={f.out ? '0' : '1'} />{f.out ? <button className="btn-ghost">{tx('Put back on the list')}</button> : <ConfirmButton className="btn-ghost text-danger" title={tx('Take {name} off the list?', { name: f.name })} message={tx('The firm sees that this RFQ is closed for it and can no longer quote. You can put it back at any time.')}>{tx('Take off the list')}</ConfirmButton>}</form>}
         </div>

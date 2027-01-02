@@ -133,7 +133,7 @@ export async function addAdjustment(f: FormData) {
   const { error } = await supabase.from('rfq_bid_adjustments').insert({ rfq_id, vendor_id, kind: str(f, 'kind') ?? 'other', amount, basis_text: str(f, 'basis_text') });
   if (error) fail(error.message);
   await audit(supabase, user, 'rfq_bid_adjustment', rfq_id, { vendor_id, amount });
-  revalidatePath(path(rfq_id, 'eval'));
+  revalidatePath(path(rfq_id, 'tablo'));
 }
 
 export async function removeAdjustment(f: FormData) {
@@ -142,5 +142,5 @@ export async function removeAdjustment(f: FormData) {
   const { error } = await supabase.from('rfq_bid_adjustments').delete().eq('id', str(f, 'id')!);
   if (error) fail(error.message);
   await audit(supabase, user, 'rfq_bid_adjustment_remove', rfq_id, { id: str(f, 'id') });
-  revalidatePath(path(rfq_id, 'eval'));
+  revalidatePath(path(rfq_id, 'tablo'));
 }

@@ -195,7 +195,7 @@ export const GRIDS = L<Record<string, GridDef>>({
     key: 'rfq_lines', title: 'RFQ line items', source: 'v_rfq_line_list', defaultSort: 'rfq_number', scope: 'rfq_id',
     first: ['rfq_number', 'rfq_status', 'item_no', 'description', 'stock_code', 'qty', 'unit', 'required_date'],
     columns: [
-      { key: 'rfq_number', label: 'RFQ no.', href: '/app/rfq/{rfq_id}?sekme=kalem', width: 160 },
+      { key: 'rfq_number', label: 'RFQ no.', href: '/app/rfq/{rfq_id}#kalemler', width: 160 },
       { key: 'rfq_status', label: 'Status', type: 'select', options: RFQ_STATUS },
       { key: 'item_no', label: '#', type: 'num' },
       { key: 'description', label: 'Item description', width: 240 },
