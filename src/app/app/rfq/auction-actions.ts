@@ -73,6 +73,15 @@ export async function awardAuction(f: FormData) {
   ok(tx('The award is written as the auction decided. Next comes the order.'), `/app/rfq/${rfq}?sekme=odul`);
 }
 
+/** A sales auction orders nothing: its result goes to the register of scrap sales, where the weighing and the payment follow. */
+export async function recordSale(f: FormData) {
+  const { supabase, user } = await requireActive(), rfq = str(f, 'rfq_id')!, id = str(f, 'id')!, { data, error } = await supabase.rpc('rfq_sale_record', { p_auction: id });
+  if (error) fail(error);
+  await audit(supabase, user, 'rfq_sale', rfq, { auction: id, rows: data });
+  revalidatePath('/app/site/hurda');
+  ok(tx('The sale is in the register. Enter the weighing when the truck comes.'), '/app/site/hurda');
+}
+
 /** Giving up a binding result: asked by the buyer, decided by somebody who may. The winner hears that its price binds no longer. */
 export async function giveUpAuction(rfq: string, id: string, note: string, yes: boolean | null): Promise<{ error?: string; state?: string; said?: string }> {
   const { supabase } = await requireActive(), { data, error } = await supabase.rpc('rfq_auction_give_up', { p_id: id, p_note: note || null, p_yes: yes });

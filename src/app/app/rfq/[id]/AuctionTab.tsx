@@ -26,7 +26,7 @@ const stateOf = (a: Head) => (a.given_up_at ? tx('Result given up') : a.status =
 
 /** The electronic auction inside the RFQ: from the plan to the running auction and its result. */
 export default async function AuctionTab({ supabase, r, user, lines: rows, bidders, quotes, shut, sealed, sp }: {
-  supabase: SupabaseClient; r: any; user: string; lines: { id: string; item_no: number; description: string; qty: number; unit: string; category_code: string | null }[]; bidders: any[]; quotes: any[]; /** firms whose quote is still in a closed envelope */ shut: Set<string>; sealed: boolean; sp: Record<string, string | undefined>;
+  supabase: SupabaseClient; r: any; user: string; lines: { id: string; item_no: number; description: string; qty: number; unit: string; category_code: string | null; size_info?: string | null }[]; bidders: any[]; quotes: any[]; /** firms whose quote is still in a closed envelope */ shut: Set<string>; sealed: boolean; sp: Record<string, string | undefined>;
 }) {
   const base = `/app/rfq/${r.id}?sekme=ihale`, can = (k: string) => supabase.rpc('has_perm', { p_org: r.org_id, p_key: `procurement.auctions.${k}`, p_project: r.project_id });
   const [{ data: list }, { data: change }, { data: start }, { data: giveUp }, { data: award }, { data: prices }] = await Promise.all([
@@ -46,8 +46,9 @@ export default async function AuctionTab({ supabase, r, user, lines: rows, bidde
     const [{ data: people }, { data: cats }, { data: accounts }] = await Promise.all([supabase.rpc('rfq_auction_people', { p_rfq: r.id }), supabase.from('category_codes').select('code, name'), supabase.from('sp_accounts').select('vendor_id').neq('status', 'blocked').in('vendor_id', bidders.map((b) => b.vendor_id))]);
     const group = new Map((cats ?? []).map((c: any) => [c.code, sys(c.name) as string])), plan = edit ? board : null;
     // The same material for several sites makes one lot; otherwise the lots start from the product groups.
+    // Two lines with the same name are told apart by their size.
     const same = (name: string) => rows.filter((x) => x.description === name).length > 1;
-    const lines: SetupLine[] = rows.map((l) => ({ id: l.id, no: Number(l.item_no), name: l.description, qty: Number(l.qty), unit: l.unit, group: same(l.description) ? l.description : group.get(l.category_code ?? '') ?? null }));
+    const lines: SetupLine[] = rows.map((l) => ({ id: l.id, no: Number(l.item_no), name: same(l.description) && l.size_info ? `${l.description} ${l.size_info}` : l.description, qty: Number(l.qty), unit: l.unit, group: same(l.description) ? l.description : group.get(l.category_code ?? '') ?? null }));
     const firms: SetupFirm[] = bidders.filter((b) => b.status !== 'declined' && b.tech_result !== 'rejected').map((b) => {
       const own = quotes.filter((q) => q.vendor_id === b.vendor_id && q.unit_price !== null), last = new Map<string, any>(); for (const q of own) if (q.round > (last.get(q.rfq_line_id)?.round ?? 0)) last.set(q.rfq_line_id, q);
       return { vendor: b.vendor_id, name: b.vendors?.name ?? '—', currency: [...last.values()].sort((x, y) => y.round - x.round)[0]?.currency ?? null, prices: Object.fromEntries([...last].map(([l, q]) => [l, Number(q.unit_price)])), tech: b.tech_result, quoted: b.status === 'quoted', shut: shut.has(b.vendor_id), people: (accounts ?? []).filter((x) => x.vendor_id === b.vendor_id).length };

@@ -14,6 +14,7 @@ create table if not exists demo_feed.flow (
   id uuid primary key default gen_random_uuid(), project_id uuid not null, kind text not null, stage text not null, due date not null,
   mr_id uuid, rfq_id uuid, po_id uuid, shipment_id uuid, doc_id uuid, insp_id uuid, invoice_id uuid, share numeric not null default 1, part int not null default 1);
 alter table demo_feed.flow add column if not exists inbox_id uuid, add column if not exists tries int not null default 0;
+alter table demo_feed.flow add column if not exists vendor_id uuid;                                                    -- a firm that won a part of an auction and gets an order of its own
 alter table demo_feed.flow add column if not exists grp uuid, add column if not exists ask_on date;      -- several sites that wait for one price request
 create index if not exists flow_due on demo_feed.flow(project_id, due);
 create index if not exists log_row on demo_feed.log(row_id);
@@ -149,7 +150,14 @@ begin
     -- an auction decides: first it has to be over, and its winner gets the order
     select a.id, a.status, i.winner_id into bid from rfq_auctions a join rfq_auction_items i on i.auction_id = a.id where a.rfq_id = f.rfq_id and a.status <> 'cancelled' and a.given_up_at is null order by a.no desc, i.no limit 1;
     if bid.status <> 'ended' then update demo_feed.flow set due = p_day + 1 where id = f.id; return; end if;
-    select vendor_id, coalesce(lead_days, 14) lead into v from rfq_vendors where rfq_id = f.rfq_id and status = 'quoted' order by vendor_id is distinct from bid.winner_id, quote_total limit 1;
+    -- several firms share the result: the first one is ordered from here, every other one gets a file of its own
+    if f.vendor_id is null then
+      select w.vendor_id into f.vendor_id from demo_feed.auction_won(f.rfq_id, case when f.grp is not null then f.mr_id end) w group by 1 order by sum(w.qty) desc, 1 limit 1;
+      insert into demo_feed.flow(project_id, kind, stage, due, mr_id, rfq_id, grp, vendor_id) select f.project_id, f.kind, 'award', p_day, f.mr_id, f.rfq_id, f.grp, w.vendor_id
+        from demo_feed.auction_won(f.rfq_id, case when f.grp is not null then f.mr_id end) w where w.vendor_id <> f.vendor_id group by w.vendor_id;
+      i := 1;
+    else i := 0; end if;
+    select vendor_id, coalesce(lead_days, 14) lead into v from rfq_vendors where rfq_id = f.rfq_id and status = 'quoted' order by vendor_id is distinct from f.vendor_id, quote_total limit 1;
     select p.* into t from po p where p.project_id = f.project_id and p.blanket_id is null and not coalesce(p.is_blanket, false)
        and not exists (select 1 from demo_feed.log g where g.row_id = p.id) order by (p.commodity = m.commodity) desc, p.id limit 1;
     if v.vendor_id is null or t.id is null then raise exception 'no vendor or template order for file %', f.id; end if;
@@ -158,9 +166,11 @@ begin
        'incoterms', t.incoterms, 'incoterm_code', t.incoterm_code, 'incoterm_place', t.incoterm_place, 'delivery_place', t.delivery_place,
        'delivery_date', p_day + v.lead, 'created_by', m.originator, 'originator', m.originator) || case when bid.winner_id is null then '{}' else '{"bidding_type": "e_auction"}' end::jsonb);
     if bid.winner_id is not null then perform demo_feed.auction_award(f.rfq_id, p_day + time '05:00'); end if;
-    for l in select r.item_no, r.description, r.qty, r.unit, r.mr_line_id, q.unit_price, ml.cost_code, ml.wps_code, ml.stock_code, ml.material_type, ml.drawing_no, r.org_id
+    -- its own part; what nobody won goes to the first firm
+    for l in select r.item_no, r.description, w.qty, r.unit, r.mr_line_id, q.unit_price, ml.cost_code, ml.wps_code, ml.stock_code, ml.material_type, ml.drawing_no, r.org_id
                from rfq_lines r join lateral (select y.unit_price from rfq_quotes y where y.rfq_line_id = r.id and y.vendor_id = v.vendor_id order by y.round desc limit 1) q on true join mr_lines ml on ml.id = r.mr_line_id and (f.grp is null or ml.mr_id = f.mr_id)
-              where r.rfq_id = f.rfq_id order by r.item_no loop
+                    cross join lateral (select coalesce(sum(z.qty) filter (where z.vendor_id = v.vendor_id), 0) + case when i = 1 then r.qty - coalesce(sum(z.qty), 0) else 0 end as qty from demo_feed.auction_won(f.rfq_id, null) z where z.rfq_line_id = r.id) w
+              where r.rfq_id = f.rfq_id and w.qty > 0 order by r.item_no loop
       perform demo_feed.ins(p_day, f.project_id, 'po_lines', jsonb_build_object('po_id', v_id, 'mr_line_id', l.mr_line_id, 'item_no', l.item_no, 'description', l.description,
          'qty', l.qty, 'unit', l.unit, 'unit_price', l.unit_price, 'vat_pct', 20, 'cost_code', l.cost_code, 'wps_code', l.wps_code, 'stock_code', l.stock_code, 'material_type', l.material_type, 'drawing_no', l.drawing_no, 'ros_date', p_day + 45, 'org_id', l.org_id));
     end loop;
@@ -4568,6 +4578,18 @@ AS $function$
 ;
 
 -- An auction for a request whose sample firms have all quoted in one currency. Null: the request does not fit.
+-- Who won how much of every line in the auction that decided a request (of one requisition, if given).
+CREATE OR REPLACE FUNCTION demo_feed.auction_won(p_rfq uuid, p_mr uuid)
+ RETURNS TABLE(rfq_line_id uuid, vendor_id uuid, qty numeric)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  select l.id, coalesce(s.vendor_id, i.winner_id), coalesce(s.qty, l.qty) from (select a.id from rfq_auctions a where a.rfq_id = p_rfq and a.status = 'ended' and a.given_up_at is null and a.kind <> 'sale' order by a.no desc limit 1) a
+    join rfq_auction_items i on i.auction_id = a.id and i.winner_id is not null join rfq_auction_lines al on al.item_id = i.id join rfq_lines l on l.id = al.rfq_line_id
+    left join rfq_auction_shares s on s.item_id = i.id left join mr_lines m on m.id = l.mr_line_id where p_mr is null or m.mr_id = p_mr $function$
+;
+
 CREATE OR REPLACE FUNCTION demo_feed.auction_new(p_rfq uuid, p_start timestamptz, p_kind text DEFAULT NULL)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -4584,15 +4606,26 @@ begin
   v_made := case when past then p_start - interval '100 minutes' else now() end;
   select sum(m.est_unit_price * l.qty) into est from rfq_lines l join mr_lines m on m.id = l.mr_line_id and m.currency = cur where l.rfq_id = p_rfq;
   insert into rfq_auctions(org_id, rfq_id, no, number, kind, status, manager, currency, starts_at, duration_s, ends_at, step, interval_s, level, asked_at, asked_by, approved_at, approved_by, created_by, created_at)
-    values (r.org_id, p_rfq, 1, r.number || '-A1', k, 'scheduled', v_by, cur, p_start, 2700, p_start + interval '45 minutes', 0.5, case e when 'japanese' then 120 else 60 end,
-            case k when 'english_price' then 5 when 'english_beat' then 5 when 'traffic_light' then 1 when 'sealed' then 0 when 'vickrey' then 0 else 2 end, v_made, v_by, v_made + interval '10 minutes', v_boss, v_by, v_made) returning id into v_id;
+    values (r.org_id, p_rfq, 1, r.number || '-A1', k, 'scheduled', v_by, cur, p_start, 2700, p_start + interval '45 minutes', 0.5, case when e in ('japanese', 'brazil') then 120 else 60 end,
+            case when k in ('yankee', 'brazil', 'package') then 0 when k = 'sale' then 5 else case k when 'english_price' then 5 when 'english_beat' then 5 when 'traffic_light' then 1 when 'sealed' then 0 when 'vickrey' then 0 else 2 end end, v_made, v_by, v_made + interval '10 minutes', v_boss, v_by, v_made) returning id into v_id;
+  update rfq_auctions set scope = case when k in ('yankee', 'brazil', 'package', 'sale') then 'line' else 'total' end, proxies = k not in ('criteria', 'sale'),
+         criteria = case when k = 'criteria' then '{"pay": {"ref": 60, "pct": 1, "cap": 120}, "lead": {"ref": 21, "pct": 1, "cap": 7}}'::jsonb end where id = v_id;
+  if k in ('yankee', 'brazil', 'package', 'sale') then
+    -- every line has its own price: for one unit where firms share the quantity, for the whole line otherwise
+    insert into rfq_auction_items(org_id, auction_id, no, name, start_price, step, limit_price, target)
+      select r.org_id, v_id, row_number() over (order by l.item_no, l.id), left(l.description, 300), case k when 'yankee' then round(q.lo * 0.85, 4) when 'brazil' then round(q.lo, 4) when 'sale' then round(q.lo * l.qty * 0.95) end,
+             case k when 'yankee' then greatest(round(q.lo * 0.01, 4), 0.0001) when 'brazil' then greatest(round(q.lo * 0.02, 4), 0.0001) end, case k when 'yankee' then round(q.lo, 4) when 'brazil' then round(q.lo * 0.74, 4) end, case k when 'sale' then round(q.hi * l.qty * 1.05) end
+        from rfq_lines l cross join lateral (select min(z.unit_price) as lo, max(z.unit_price) as hi from (select distinct on (x.vendor_id) x.unit_price from rfq_quotes x where x.rfq_line_id = l.id and x.unit_price > 0 order by x.vendor_id, x.round desc) z) q where l.rfq_id = p_rfq;
+    insert into rfq_auction_lines(auction_id, rfq_line_id, item_id, org_id) select v_id, x.id, i2.id, r.org_id from (select l.id, row_number() over (order by l.item_no, l.id) as no from rfq_lines l where l.rfq_id = p_rfq) x join rfq_auction_items i2 on i2.auction_id = v_id and i2.no = x.no;
+  else
   insert into rfq_auction_items(org_id, auction_id, no, name, start_price, step, limit_price, target)
     values (r.org_id, v_id, 1, left(coalesce(r.title, r.number), 300), case e when 'dutch' then round(lo * 0.8) when 'japanese' then round(hi) end, case e when 'dutch' then greatest(round(lo / 200, 2), 0.01) when 'japanese' then greatest(round(hi / 100, 2), 0.01) end,
             case e when 'dutch' then round(lo) when 'japanese' then round(hi * 0.7) end, round(coalesce(case when est between lo * 0.5 and hi * 1.5 then est end, lo) * 0.96, 2)) returning * into i;
   insert into rfq_auction_lines(auction_id, rfq_line_id, item_id, org_id) select v_id, l.id, i.id, r.org_id from rfq_lines l where l.rfq_id = p_rfq;
+  end if;
   insert into rfq_auction_firms(auction_id, vendor_id, org_id, accepted_at, accepted_by)
     select v_id, v.vendor_id, r.org_id, case when past then v_made + make_interval(mins => 14 + demo_feed.pct(v_id::text || v.vendor_id) % 60) end, case when past then demo_feed.desk(v.vendor_id) end from rfq_vendors v where v.rfq_id = p_rfq and v.status = 'quoted';
-  if e <> 'english' and e <> 'sealed' then update rfq_auctions set ends_at = p_start + make_interval(secs => interval_s * (rfq_auction_steps(e, i) + (e = 'dutch')::int)) where id = v_id; end if;
+  if e <> 'english' and e <> 'sealed' then update rfq_auctions set ends_at = p_start + make_interval(secs => interval_s * (select max(rfq_auction_steps(e, z)) + (e in ('dutch', 'yankee'))::int from rfq_auction_items z where z.auction_id = v_id)) where id = v_id; end if;
   insert into rfq_auction_log(org_id, auction_id, at, what, vendor_id, user_id, data)
     select r.org_id, v_id, v_made, 'created', null::uuid, v_by, '{}'::jsonb union all select r.org_id, v_id, v_made, 'asked', null, v_by, '{}' union all select r.org_id, v_id, v_made + interval '10 minutes', 'scheduled', null, v_boss, jsonb_build_object('starts_at', p_start)
     union all select r.org_id, v_id, f.accepted_at, 'joined', f.vendor_id, f.accepted_by, '{}' from rfq_auction_firms f where f.auction_id = v_id and f.accepted_at is not null order by 3;
@@ -4667,14 +4700,20 @@ CREATE OR REPLACE FUNCTION demo_feed.auction_plan(p_day date, p_rfq uuid)
  LANGUAGE plpgsql
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-declare d date := p_day + 1; n int; t timestamptz; a uuid;
+declare d date := p_day + 1; n int; t timestamptz; a uuid; k text;
 begin
   if demo_feed.pct(p_rfq::text || 'ihale') >= 30 then return null; end if;
   while extract(isodow from d) > 5 or demo_feed.holiday(d) loop d := d + 1; end loop;
-  select count(*) into n from rfq_auctions x where x.starts_at >= d::timestamp at time zone 'Europe/Istanbul' and x.starts_at < (d + 1)::timestamp at time zone 'Europe/Istanbul' and x.status <> 'cancelled' and demo_feed.ours(x.created_by);
+  select count(*) into n from rfq_auctions x where x.starts_at >= d::timestamp at time zone 'Europe/Istanbul' and x.starts_at < (d + 1)::timestamp at time zone 'Europe/Istanbul' and x.status <> 'cancelled' and x.kind <> 'sale' and demo_feed.ours(x.created_by);
   if n >= 5 then return null; end if;
   t := (d + (array['10:00', '11:15', '13:30', '14:45', '16:00'])[n + 1]::time) at time zone 'Europe/Istanbul';
-  a := demo_feed.auction_new(p_rfq, t);
+  -- two of the five are of a kind for special cases, the one that was not used for the longest time. They are played minute by minute, never afterwards.
+  if t > now() and n in (1, 3) then
+    select z.kind into k from (values ('yankee'), ('package'), ('brazil'), ('criteria')) z(kind) cross join (select count(*) as lines, min(l.qty) as least from rfq_lines l where l.rfq_id = p_rfq) q
+     where case when z.kind in ('yankee', 'brazil') then q.lines between 1 and 4 and q.least >= 10 when z.kind = 'package' then q.lines between 2 and 12 else true end
+     order by (select max(x.starts_at) from rfq_auctions x where x.kind = z.kind and demo_feed.ours(x.created_by)) nulls first, z.kind limit 1;
+  end if;
+  a := demo_feed.auction_new(p_rfq, t, k);
   if a is null then return null; end if;
   if t + interval '2 hours' < now() then perform demo_feed.auction_past(a); end if;                                                     -- a day that is played later
   return d;
@@ -4687,12 +4726,55 @@ CREATE OR REPLACE FUNCTION demo_feed.auction_award(p_rfq uuid, p_at timestamptz)
  LANGUAGE sql
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-  insert into rfq_awards(rfq_line_id, vendor_id, qty, org_id) select l.rfq_line_id, i.winner_id, r.qty, r.org_id from rfq_auctions a join rfq_auction_items i on i.auction_id = a.id and i.winner_id is not null join rfq_auction_lines l on l.item_id = i.id join rfq_lines r on r.id = l.rfq_line_id
-    where a.rfq_id = p_rfq and a.status = 'ended' and a.given_up_at is null on conflict do nothing;
+  insert into rfq_awards(rfq_line_id, vendor_id, qty, org_id) select w.rfq_line_id, w.vendor_id, w.qty, r.org_id from demo_feed.auction_won(p_rfq, null) w join rfq_lines r on r.id = w.rfq_line_id on conflict do nothing;
   insert into rfq_award_decisions(rfq_id, vendor_id, org_id, outcome, reason_code, reason_text, decided_by, decided_at)
-    select a.rfq_id, f.vendor_id, a.org_id, case when w.won then 'selected' else 'not_selected' end, case when w.won then 'lowest_compliant' else 'higher_price' end, case when w.won then 'İhaledeki en iyi fiyat, teknik olarak uygun.' else 'İhalede başka bir firma daha iyi fiyat verdi.' end, a.manager, p_at
-      from rfq_auctions a join rfq_auction_firms f on f.auction_id = a.id cross join lateral (select exists (select 1 from rfq_auction_items i where i.auction_id = a.id and i.winner_id = f.vendor_id) as won) w where a.rfq_id = p_rfq and a.status = 'ended' and a.given_up_at is null on conflict do nothing;
+    select a.rfq_id, f.vendor_id, a.org_id, case when w.won then 'selected' else 'not_selected' end, case when w.won then 'lowest_compliant' else 'higher_price' end, case when a.kind = 'criteria' then case when w.won then 'Fiyat ve şartlar birlikte en iyi teklif, teknik olarak uygun.' else 'Fiyat ve şartlar birlikte başka bir teklif daha iyi çıktı.' end when w.won then 'İhaledeki en iyi fiyat, teknik olarak uygun.' else 'İhalede başka bir firma daha iyi fiyat verdi.' end, a.manager, p_at
+      from rfq_auctions a join rfq_auction_firms f on f.auction_id = a.id cross join lateral (select exists (select 1 from rfq_auction_items i where i.auction_id = a.id and i.winner_id = f.vendor_id) or exists (select 1 from rfq_auction_shares i where i.auction_id = a.id and i.vendor_id = f.vendor_id) as won) w where a.rfq_id = p_rfq and a.status = 'ended' and a.given_up_at is null on conflict do nothing;
   update rfq set results_sent_at = coalesce(results_sent_at, p_at) where id = p_rfq $function$
+;
+
+-- A part of a quantity in per cent, in whole units where the quantity is whole.
+CREATE OR REPLACE FUNCTION demo_feed.part_of(p_need numeric, p_pct numeric)
+ RETURNS numeric
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$ select least(p_need, case when p_need = trunc(p_need) then ceil(p_need * p_pct / 100) else round(p_need * p_pct / 100, 2) end) $function$
+;
+
+-- The scrap of a site is sold by auction, one sale a week: asked on a Monday, the firms offer by Wednesday, they raise each other on Thursday, and the result is in the scrap register the day after.
+CREATE OR REPLACE FUNCTION demo_feed.scrap_auction(p_day date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare p record; x record; v_id uuid; v_by uuid; l record; a uuid; d date := p_day + 1;
+begin
+  -- what has ended goes into the register
+  for x in select z.id, z.rfq_id, r.buyer, z.ended_at from rfq_auctions z join rfq r on r.id = z.rfq_id and r.status = 'open' where z.kind = 'sale' and z.status = 'ended' and z.given_up_at is null and r.number like 'HS-%' and demo_feed.ours(r.created_by) loop
+    if exists (select 1 from rfq_auction_items where auction_id = x.id and winner_id is not null) then perform demo_feed.act_as(x.buyer); perform rfq_sale_record(x.id); perform demo_feed.act_as(null); end if;
+    update rfq set status = 'awarded', results_sent_at = coalesce(results_sent_at, now()) where id = x.rfq_id;
+  end loop;
+  if p_day < (now() at time zone 'Europe/Istanbul')::date then return; end if;                                                          -- never for days that are played later: nobody would bid
+  -- offers in, auction on the next working day
+  for x in select r.id from rfq r where r.status = 'open' and r.number like 'HS-%' and demo_feed.ours(r.created_by) and r.created_at < p_day - 1 and not exists (select 1 from rfq_auctions z where z.rfq_id = r.id) loop
+    insert into rfq_quotes(rfq_id, rfq_line_id, vendor_id, unit_price, currency, lead_days, compliant, round, org_id, created_at)
+      select x.id, q.id, v.vendor_id, round(case when q.description like '%bakır%' then 228000 when q.description like '%profil%' then 15800 else 14900 end * (90 + demo_feed.pct(v.vendor_id::text || q.id) % 16) / 100.0), 'TRY', 5, true, 1, q.org_id, p_day + time '05:10' from rfq_lines q join rfq_vendors v on v.rfq_id = q.rfq_id where q.rfq_id = x.id on conflict do nothing;
+    update rfq_vendors v set status = 'quoted', currency = 'TRY', lead_days = 5, quote_total = (select round(sum(q.unit_price * y.qty), 2) from rfq_quotes q join rfq_lines y on y.id = q.rfq_line_id where q.rfq_id = x.id and q.vendor_id = v.vendor_id) where v.rfq_id = x.id;
+    while extract(isodow from d) > 5 or demo_feed.holiday(d) loop d := d + 1; end loop;
+    a := demo_feed.auction_new(x.id, (d + time '15:30') at time zone 'Europe/Istanbul', 'sale');
+  end loop;
+  if extract(isodow from p_day) <> 1 then return; end if;
+  select j.id, j.org_id, j.name into p from projects j where j.is_active and demo_feed.holder('procurement_manager', j.id, j.id::text) is not null order by (select max(r.created_at) from rfq r where r.project_id = j.id and r.number like 'HS-%') nulls first, j.job_no limit 1;
+  select r.created_by into v_by from rfq r where r.project_id = p.id and demo_feed.ours(r.created_by) order by r.created_at desc limit 1;
+  if p.id is null or v_by is null then return; end if;
+  if (select count(*) from vendors v where v.org_id = p.org_id and v.sample and v.status in ('approved', 'active') and v.name ~* 'hurda|geri dön|metal|çelik|demir') < 3 then return; end if;
+  v_id := demo_feed.ins(p_day, p.id, 'rfq', jsonb_build_object('project_id', p.id, 'org_id', p.org_id, 'number', 'HS-' || to_char(p_day, 'YYMMDD'), 'title', 'Şantiye hurdası satışı', 'status', 'open', 'due_date', p_day + 2, 'buyer', v_by, 'created_by', v_by, 'currency', 'TRY'));
+  for l in select * from (values (1, 'Hurda inşaat demiri', 18 + demo_feed.pct(v_id::text || 'demir') % 40), (2, 'Hurda profil ve sac', 8 + demo_feed.pct(v_id::text || 'sac') % 22), (3, 'Hurda bakır kablo', 1 + demo_feed.pct(v_id::text || 'kablo') % 4)) z(no, name, qty) loop
+    perform demo_feed.ins(p_day, p.id, 'rfq_lines', jsonb_build_object('rfq_id', v_id, 'item_no', l.no, 'description', l.name, 'qty', l.qty, 'unit', 't', 'org_id', p.org_id));
+  end loop;
+  insert into rfq_vendors(rfq_id, vendor_id, status, currency, invited_at, org_id)
+    select v_id, v.id, 'invited', 'TRY', p_day, p.org_id from vendors v where v.org_id = p.org_id and v.sample and v.status in ('approved', 'active') and v.name ~* 'hurda|geri dön|metal|çelik|demir' order by demo_feed.pct(v.id::text || v_id), v.id limit 5;
+end $function$
 ;
 
 -- One look of one sample firm at one item of a running auction. True: it gave a price.
@@ -4701,13 +4783,40 @@ CREATE OR REPLACE FUNCTION demo_feed.bid_one(p_item uuid, p_vendor uuid, p_tick 
  LANGUAGE plpgsql
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-declare a rfq_auctions; i rfq_auction_items; f rfq_auction_firms; e text; k text := p_item::text || p_vendor; fac numeric; v_first numeric; low numeric; amt numeric; own record; lead numeric; t record; c record; left_s numeric; o jsonb; h int := demo_feed.pct(p_item::text || p_vendor || 'taban');
+declare a rfq_auctions; i rfq_auction_items; f rfq_auction_firms; e text; k text := p_item::text || p_vendor; fac numeric; need numeric; q numeric; had numeric; tm jsonb; v_first numeric; low numeric; amt numeric; own record; lead numeric; t record; c record; left_s numeric; o jsonb; h int := demo_feed.pct(p_item::text || p_vendor || 'taban');
 begin
   select * into i from rfq_auction_items where id = p_item; select * into a from rfq_auctions where id = i.auction_id; select * into f from rfq_auction_firms where auction_id = a.id and vendor_id = p_vendor;
   e := rfq_auction_engine(a.kind); fac := f.rate * f.weight; left_s := extract(epoch from a.ends_at - now());
   select b.amount into v_first from rfq_bids b where b.item_id = i.id and b.vendor_id = p_vendor and b.stage = 0 limit 1;
   v_first := coalesce(v_first, (select sum(demo_feed.price_of(l.id, p_vendor) * l.qty) from rfq_auction_lines al join rfq_lines l on l.id = al.rfq_line_id where al.item_id = i.id) / case when a.currency = 'TRY' then 1 else fac end);
-  if e in ('dutch', 'japanese') then
+  if e in ('yankee', 'brazil') then
+    -- how far the firm can go for one unit, and how much of the quantity it has
+    select * into c from rfq_auction_clock(a) z where z.item_id = i.id; need := rfq_qty_need(i.id);
+    low := least(v_first * fac / need * (88 + h % 9) / 100.0, case e when 'yankee' then i.limit_price * (87 + h % 12) else i.start_price * (80 + h % 18) end / 100.0);
+    if c.over then return false; end if;
+    if e = 'yankee' then
+      select coalesce(sum(b.qty), 0) into had from rfq_bids b where b.item_id = i.id and b.vendor_id = p_vendor and b.qty is not null;
+      if c.price < low or demo_feed.pct(k || p_tick) >= (case when had > 0 then 12 else 45 end) then return false; end if;
+      q := least(demo_feed.part_of(need, 30 + demo_feed.pct(k || 'pay') % 45), need - rfq_qty_taken(a, i, 0));
+    else
+      if exists (select 1 from rfq_qty_bids(i.id, c.k) b where b.vendor_id = p_vendor) or c.price < low then return false; end if;
+      if c.k > 1 then select b.qty into had from rfq_qty_bids(i.id, c.k - 1) b where b.vendor_id = p_vendor; if had is null then return false; end if; end if;
+      q := least(demo_feed.part_of(need, (50 + demo_feed.pct(k || 'pay') % 51) * case when c.price < low * 1.04 then 0.5 when c.price < low * 1.08 then 0.8 else 1 end), had);      -- less and less as the price falls
+    end if;
+    if coalesce(q, 0) <= 0 then return false; end if;
+    perform demo_feed.act_as(demo_feed.desk(p_vendor));
+    o := sp_bid(i.id, null, null, true, case e when 'yankee' then round(c.price / fac, 4) else c.k end, null, q);
+    perform demo_feed.act_as(null);
+    return o->>'state' = 'ok';
+  elsif a.kind = 'sale' then
+    -- the firm buys: it goes up to 4 to 20 % above its first price
+    select * into own from rfq_standing(a.id) s where s.item_id = i.id and s.vendor_id = p_vendor; select * into t from rfq_next_top(a, i, f);
+    if own.place = 1 or demo_feed.pct(k || p_tick) >= (case when left_s < 300 then 30 when left_s > a.duration_s - 240 then 20 else 6 end) then return false; end if;
+    amt := ceil(t.top * (1 + demo_feed.pct(k || p_tick || 'b') % 12 / 1000.0));
+    if amt > greatest(coalesce(v_first, 0), coalesce(i.start_price, 0) / fac) * (104 + h % 17) / 100.0 then return false; end if;
+    perform demo_feed.act_as(demo_feed.desk(p_vendor)); o := sp_bid(i.id, amt, null, true); perform demo_feed.act_as(null);
+    return o->>'state' = 'ok';
+  elsif e in ('dutch', 'japanese') then
     select * into c from rfq_auction_clock(a) z where z.item_id = i.id;
     if c.over or c.price / fac < v_first * (case e when 'dutch' then 88 + h % 9 else 84 + h % 10 end) / 100.0 then return false; end if;
     if e = 'japanese' and (select coalesce(max(b.stage), 0) from rfq_bids b where b.item_id = i.id and b.vendor_id = p_vendor) >= c.k then return false; end if;
@@ -4726,11 +4835,22 @@ begin
   end if;
   if amt is not null then
     select * into t from rfq_next_top(a, i, f);
+    if a.kind = 'criteria' then
+      -- now and then better terms instead of a lower price: 15 more days to pay, or a week less to deliver
+      tm := rfq_terms_clean(a, coalesce((select b.terms from rfq_standing(a.id) s join rfq_bids b on b.id = s.bid_id where s.item_id = i.id and s.vendor_id = p_vendor), rfq_terms_first(a, p_vendor)));
+      if tm ? 'pay' and h % 2 = 0 and demo_feed.pct(k || p_tick || 'vade') < 35 and (tm->>'pay')::int < (a.criteria->'pay'->>'cap')::int then tm := tm || jsonb_build_object('pay', (tm->>'pay')::int + 15);
+      elsif tm ? 'lead' and h % 2 = 1 and demo_feed.pct(k || p_tick || 'termin') < 35 and (tm->>'lead')::int - 7 >= (a.criteria->'lead'->>'cap')::int then tm := tm || jsonb_build_object('lead', (tm->>'lead')::int - 7); end if;
+      t.top := trunc(t.top / rfq_terms_factor(a.criteria, tm), 2);
+    end if;
     amt := trunc(least(amt, t.top), case when amt > 50000 then -1 when amt > 2000 then 0 else 2 end);
     if amt < low * 0.999 or amt <= 0 then return false; end if;                                                                          -- it would have to go below what it can do
   end if;
   perform demo_feed.act_as(demo_feed.desk(p_vendor));
-  o := sp_bid(i.id, amt, null, true);
+  o := sp_bid(i.id, amt, null, true, null, tm);
+  -- its last single price is in: two firms in three add a price for everything together
+  if a.kind = 'package' and demo_feed.pct(a.id::text || p_vendor || 'paket') < 66 and not exists (select 1 from rfq_auction_items z where z.auction_id = a.id and not exists (select 1 from rfq_bids b where b.item_id = z.id and b.vendor_id = p_vendor and b.stage = a.round)) then
+    perform sp_package(a.id, (select array_agg(s.item_id) from rfq_standing(a.id) s where s.vendor_id = p_vendor), (select round(sum(s.amount) * (960 - demo_feed.pct(a.id::text || p_vendor || 'indirim') % 90) / 1000.0, 2) from rfq_standing(a.id) s where s.vendor_id = p_vendor), true);
+  end if;
   perform demo_feed.act_as(null);
   return o->>'state' = 'ok';
 end $function$
@@ -4795,6 +4915,7 @@ AS $function$
 begin
   perform demo_feed.invites(p_day - 30, least(now(), (p_day + 1)::timestamp at time zone 'Europe/Istanbul'));
   perform demo_feed.talks(p_day - 10, least(now(), (p_day + 1)::timestamp at time zone 'Europe/Istanbul'));
+  if extract(isodow from p_day) < 6 and not demo_feed.holiday(p_day) then perform demo_feed.scrap_auction(p_day); end if;
 end $function$
 ;
 -- Every minute, and three times a minute while an auction runs. Each look is a transaction of its own, so nobody waits for the firms.

@@ -7,7 +7,7 @@ export type Brief = {
   id: string; number: string; kind: string; engine: Engine; phase: Phase; starts_at: string; ends_at: string | null; accepted: boolean; state: 'in' | 'out'; items: number;
   currency?: string; last?: number; left?: number; place?: number; firms?: number; leads?: number; won?: number; decided?: boolean; given_up?: boolean;
 };
-export type Engine = 'english' | 'sealed' | 'dutch' | 'japanese' | 'turns';
+export type Engine = 'english' | 'sealed' | 'dutch' | 'japanese' | 'turns' | 'yankee' | 'brazil';
 export type Phase = 'soon' | 'live' | 'paused' | 'closing' | 'between' | 'ended' | 'cancelled';
 export type Result = { state: 'won' | 'lost' | 'cancelled'; place?: number; of?: number; reason?: string; at?: string; items?: number; orders?: string[] };
 export type HomeRfq = {
@@ -40,6 +40,8 @@ type Standing = Pick<HomeRfq, 'status' | 'answer' | 'result' | 'rounds' | 'round
 
 const SYMBOL: Record<string, string> = { EUR: '€', USD: '$', GBP: '£', TRY: '₺' };
 export const money = (v: number | null | undefined, cur?: string | null, d = 2) => (v == null ? '—' : `${fmtMoney(v, d)} ${SYMBOL[cur ?? ''] ?? cur ?? ''}`.trim());
+/** A price of one unit: four decimals only where it has them. */
+export const unitMoney = (v: number | null | undefined, cur?: string | null) => money(v, cur, v != null && Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 ? 4 : 2);
 /** "4,2%" or "%4,2": how much lower `to` is than `from`. */
 export const lower = (from: number, to: number) => pctText(((1 - to / from) * 100).toLocaleString(uiLocale(), { maximumFractionDigits: 1 }));
 

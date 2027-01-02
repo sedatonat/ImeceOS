@@ -1264,4 +1264,12 @@ export const database: Record<string, string> = {
   'There is no shipment to ask a price for': 'Fiyat istenecek sevkiyat yok',
   'The price of this transport is already asked in %': 'Bu nakliyenin fiyatı % ile zaten isteniyor',
   'Enter the list price of every item': 'Her kalemin liste fiyatını girin',
+  'The auction % was a sale. Nothing is ordered from its result.': '% ihalesi bir satıştı. Sonucundan sipariş çıkmaz.',
+  'Package bids need 2 to 12 items or lots': 'Paket teklif için 2 ile 12 arasında kalem ya da lot gerekir',
+  'Enter the usual value and the percentage of every criterion': 'Her koşulun olağan değerini ve yüzdesini girin',
+  'The last value that counts must be at least as good as the usual value': 'Sayılacak son değer, olağan değerden kötü olamaz',
+  'Choose at least one criterion besides the price': 'Fiyatın yanında en az bir koşul seçin',
+  'This auction has no package prices': 'Bu ihalede paket fiyatı verilmez',
+  'This auction has no sale to record': 'Bu ihalede kayda yazılacak bir satış yok',
+  'The sale of % is already in the register': '% ihalesinin satışı zaten kayıtta',
 };

@@ -170,14 +170,14 @@ export async function saveAwards(f: FormData) {
   // Vendors with a live order keep their award lines as they are (the database refuses changes: 0092 rfq_award_lock).
   const { data: livePo } = await supabase.from('po').select('vendor_id').eq('rfq_id', rfq_id).not('status', 'in', '(cancelled,declined)');
   const lockedV = new Set((livePo ?? []).map((p) => p.vendor_id));
-  const lineIds = (lines ?? []).map((l) => l.id), { data: decided } = await supabase.rpc('rfq_auction_won', { p_rfq: rfq_id }), won = new Map(((decided ?? []) as { rfq_line_id: string; vendor_id: string }[]).map((w) => [w.rfq_line_id, w.vendor_id]));
+  const lineIds = (lines ?? []).map((l) => l.id), { data: decided } = await supabase.rpc('rfq_auction_won', { p_rfq: rfq_id }), won = Map.groupBy((decided ?? []) as { rfq_line_id: string; vendor_id: string; qty: number }[], (w) => w.rfq_line_id);
   const { data: before } = lineIds.length ? await supabase.from('rfq_awards').select('rfq_line_id, vendor_id, qty').in('rfq_line_id', lineIds) : { data: [] as any[] };
   const kept = (before ?? []).filter((a) => lockedV.has(a.vendor_id));
   const rows: any[] = [];
   for (const l of lines ?? []) {
     const keptHere = kept.filter((a) => a.rfq_line_id === l.id);
-    // A line an auction has decided goes to its winner, whatever the form says.
-    if (won.has(l.id)) { if (!keptHere.length && !lockedV.has(won.get(l.id)!)) rows.push({ rfq_line_id: l.id, vendor_id: won.get(l.id), qty: l.qty }); continue; }
+    // A line an auction has decided goes to its winner, or to the firms that share it, whatever the form says.
+    if (won.has(l.id)) { for (const w of won.get(l.id)!) if (!lockedV.has(w.vendor_id)) rows.push({ rfq_line_id: l.id, vendor_id: w.vendor_id, qty: w.qty }); continue; }
     if (str(f, 'mode') === 'lowest') {
       if (keptHere.length) continue;
       const best = (quotes ?? []).filter((q) => q.rfq_line_id === l.id && q.compliant && okV.has(q.vendor_id) && q.unit_price !== null).sort((a, b) => Number(a.unit_price) - Number(b.unit_price))[0];
