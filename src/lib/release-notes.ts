@@ -11,6 +11,7 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  { rev: 88, date: '2027-01-02', note: 'Five more kinds of auction, twenty in all: price and terms counted together, two kinds in which several firms share the quantity, prices for several items together, and the sale of scrap to the highest bidder. Every firm that wins a part gets its own line in the award, and a sale goes to the scrap register with one button.' },
   { rev: 87, date: '2027-01-02', note: 'An RFQ can now go on as an electronic auction. One button invites all firms that sell the items; they sign in to pages of their own, give their price there, ask their questions and read their result. The buyer sees who came in and goes on with an auction when there are enough quotes: fifteen kinds, among them English, Dutch, Japanese, closed bids and auctions in two stages, and what the firms see can be changed at any moment. The result goes to the award and the order with one button.' },
   { rev: 86, date: '2026-12-30', note: 'The demo scores on real companies are gone: companies whose records are demo data have no score, are not on the watch list and are not shown among the weakest vendors.' },
   { rev: 85, date: '2026-12-29', note: 'The Supply Chain screen also has the MalzemeKodu and TradeArtery buttons.' },

@@ -75,3 +75,13 @@ test('a firm reads why it is out, and a closed price is not taken for a missing 
   const live = { state: 'in', level: 2, kind: 'sealed_rounds', engine: 'sealed', phase: 'between', items: [], rules: {} };
   assert.match(standing(live, { id: 'i' }).text + standing(live, { id: 'i' }).big, /No price yet/); assert.doesNotMatch(standing(live, { id: 'i', bids: [{ id: 1 }], place: 2 }).big, /No price yet/);
 });
+
+test('in a sale the highest price comes first', () => {
+  const m = B.moves({ auction: { kind: 'sale' }, bids: [bid(1, 'a', 100, 0), bid(2, 'b', 110, 0), bid(3, 'c', 120, 0), bid(4, 'a', 125, 10), bid(5, 'b', 122, 20)], log: [] });
+  assert.deepEqual(m.map((x) => x.place), [3, 2, 1, 1, 2]);
+});
+
+test('a shared quantity has several winners, a single one is the winner of the item', () => {
+  assert.deepEqual(B.winnersOf({ id: 'i', winner: 'a', shares: [{ vendor: 'a', qty: 12, price: 5, unit: 5 }, { vendor: 'c', qty: 8, price: 5, unit: 5 }] }), ['a', 'c']);
+  assert.deepEqual([B.winnersOf({ id: 'i', winner: 'b' }), B.winnersOf({ id: 'i' })], [['b'], []]);
+});

@@ -48,8 +48,8 @@ export default async function Page(props: { searchParams: Promise<{ rfq?: string
   const vendors: BidVendor[] = (bidders ?? []).map((b: any) => ({ id: b.vendor_id, name: b.vendors?.name ?? '—', tech: b.tech_result ?? 'pending', terms: b.payment_terms, conflict: !canScore(coi, b.vendor_id, !!coiRequired), otif: record?.vendors.find((v) => v.id === b.vendor_id)?.otif ?? null }));
   const bidQuotes: Quote[] = (quotes ?? []).map((q) => ({ line: q.rfq_line_id, vendor: q.vendor_id, price: inUsd(q.unit_price, q.currency ?? bidders?.find((b) => b.vendor_id === q.vendor_id)?.currency ?? null), lead: q.lead_days, compliant: q.compliant !== false, round: q.round ?? 1 }));
   // This page gives whole items; an item shared by quantity is changed on the RFQ page, or the shares would be lost.
-  const decided = (won ?? []) as { rfq_line_id: string; vendor_id: string; number: string }[];
-  const shared = (awards ?? []).some((a) => Number(a.qty) < Number(lines?.find((l) => l.id === a.rfq_line_id)?.qty ?? 0));
+  const decided = (won ?? []) as { rfq_line_id: string; vendor_id: string; number: string; qty: number }[];
+  const shared = [...(awards ?? []), ...decided].some((a) => Number(a.qty) < Number(lines?.find((l) => l.id === a.rfq_line_id)?.qty ?? 0));
   return (
     <>
       <QuoteComparison key={cur.id} options={options} rfq={{ ...cur, sealed: !!sealed, ordered: !!orders?.length, shared, undeclared: !!coiRequired && !coi, auction: decided[0]?.number ?? null, awarded: Object.fromEntries([...(awards ?? []), ...decided].map((a) => [a.rfq_line_id, a.vendor_id])) }} lines={bidLines} vendors={vendors} quotes={bidQuotes} />
