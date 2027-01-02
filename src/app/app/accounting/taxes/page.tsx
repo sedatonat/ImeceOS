@@ -8,7 +8,7 @@ import { loadTaxes, loadTills, tillFor } from '@/lib/cash-desk-server';
 import { shortMoney } from '@/lib/cash-weeks';
 import { addDays } from '@/lib/claims';
 import { monthLabel } from '@/lib/finance';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay, fmtNum, amountInput } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
@@ -34,7 +34,7 @@ export default async function Taxes(props: { searchParams: Promise<SP> }) {
   const soon = open.filter((t) => t.pays && st(t).days <= 30), first = open.find((t) => st(t).days >= 0), paid = list.filter((t) => t.paid_on && t.paid_on >= addDays(today, -60));
   const months = [...new Set(list.filter((t) => year || st(t).state !== 'late').map((t) => t.due_on.slice(0, 7)))].sort(), shown = (m: string) => list.filter((t) => t.due_on.slice(0, 7) === m && (year || (st(t).state !== 'late' && (st(t).state !== 'done' || m >= today.slice(0, 7)))));
   const says = (t: TaxDue) => { const { state, days } = st(t); return state === 'done' ? (t.paid_on ? tx('paid {d}', { d: fmtDay(t.paid_on) }) : tx('sent {d}', { d: fmtDay(t.filed_on) })) : days < 0 ? tx('{n} days late', { n: -days }) : days === 0 ? tx('today') : days === 1 ? tx('tomorrow') : tx('in {n} days', { n: days }); };
-  const amount = (t: TaxDue) => (!t.pays ? tx('only sent') : t.amount === null ? '—' : `${t.guess ? '≈ ' : ''}${fmtNum(t.amount, 0)} TRY`);
+  const amount = (t: TaxDue) => (!t.pays ? tx('only sent') : t.amount === null ? '—' : `${t.guess ? '≈ ' : ''}${fmtNum(t.amount)} TRY`);
   const sel = sp.r && sp.d ? list.find((t) => t.rule_id === sp.r && t.period === sp.d) ?? null : null, here = sel ? url({ r: sel.rule_id, d: sel.period }) : url({}), item = sel ? (await supabase.from('acc_tax_items').select('id').eq('rule_id', sel.rule_id).eq('period', sel.period).maybeSingle()).data : null;
   const monthName = (m: number) => new Date(Date.UTC(2026, m - 1, 15)).toLocaleDateString(uiLocale(), { month: 'long' }), rule = sp.rule === 'new' ? null : rules.find((r) => r.id === sp.rule);
   const Rows = ({ of }: { of: TaxDue[] }) => <ul className="divide-y divide-border/60">{of.map((t) => { const s = st(t); return (
@@ -65,7 +65,7 @@ export default async function Taxes(props: { searchParams: Promise<SP> }) {
           <Stat label={tx('Paid in the last 60 days')} value={shortMoney(paid.reduce((a, t) => a + (t.amount ?? 0), 0))} icon={CircleCheck} sub={tx('TRY, {n} payments', { n: paid.length })} />
         </StatGrid>}
         {!year && late.length > 0 && <Section title={tx('Past its day')} n={late.length} pad={false}><Rows of={late} /></Section>}
-        {months.map((m) => { const of = shown(m), need = of.filter((t) => t.pays && !t.paid_on); return of.length ? <Section key={m} title={monthLabel(m)} n={of.length} pad={false} sub={need.length ? tx('{a} TRY still to pay', { a: fmtNum(need.reduce((a, t) => a + (t.amount ?? 0), 0), 0) }) : undefined}><Rows of={of} /></Section> : null; })}
+        {months.map((m) => { const of = shown(m), need = of.filter((t) => t.pays && !t.paid_on); return of.length ? <Section key={m} title={monthLabel(m)} n={of.length} pad={false} sub={need.length ? tx('{a} TRY still to pay', { a: fmtNum(need.reduce((a, t) => a + (t.amount ?? 0), 0)) }) : undefined}><Rows of={of} /></Section> : null; })}
         {!list.length && <div className="card"><Empty title={tx('No line in the calendar')} text={tx('Add the returns and payments your company has.')} action={can ? <Link href={url({ rule: 'new' })} scroll={false} className="btn-gold">{tx('Add a line')}</Link> : undefined} /></div>}
       </div>
 
@@ -73,7 +73,7 @@ export default async function Taxes(props: { searchParams: Promise<SP> }) {
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-2"><Pill tone={TONE[st(sel).state]}>{says(sel)}</Pill>{sel.booked && <Pill tone="ok">{tx('in the books')}</Pill>}</div>
           {can ? <form key={`${sel.amount}${sel.filed_on}${sel.paid_on}`} action={saveTax} className="grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="rule" value={sel.rule_id} /><input type="hidden" name="period" value={sel.period} /><input type="hidden" name="back" value={here} />
-            {sel.pays && <Field label={tx('Amount (TRY)')} wide hint={sel.guess && sel.amount !== null ? (sel.source === 'manual' ? undefined : tx('Counted by the application: {s}. Write the declared one if it differs.', { s: TAX_SOURCE[sel.source] })) : undefined}><input name="amount" inputMode="decimal" defaultValue={sel.guess && sel.ends >= today ? '' : numberInput(sel.amount)} className="input text-end" /></Field>}
+            {sel.pays && <Field label={tx('Amount (TRY)')} wide hint={sel.guess && sel.amount !== null ? (sel.source === 'manual' ? undefined : tx('Counted by the application: {s}. Write the declared one if it differs.', { s: TAX_SOURCE[sel.source] })) : undefined}><input name="amount" inputMode="decimal" defaultValue={sel.guess && sel.ends >= today ? '' : amountInput(sel.amount, 6)} className="input text-end" /></Field>}
             <Field label={tx('Day it was sent')}><DateField name="filed" max={today} defaultValue={sel.filed_on ?? ''} /></Field>
             {sel.pays && <Field label={tx('Paid on')}><DateField name="paid" max={today} defaultValue={sel.paid_on ?? ''} /></Field>}
             {sel.pays && <Field label={tx('From which account')} wide><Select name="account" defaultValue={sel.cash_account_id ?? tillFor(tills, 'TRY')?.id} className="input">{tills.filter((t) => t.currency === 'TRY').map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></Field>}

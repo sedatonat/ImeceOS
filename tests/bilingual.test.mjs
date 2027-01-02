@@ -83,8 +83,8 @@ test('English: one thing is written in the singular, percent signs follow the la
     ['1 person, 1 hour', '1 guarantee letter ends earlier', '1 drawing got its days from the work programme.', '1 row without a name was left out.']);
   assert.equal(tx('{n} guarantee letters end earlier', { n: 2 }, 'en'), '2 guarantee letters end earlier');
   try {
-    globalThis.document = { documentElement: { lang: 'en' } }; assert.equal(pctText(35), '35%');
-    globalThis.document = { documentElement: { lang: 'tr' } }; assert.deepEqual([pctText(35), pctText('-0,6')], ['%35', '-%0,6']);
+    globalThis.document = { documentElement: { lang: 'en' } }; assert.equal(pctText(35), '35.00%');
+    globalThis.document = { documentElement: { lang: 'tr' } }; assert.deepEqual([pctText(35), pctText('-0,6')], ['%35,00', '-%0,6']);
   } finally { globalThis.document = had; }
 });
 

@@ -2,8 +2,8 @@
 import { useState } from 'react';
 import { Check, PackagePlus, Trash2 } from 'lucide-react';
 import type { Live } from '@/lib/auction';
-import { fmtNum, pctText } from '@/lib/format';
-import { numberInput, parseMoney } from '@/lib/number';
+import { fmtNum, pctText, decimalInput } from '@/lib/format';
+import { parseMoney } from '@/lib/number';
 import { lower, money } from '@/lib/supplier';
 import { tx } from '@/lib/tx';
 
@@ -22,7 +22,7 @@ export default function AuctionPackages({ a, may, put }: { a: Live; may: boolean
       {may && <form data-nodraft className="space-y-3 border-t border-border/60 px-5 py-4" onSubmit={(e) => { e.preventDefault(); if (!ok) return; if (ask) void send(); else setAsk(true); }}>
         <fieldset><legend className="mb-1.5 font-medium">{tx('Which items belong together?')}</legend><div className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">{a.items.map((i) => <label key={i.id} className={`flex min-h-[36px] items-center gap-2.5 ${i.last == null ? 'opacity-60' : ''}`}><input type="checkbox" disabled={i.last == null} checked={picked.includes(i.id)} onChange={(e) => pick(i.id, e.target.checked)} /><span className="min-w-0 flex-1 truncate">{i.name}</span><span className="tabular-nums text-muted">{money(i.last, a.currency)}</span></label>)}</div></fieldset>
         {picked.length > 1 && <><p>{tx('Your single prices for these come to {m}.', { m: money(single, a.currency) })}</p>
-          <div className="flex flex-wrap items-center gap-2.5"><label htmlFor="pack" className="font-medium">{tx('Together')}</label><input id="pack" inputMode="decimal" autoComplete="off" value={text} onChange={(e) => { setText(e.target.value); setAsk(false); }} className={`input h-[46px] w-48 text-end text-[18px] font-semibold tabular-nums ${bad ? 'border-danger' : ''}`} />{[3, 5, 10].map((p) => <button key={p} type="button" className="btn-ghost min-h-[40px]" onClick={() => { setText(numberInput(Math.floor(single * (100 - p)) / 100)); setAsk(false); }}>−{pctText(p)}</button>)}</div>
+          <div className="flex flex-wrap items-center gap-2.5"><label htmlFor="pack" className="font-medium">{tx('Together')}</label><input id="pack" inputMode="decimal" autoComplete="off" value={text} onChange={(e) => { setText(e.target.value); setAsk(false); }} className={`input h-[46px] w-48 text-end text-[18px] font-semibold tabular-nums ${bad ? 'border-danger' : ''}`} />{[3, 5, 10].map((p) => <button key={p} type="button" className="btn-ghost min-h-[40px]" onClick={() => { setText(decimalInput(Math.floor(single * (100 - p)) / 100)); setAsk(false); }}>−{pctText(p)}</button>)}</div>
           <p aria-live="polite" className={bad ? 'text-danger' : warn ? 'font-medium text-warn' : 'text-muted'}>{bad || (ok ? tx('{p} below the single prices.', { p: pctText(fmtNum(Math.round(drop * 10) / 10, 1)) }) + (warn ? ` ${tx('Check the figure.')}` : '') : '')}</p></>}
         {ask && ok ? <div className="flex flex-wrap items-center gap-3 rounded-lg bg-gold/15 px-4 py-3"><span className="min-w-0 flex-1 basis-48"><b className="text-[19px] tabular-nums">{money(v, a.currency)}</b> {tx('for {n} items together. It is binding.', { n: picked.length })}</span><button className="btn-gold min-h-[46px] max-sm:w-full" disabled={busy}>{busy ? tx('Sending…') : tx('Confirm and send')}</button><button type="button" className="btn-ghost min-h-[46px] max-sm:w-full" onClick={() => setAsk(false)}>{tx('Cancel')}</button></div>
           : <button className="btn-ghost min-h-[46px] max-sm:w-full" disabled={!ok || a.phase !== 'live'}><PackagePlus size={16} aria-hidden />{picked.length < 2 ? tx('Choose at least two items') : tx('Offer this package')}</button>}

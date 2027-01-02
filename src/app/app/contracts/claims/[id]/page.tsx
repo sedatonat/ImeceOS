@@ -62,7 +62,7 @@ export default async function ClaimFile(props: { params: Promise<{ id: string }>
 
         <Section title={tx('What the site recorded')} sub={tx('{a} to {b} · read from the daily reports, crews and machine hours', { a: fmtDay(from), b: fmtDay(to) })}>
           <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[[tx('Hours stopped'), fmtNum(sum.hours, 0)], [tx('Working days lost'), fmtNum(sum.lost, 1)], [tx('Man-hours that waited'), fmtNum(sum.manHours, 0)], [tx('Machine hours that waited'), fmtNum(sum.standby, 0)]].map(([l, v]) => <div key={l} className="rounded-xl border border-border px-3 py-2"><p className="text-[11px] text-muted">{l}</p><p className="text-[20px] font-semibold tabular-nums">{v}</p></div>)}
+            {[[tx('Hours stopped'), fmtNum(sum.hours)], [tx('Working days lost'), fmtNum(sum.lost, 1)], [tx('Man-hours that waited'), fmtNum(sum.manHours)], [tx('Machine hours that waited'), fmtNum(sum.standby)]].map(([l, v]) => <div key={l} className="rounded-xl border border-border px-3 py-2"><p className="text-[11px] text-muted">{l}</p><p className="text-[20px] font-semibold tabular-nums">{v}</p></div>)}
           </div>
           {sum.missing > 0 && <p className="mb-3 text-[12px] text-warn">{tx('{n} days have no daily report. A day without a record is hard to claim.', { n: sum.missing })}</p>}
           <DayPicker id={c.id} days={site} have={evidence.filter((e) => e.kind === 'daily_report' && e.ref_id).map((e) => e.ref_id!)} can={!!can} action={addDaysAsEvidence} />
@@ -92,7 +92,7 @@ export default async function ClaimFile(props: { params: Promise<{ id: string }>
           </form>
         </div>
         <Props title={tx('Time limits of this contract')} rows={[[tx('Contract'), contract ? `${contract.number} · ${contract.client_name ?? ''}` : '—'], [tx('Form'), FORMS[c.form]], [tx('Our notice'), tx('{n} days', { n: c.notice_days })], [tx('Detailed claim'), c.claim_days ? tx('{n} days', { n: c.claim_days }) : tx('No separate limit')], [tx('Their answer'), c.answer_days ? tx('{n} days', { n: c.answer_days }) : tx('No separate limit')], ['', <Link key="t" href={`/app/contracts/terms${terms ? `?id=${terms.contract_id}` : ''}`} className="text-gold hover:underline">{terms ? tx('Open the terms') : tx('Terms are not entered; usual limits are used')}</Link>]]} />
-        <Props title={tx('Asked and granted')} rows={[[tx('Time'), `${tx('{n} days', { n: c.eot_days ?? 0 })} / ${tx('{n} days', { n: c.eot_granted_days ?? 0 })}`], [tx('Money'), money?.asked ? `${fmtNum(money.asked, 0)} / ${fmtNum(money.agreed, 0)} ${money.currency}` : '—']]} />
+        <Props title={tx('Asked and granted')} rows={[[tx('Time'), `${tx('{n} days', { n: c.eot_days ?? 0 })} / ${tx('{n} days', { n: c.eot_granted_days ?? 0 })}`], [tx('Money'), money?.asked ? `${fmtNum(money.asked)} / ${fmtNum(money.agreed)} ${money.currency}` : '—']]} />
         {can && c.claim_status !== 'none' && (
           <div className="card p-4"><p className="mb-3 text-[13px] font-semibold">{tx('Result')}</p>
             <form action={setResult} className="grid gap-2">{id}<select name="claim_status" defaultValue={c.claim_status} aria-label={tx('Result')} className="input">{Object.entries(CLAIM_STATUS).filter(([k]) => k !== 'none').map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select><Field label={tx('Days granted')}><input name="eot_granted_days" inputMode="numeric" defaultValue={numberInput(c.eot_granted_days ?? 0)} className="input" /></Field><button className="btn-ghost">{tx('Save')}</button></form></div>)}

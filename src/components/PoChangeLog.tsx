@@ -48,7 +48,7 @@ export default async function PoChangeLog({ supabase, poId, current }: { supabas
       <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>Rev</th><th>{tx('When')}</th><th>{tx('Who')}</th><th>{tx('Field')}</th><th>{tx('Old')}</th><th>{tx('New')}</th><th>{tx('Reason')}</th></tr></thead>
         <tbody>{(log ?? []).map((l: any) => (
           <tr key={l.id}><td className="font-mono">{l.rev}</td><td className="text-[12px]">{fmtDateTime(l.changed_at)}</td><td>{who(l.changed_by)}</td>
-            <td>{l.line_id ? <span className="text-muted">#{fmtNum(l.item_no)} · </span> : null}{FIELD(l.field)}</td>
+            <td>{l.line_id ? <span className="text-muted">#{fmtNum(l.item_no, 0)} · </span> : null}{FIELD(l.field)}</td>
             <td className="text-muted">{shown(l, l.old_value)}</td><td>{shown(l, l.new_value)}</td><td className="text-[12px]">{l.reason ? dbMessage(l.reason) : '—'}</td></tr>))}</tbody></table></div>
       {!log?.length && <p className="text-sm text-muted">{tx('No change recorded after approval.')}</p>}
     </div>

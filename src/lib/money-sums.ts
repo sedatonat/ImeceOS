@@ -6,5 +6,5 @@ export function sums(rows: { amount: number | null | undefined; cur: string | nu
   const by = new Map<string, number>();
   for (const r of rows) if (r.amount && r.cur) by.set(r.cur, (by.get(r.cur) ?? 0) + Number(r.amount));
   const list = [...by].filter(([, n]) => Math.abs(n) >= 0.5).sort((a, b) => b[1] - a[1]);
-  return list.length ? list.slice(0, max).map(([c, n]) => `${Math.abs(n) >= 1e6 ? shortMoney(n) : fmtNum(n, 0)} ${c}`).join(' + ') + (list.length > max ? ' + …' : '') : '—';
+  return list.length ? list.slice(0, max).map(([c, n]) => `${Math.abs(n) >= 1e6 ? shortMoney(n) : fmtNum(n)} ${c}`).join(' + ') + (list.length > max ? ' + …' : '') : '—';
 }

@@ -5,7 +5,7 @@ import { Empty } from '@/components/ui';
 import { fmtNum } from '@/lib/format';
 import { isHeld, isLate, isOpen, lanes, margin, type Trip } from '@/lib/logistics-pages';
 import { shortDay, type ProjectName } from '@/lib/supply-chain';
-import { tx, uiLocale } from '@/lib/tx';
+import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { DataTable, ProjectSelect, useUrlState } from '../../supply-chain/parts';
 import { etaText, statusOf, tripCols, TripDrawer } from '../parts';
@@ -56,7 +56,7 @@ export default function Corridors({ trips, projects, today }: { trips: Trip[]; p
                     </div>
                     <p className="text-[12px] text-muted lg:text-end">
                       {r.late ? <b className="text-[13px] font-semibold text-danger">{tx('{n} trips late', { n: r.late })}</b> : <span className="text-[13px] text-ok">{tx('All arrive in time')}</span>}
-                      {r.delay !== null && <span className="ms-2 lg:ms-0 lg:block" title={tx('Average difference between the estimated arrival and the contract date')}>{tx('contract {n} days', { n: `${r.delay > 0 ? '+' : ''}${r.delay.toLocaleString(uiLocale(), { maximumFractionDigits: 1 })}` })}</span>}
+                      {r.delay !== null && <span className="ms-2 lg:ms-0 lg:block" title={tx('Average difference between the estimated arrival and the contract date')}>{tx('contract {n} days', { n: `${r.delay > 0 ? '+' : ''}${fmtNum(r.delay)}` })}</span>}
                     </p>
                   </div>
                   {on && <div className="border-t border-border bg-surface"><DataTable label={r.lane} cols={[cols.trip, cols.status, cols.place, cols.eta, cols.ros, cols.margin, cols.cargo, cols.kg]} rows={[...r.trips].sort((a, b) => (margin(a, today) ?? 999) - (margin(b, today) ?? 999)).map((t) => ({ ...t, id: t.code }))} onOpen={setOpen} /></div>}

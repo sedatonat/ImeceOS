@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { requireActive } from '@/lib/session';
 import { fail, ok } from '@/lib/fail';
 import { moneyIn, str } from '@/lib/form';
-import { fmtDay, fmtMoney } from '@/lib/format';
+import { fmtDay } from '@/lib/format';
 import { notNumber } from '@/lib/number';
 import { readStatement, total, type BankFile } from '@/lib/statement';
 import { ruleFor } from '@/lib/statement-match';

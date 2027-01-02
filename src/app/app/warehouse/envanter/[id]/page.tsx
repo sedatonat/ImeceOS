@@ -6,9 +6,8 @@ import { PageHead } from '@/components/Shell';
 import { Pill } from '@/components/ui';
 import DocExtras from '@/components/DocExtras';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtNum } from '@/lib/format';
+import { fmtDate, fmtNum, amountInput } from '@/lib/format';
 import { updateInventory, linkInventory, splitInventoryItem } from '../../actions';
-import { numberInput } from '@/lib/number';
 import { DOC } from '../../meta';
 
 /** Inventory item: edit (quantity locked after receipt), attach/detach to a PO line, documents, movement history. */
@@ -30,20 +29,20 @@ export default async function InvItem(props: { params: Promise<{ id: string }>; 
         meta={<><span className="code text-ink">{it.inv_no}</span><span className="tabular-nums">{tx('In stock (warehouse)')} <b className="text-ink">{fmtNum(sum?.in_stock, 3)}</b> {it.unit}</span>{it.stock_code && <span className="code">{it.stock_code}</span>}</>} />
       <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
         <form action={updateInventory} className="card grid gap-2 p-4 text-sm sm:grid-cols-3 lg:col-span-2"><input type="hidden" name="id" value={it.id} />
-          <div><label className="label">{tx('Weight coefficient')}</label><input name="weight_coef" defaultValue={numberInput(it.weight_coef)} className="input" /></div>
+          <div><label className="label">{tx('Weight coefficient')}</label><input inputMode="decimal" name="weight_coef" defaultValue={amountInput(it.weight_coef, 6)} className="input" /></div>
           <ReserveFields supabase={supabase} it={it} locked={locked} />
           <button className="btn-gold sm:w-32">{tx('Save')}</button>
         </form>
         <section className="card space-y-2 p-4 text-sm">
           <p className="kicker">{tx('Linked PO line')}</p>
           {it.po_line_id ? (<>
-            <p><Link href={`/app/orders/${it.po?.id}`} className="font-mono text-gold">{it.po?.number}</Link> #{fmtNum(it.po_lines?.item_no)} · {it.po_lines?.description}</p>
+            <p><Link href={`/app/orders/${it.po?.id}`} className="font-mono text-gold">{it.po?.number}</Link> #{fmtNum(it.po_lines?.item_no, 0)} · {it.po_lines?.description}</p>
             <p className="text-muted">{tx('Vendor')}: {it.po?.vendors?.name}</p>
             <form action={linkInventory}><input type="hidden" name="id" value={it.id} /><button className="text-[12px] text-danger">{tx('Detach from PO line')}</button></form>
           </>) : (<>
             <p className="text-muted">{tx('This inventory item is not linked to a PO line.')}</p>
             <form><input name="ara" defaultValue={searchParams.ara} placeholder={tx('Search PO lines')} className="input" /></form>
-            {(cand ?? []).map((c: any) => <form key={c.id} action={linkInventory} className="flex items-center gap-2"><input type="hidden" name="id" value={it.id} /><input type="hidden" name="po_line_id" value={c.id} /><span className="flex-1 text-[12px]">{c.po_number} #{fmtNum(c.item_no)} {c.description}</span><button className="text-[12px] text-gold">{tx('Attach')}</button></form>)}
+            {(cand ?? []).map((c: any) => <form key={c.id} action={linkInventory} className="flex items-center gap-2"><input type="hidden" name="id" value={it.id} /><input type="hidden" name="po_line_id" value={c.id} /><span className="flex-1 text-[12px]">{c.po_number} #{fmtNum(c.item_no, 0)} {c.description}</span><button className="text-[12px] text-gold">{tx('Attach')}</button></form>)}
             <p className="text-[11px] text-warn">{tx('When attached, the vendor comes from the PO.')}</p>
           </>)}
           {Number(it.qty) > 0 && <form action={splitInventoryItem} className="space-y-1.5 border-t border-border/60 pt-3"><input type="hidden" name="id" value={it.id} />

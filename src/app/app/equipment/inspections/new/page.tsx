@@ -1,3 +1,4 @@
+import { amountInput } from '@/lib/format';
 import { canWrite } from '@/lib/rights';
 import { May } from '@/components/ui';
 import { tx } from '@/lib/tx';
@@ -6,7 +7,6 @@ import { requireActive } from '@/lib/session';
 import { INSP_KIND, addDays, today } from '@/lib/equipment';
 import { Field, Head, NotInstalled, lookups } from '../../ui';
 import { addInspection } from '../../actions';
-import { numberInput } from '@/lib/number';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,7 +36,7 @@ export default async function NewInspection(props: { searchParams: Promise<{ ass
         <May write={may('eq_inspections')} hide><form action={addInspection} className="mx-auto max-w-md space-y-3 p-6">
           <input type="hidden" name="asset_id" value={a.id} /><input type="hidden" name="kind" value={kind} /><input type="hidden" name="back" value={`/app/equipment/assets/${a.code}?tab=insp`} />
           <p className="text-[13px] text-muted">{a.name} · {c?.name}</p>
-          <div className="grid grid-cols-2 gap-2"><Field l={tx('Date')}><DateField name="insp_date" defaultValue={today()} className="input" /></Field><Field l={tx('Meter')}><input name="meter" defaultValue={numberInput(a.hour_meter)} inputMode="decimal" className="input" /></Field></div>
+          <div className="grid grid-cols-2 gap-2"><Field l={tx('Date')}><DateField name="insp_date" defaultValue={today()} className="input" /></Field><Field l={tx('Meter')}><input name="meter" defaultValue={amountInput(a.hour_meter, 6)} inputMode="decimal" className="input" /></Field></div>
           <Field l={kind === 'PERIODIC' ? tx('Competent person') : tx('Inspector')}><input name="inspector" defaultValue={kind === 'PERIODIC' ? '' : me} className="input" /></Field>
           {kind === 'PERIODIC' ? (
             <>

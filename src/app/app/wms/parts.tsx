@@ -10,7 +10,7 @@ import { ZONE, type Stock, type Warehouse, type Zone } from '@/lib/wms-pages';
 import { Drawer, Facts, type Col } from '../supply-chain/parts';
 
 export const ZONE_DOT: Record<Zone, string> = { short: 'bg-danger', healthy: 'bg-ok', excess: 'bg-gold', idle: 'bg-muted' };
-export const amount = (qty: number, unit: string) => `${fmtNum(qty, qty % 1 ? 1 : 0)} ${unit}`;
+export const amount = (qty: number, unit: string) => `${fmtNum(qty)} ${unit}`;
 const perDay = (n: number) => (!n ? '—' : n < 0.05 ? `< ${fmtNum(0.1, 1)}` : fmtNum(n, 1));
 export const shelfList = (s: Pick<Stock, 'shelves'>) => s.shelves.map((x) => x.code ?? tx('no shelf')).join(', ') || '—';
 

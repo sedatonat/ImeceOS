@@ -1,3 +1,4 @@
+import { amountInput } from '@/lib/format';
 import { tx } from '@/lib/tx';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -6,7 +7,6 @@ import { Pill, Props, Section, Select } from '@/components/ui';
 import { FORM_TYPE, ITP_STATUS, PARTIES, PARTY, PHASE, POINT, QC, RESULT, discLabel, isHold } from '@/lib/qaqc';
 import { Chips, Empty, NotInstalled, Point, lookups } from '../../ui';
 import { deleteActivity, saveActivity, setItpStatus } from '../../actions';
-import { numberInput } from '@/lib/number';
 import DeleteButton from '@/components/DeleteButton';
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +17,7 @@ function ActivityForm({ itpId, a, checklists, nextSeq }: { itpId: string; a?: an
   return (
     <form action={saveActivity.bind(null, itpId)} className="grid gap-2 sm:grid-cols-6">
       {a && <input type="hidden" name="id" value={a.id} />}
-      <label className="block"><span className="label">{tx('Sequence')}</span><input name="seq" defaultValue={numberInput(a ? Number(a.seq) : nextSeq)} inputMode="decimal" className="input" /></label>
+      <label className="block"><span className="label">{tx('Sequence')}</span><input name="seq" defaultValue={amountInput(a ? Number(a.seq) : nextSeq, 6)} inputMode="decimal" className="input" /></label>
       <label className="block sm:col-span-3"><span className="label">{tx('Activity')}</span><input name="activity" defaultValue={a?.activity ?? ''} required className="input" /></label>
       <label className="block"><span className="label">{tx('Phase')}</span><Select name="phase" defaultValue={a?.phase ?? 'DURING'} className="input">{Object.entries(PHASE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></label>
       <label className="block"><span className="label">{tx('Record type')}</span><Select name="form_type" defaultValue={a?.form_type ?? 'WIR'} className="input">{['WIR', 'MIR', 'TEST', 'SURV'].map((k) => <option key={k} value={k}>{FORM_TYPE[k]}</option>)}</Select></label>

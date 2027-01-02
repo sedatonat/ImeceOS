@@ -55,7 +55,7 @@ export async function factsOf(s: SupabaseClient, kind: string, id: string): Prom
 export type Signal = { tone: 'ok' | 'warn' | 'danger' | 'muted'; text: string };
 const DAY = 864e5, days = (from: string, to: string) => Math.round((Date.parse(to.slice(0, 10)) - Date.parse(from.slice(0, 10))) / DAY);
 const pct = (v: number) => pctText(fmtNum(Math.abs(v), 1));
-export const whole = (v: number, cur: string) => `${fmtNum(Math.round(v), 0)} ${cur}`;
+export const whole = (v: number, cur: string) => `${fmtNum(v)} ${cur}`;
 /** What is left of a budget after this record, and after everything else that is in approval. */
 export const leftOf = (b: Budget) => ({ left: b.budget - b.used - b.this, all: b.budget - b.used - b.this - b.waiting });
 

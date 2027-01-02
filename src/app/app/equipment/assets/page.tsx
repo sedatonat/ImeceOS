@@ -74,12 +74,12 @@ export default async function Assets(props: { searchParams: Promise<SP> }) {
                 <div className="mt-3 flex flex-wrap items-center gap-1.5"><Pill p={pill(STATUS as any, a.status) as any} />
                   {c?.locked ? <KPill tone="danger">{tx('Locked')}</KPill> : c?.expiring ? <KPill tone="warn">{tx('{n} documents expiring', { n: c.expiring })}</KPill> : <KPill tone="ok">{tx('OK')}</KPill>}
                   <span className="chip">{OWNERSHIP[a.ownership]}</span></div>
-                <p className="mt-2 truncate text-[12px] text-muted">{a.project_id ? `${L.pj[a.project_id]?.job_no} · ${L.pj[a.project_id]?.name ?? ''}` : a.yard ?? tx('In the warehouse')}{a.hour_meter !== null ? ` · ${num(a.hour_meter, 0)} ${tx('h')}` : ''}</p>
+                <p className="mt-2 truncate text-[12px] text-muted">{a.project_id ? `${L.pj[a.project_id]?.job_no} · ${L.pj[a.project_id]?.name ?? ''}` : a.yard ?? tx('In the warehouse')}{a.hour_meter !== null ? ` · ${num(a.hour_meter)} ${tx('h')}` : ''}</p>
               </Link>);
           })}</div>
           <div className={`card overflow-x-auto ${cards ? 'hidden' : 'hidden sm:block'}`}>
             <table className="w-full min-w-[1100px] text-[12px]">
-              <thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Code'), tx('Item name'), tx('Class'), tx('Ownership'), tx('Status'), tx('Project · location'), tx('Meter'), tx('Usage 30 d'), tx('Compliance'), tx('Internal rent')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
+              <thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Code'), tx('Item name'), tx('Class'), tx('Ownership'), tx('Status'), tx('Project · location'), tx('Meter'), tx('Usage 30 d'), tx('Compliance'), tx('Internal rent')].map((h, i) => <th key={h} className={`px-3 py-2 font-medium ${[6, 7, 9].includes(i) ? 'text-end' : ''}`}>{h}</th>)}</tr></thead>
               <tbody>{firstRows(rows, sp).map((a: any) => {
                 const c = comp[a.id], u = utilization(by[a.id] ?? [], L.cls[a.class_code]?.shift_hours ?? 10), r = rates(a, L.cls[a.class_code]);
                 return (
@@ -90,10 +90,10 @@ export default async function Assets(props: { searchParams: Promise<SP> }) {
                     <td className="px-3 py-2">{OWNERSHIP[a.ownership]}{a.vendor_id && <div className="text-muted">{L.vn[a.vendor_id]}</div>}</td>
                     <td className="px-3 py-2"><Pill p={pill(STATUS as any, a.status) as any} /></td>
                     <td className="px-3 py-2">{a.project_id ? L.pj[a.project_id]?.job_no : a.yard ?? '—'}{a.location && <div className="text-muted">{a.location}</div>}</td>
-                    <td className="px-3 py-2">{a.hour_meter !== null ? `${num(a.hour_meter, 0)} ${tx('h')}` : '—'}{a.odometer ? <div className="text-muted">{num(a.odometer, 0)} km</div> : null}</td>
-                    <td className="px-3 py-2">{L.cls[a.class_code]?.grp === 'TOOL' ? '—' : <span className={(u.util ?? 1) < 0.35 && a.status === 'ASSIGNED' ? 'text-warn' : ''}>{pct(u.util)}</span>}</td>
+                    <td className="text-end px-3 py-2">{a.hour_meter !== null ? `${num(a.hour_meter)} ${tx('h')}` : '—'}{a.odometer ? <div className="text-muted">{num(a.odometer)} km</div> : null}</td>
+                    <td className="text-end px-3 py-2">{L.cls[a.class_code]?.grp === 'TOOL' ? '—' : <span className={(u.util ?? 1) < 0.35 && a.status === 'ASSIGNED' ? 'text-warn' : ''}>{pct(u.util)}</span>}</td>
                     <td className="px-3 py-2">{c?.locked ? <span className="pill border-danger/60 text-danger">{tx('Locked')}</span> : c?.expiring ? <span className="pill border-warn/60 text-warn">{tx('{n} documents expiring', { n: c.expiring })}</span> : <span className="pill border-ok/50 text-ok">{tx('OK')}</span>}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{rateLabel(r)}</td>
+                    <td className="text-end px-3 py-2 whitespace-nowrap">{rateLabel(r)}</td>
                   </tr>);
               })}</tbody>
             </table>

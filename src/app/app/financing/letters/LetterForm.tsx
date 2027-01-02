@@ -27,7 +27,7 @@ export default function LetterForm({ c, banks, projects, orders, po, today }: { 
       <MoreFields what={[tx('Goods ordered'), tx('Days to present the documents'), tx('Tolerance, %'), tx('Documents the bank asks for'), tx('Note')].join(', ')}>
         <Field label={tx('Goods ordered')} wide><input name="goods" maxLength={300} defaultValue={c?.goods ?? po?.title ?? ''} className="input" /></Field>
         <Field label={tx('Days to present the documents')} hint={tx('Counted from the shipment, usually 21')}><input name="present_days" inputMode="numeric" defaultValue={numberInput(c?.present_days ?? 21)} className="input tabular-nums" /></Field>
-        <Field label={tx('Tolerance, %')} hint={tx('How far the documents may go above the amount')}><input name="over_pct" inputMode="decimal" defaultValue={numberInput(c?.over_pct ?? 0)} className="input tabular-nums" /></Field>
+        <Field label={tx('Tolerance, %')} hint={tx('How far the documents may go above the amount')}><input name="over_pct" inputMode="decimal" defaultValue={amountInput(c?.over_pct ?? 0, 6)} className="input tabular-nums" /></Field>
         <Field label={tx('Documents the bank asks for')} wide hint={tx('One in each line')}><textarea name="papers" rows={5} maxLength={1000} defaultValue={papers} className="input" /></Field>
         <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={1000} defaultValue={c?.note ?? ''} className="input" /></Field>
       </MoreFields>

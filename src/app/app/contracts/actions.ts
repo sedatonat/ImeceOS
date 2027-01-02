@@ -119,7 +119,7 @@ export async function draftLetter(f: FormData) {
     if (!v) return fail(tx('Record not found'));
     const m = money.get(id);
     project = v.project_id;
-    d = { number: v.number, title: v.title, clause: v.clause, facts: v.facts ?? v.description, aware: v.aware_date, notice: v.notice_date, days: v.eot_days || null, amount: m?.asked ? `${fmtNum(m.asked, 0)} ${m.currency}` : null, evidence: ev ?? [],
+    d = { number: v.number, title: v.title, clause: v.clause, facts: v.facts ?? v.description, aware: v.aware_date, notice: v.notice_date, days: v.eot_days || null, amount: m?.asked ? `${fmtNum(m.asked)} ${m.currency}` : null, evidence: ev ?? [],
       claimDue: v.aware_date && v.claim_days ? new Date(Date.parse(v.aware_date) + v.claim_days * 864e5).toISOString().slice(0, 10) : null };
   }
   const r = await createMail(c, { status: 'draft', project_id: project, mail_type: 'LET', ...letterText(purpose, d, lang), to: [] });

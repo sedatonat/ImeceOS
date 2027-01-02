@@ -4,8 +4,7 @@ import { PageHead } from '@/components/Shell';
 import { Empty } from '@/components/ui';
 import DateField from '@/components/DateField';
 import { requireActive } from '@/lib/session';
-import { fmtNum } from '@/lib/format';
-import { numberInput } from '@/lib/number';
+import { fmtNum, amountInput } from '@/lib/format';
 import GridScreen from '../GridScreen';
 import { createProjectTransfer } from '../ext-actions';
 import { todayIst } from '@/lib/day';
@@ -47,8 +46,8 @@ export default async function ProjectTransfers(props: { searchParams: Promise<Re
         </form>
         {step2 && (
           <form action={createProjectTransfer} className="card overflow-x-auto p-2">{head.map((k) => <input key={k} type="hidden" name={k} value={g(k)} />)}
-            <table className="tbl min-w-full"><thead><tr><th>{tx('Select')}</th><th>{tx('Reserve #')}</th><th>{tx('Item name')}</th><th>{tx('Location')}</th><th className="text-end">{tx('In stock')}</th><th>{tx('Transfer quantity')}</th></tr></thead>
-              <tbody>{(rows ?? []).map((r: any) => { const k = `${r.inventory_item_id}|${r.location_id ?? ''}`; return <tr key={k}><td><input type="checkbox" name="k" value={k} /></td><td className="font-mono">{r.inv_no}</td><td>{r.description}</td><td>{r.location_code ?? '—'}</td><td className="num">{fmtNum(r.qty, 3)} {r.unit}</td><td><input name={'q_' + k} defaultValue={numberInput(r.qty)} className="input !w-24 !py-1" /></td></tr>; })}</tbody></table>
+            <table className="tbl min-w-full"><thead><tr><th>{tx('Select')}</th><th>{tx('Reserve #')}</th><th>{tx('Item name')}</th><th>{tx('Location')}</th><th className="text-end">{tx('In stock')}</th><th className="text-end">{tx('Transfer quantity')}</th></tr></thead>
+              <tbody>{(rows ?? []).map((r: any) => { const k = `${r.inventory_item_id}|${r.location_id ?? ''}`; return <tr key={k}><td><input type="checkbox" name="k" value={k} /></td><td className="font-mono">{r.inv_no}</td><td>{r.description}</td><td>{r.location_code ?? '—'}</td><td className="num">{fmtNum(r.qty, 3)} {r.unit}</td><td className="text-end"><input inputMode="decimal" name={'q_' + k} defaultValue={amountInput(r.qty, 6)} className="input !w-24 !py-1" /></td></tr>; })}</tbody></table>
             {!rows?.length && <Empty compact title={tx('The sending project has no stock in this warehouse')} />}
             <div className="flex justify-end border-t border-border p-3"><button className="btn-gold">{tx('Send transfer')}</button></div>
           </form>)}

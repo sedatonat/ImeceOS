@@ -1,4 +1,5 @@
 'use server';
+import { fmtNum } from '@/lib/format';
 import { assertFresh, formStamp, STAMP } from '@/lib/stale';
 import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
@@ -125,7 +126,7 @@ export async function addLine(f: FormData) {
   const { data: sup } = code ? await supabase.rpc('mr_supply_numbers', { p_project: mr.project_id, p_code: code, p_mr: mr_id }) : { data: null };
   const hits = supplyHits((sup as any)?.[0]);
   ok(hits.length
-    ? tx('Item {item_no} added. Note: {a}. Enter a reason on the line before sending for approval.', { item_no, a: hits.map((h) => `${supplyLabel(h.kind)} ${h.qty.toLocaleString()}`).join(' · ') })
+    ? tx('Item {item_no} added. Note: {a}. Enter a reason on the line before sending for approval.', { item_no, a: hits.map((h) => `${supplyLabel(h.kind)} ${fmtNum(h.qty)}`).join(' · ') })
     : tx('Item {item_no} added.', { item_no }));
 }
 

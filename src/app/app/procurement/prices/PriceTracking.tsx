@@ -10,7 +10,7 @@ import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { DataTable, useUrlState, type Col } from '../../supply-chain/parts';
 
-const money = (n: number) => `$${fmtNum(n, n < 100 ? 2 : 0)}`;
+const money = (n: number) => `$${fmtNum(n)}`;
 const signedPct = (n: number) => `${n > 0 ? '+' : ''}${percent(n, 1)}`;
 const ALERT = 4; // % above or below the average that is worth a colour
 

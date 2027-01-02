@@ -68,7 +68,7 @@ export default async function MrLineStatus(props: { searchParams: Promise<MrStat
               <th className="text-end">{tx('Received')}</th><th className="text-end">{tx('Issued')}</th><th className="text-end">{tx('Balance')}</th></tr></thead>
               <tbody>{firstRows(rows as any[], f).map((r) => (
                 <tr key={r.mr_line_id}>
-                  <td className="text-[12px]"><Link href={`/app/requisitions/${r.mr_id}`} className="code text-gold">{r.mr_number}</Link><span className="block text-[11px] text-muted">{tx('Item {n}', { n: fmtNum(r.item_no) })}{r.buyer_name ? ` · ${r.buyer_name}` : ''}</span></td>
+                  <td className="text-[12px]"><Link href={`/app/requisitions/${r.mr_id}`} className="code text-gold">{r.mr_number}</Link><span className="block text-[11px] text-muted">{tx('Item {n}', { n: fmtNum(r.item_no, 0) })}{r.buyer_name ? ` · ${r.buyer_name}` : ''}</span></td>
                   <td className="max-w-[260px] text-[12px]"><span className="block truncate" title={r.description}>{r.description}</span>{r.stock_code && <span className="text-[11px] text-muted">{r.stock_code}</span>}</td>
                   <td><Pill tone={tone(r.stage) as any}>{stageLabel(r.stage)}</Pill></td>
                   <td className="num text-[12px]">{fmtNum(r.qty, 2)} <span className="text-muted">{r.unit}</span></td>

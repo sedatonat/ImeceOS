@@ -5,12 +5,11 @@ import { PageHead } from '@/components/Shell';
 import { Empty, Field, Section, SidePanel, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { rateFn } from '@/lib/cost';
-import { fmtDay, fmtNum, fmtMoney } from '@/lib/format';
+import { fmtDay, fmtNum, fmtMoney, amountInput } from '@/lib/format';
 import { factorOf, heavyItems, isPriced, offerLine, offerTotal, searchWords, SOURCE, totalsOf, unitCost } from '@/lib/tender';
 import { earlierLike, type Earlier } from '@/lib/bid-held';
 import { loadItems, loadKnown, loadTender, loadTenders, tenderRights } from '@/lib/tender-server';
 import { loadProjectNames } from '@/lib/claims-server';
-import { numberInput } from '@/lib/number';
 import { tx } from '@/lib/tx';
 import { copyPrices, pasteBill, removeItem, saveRates, useTotal } from '../../actions';
 import { short } from '../../parts';
@@ -61,19 +60,19 @@ export default async function Price(props: { params: Promise<{ id: string }>; se
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <section className="card ink p-5">
               <div className="flex flex-wrap items-end justify-between gap-4">
-                <div><p className="text-[12px] text-muted">{sum.unpriced ? tx('The offer so far, {n} lines have no price', { n: sum.unpriced }) : tx('The offer')}</p><p className="mt-1 text-[34px] font-semibold leading-none tabular-nums">{fmtNum(offer, 0)} <span className="text-[15px] font-normal text-muted">{t.currency}</span></p>
-                  <p className="mt-2 text-[13px] text-muted">{tx('Our cost {c}, profit {p}', { c: short(sum.cost, t.currency), p: short(sum.profit, t.currency) })}{t.duration_days && sum.hours ? ` · ${tx('about {n} people on an average day', { n: fmtNum(sum.hours / (t.duration_days * (6 / 7)) / 9, 0) })}` : ''}</p></div>
+                <div><p className="text-[12px] text-muted">{sum.unpriced ? tx('The offer so far, {n} lines have no price', { n: sum.unpriced }) : tx('The offer')}</p><p className="mt-1 text-[34px] font-semibold leading-none tabular-nums">{fmtNum(offer)} <span className="text-[15px] font-normal text-muted">{t.currency}</span></p>
+                  <p className="mt-2 text-[13px] text-muted">{tx('Our cost {c}, profit {p}', { c: short(sum.cost, t.currency), p: short(sum.profit, t.currency) })}{t.duration_days && sum.hours ? ` · ${tx('about {n} people on an average day', { n: fmtNum(sum.hours / (t.duration_days * (6 / 7)) / 9) })}` : ''}</p></div>
                 {edit && offer > 0 && Math.abs(Number(t.amount ?? 0) - offer) >= 1 && <form action={useTotal}><input type="hidden" name="id" value={t.id} /><button className="btn-gold">{tx('Use as our offer')}</button><p className="mt-1 text-end text-[11px] text-muted">{tx('now {v}', { v: short(t.amount, t.currency) })}</p></form>}
               </div>
               <div className="track mt-5 flex h-3.5 gap-px overflow-hidden rounded-full">{parts.map((p) => <span key={p.l} title={p.l} className={p.c} style={{ width: `${(p.v / (sum.bid || 1)) * 100}%` }} />)}</div>
-              <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-muted">{parts.map((p) => <span key={p.l} className="flex items-center gap-1.5"><i className={`h-2.5 w-2.5 rounded-full ${p.c}`} />{p.l} <b className="font-medium text-ink">{tx('{n}%', { n: fmtNum((p.v / (sum.bid || 1)) * 100, 0) })}</b></span>)}</p>
+              <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-muted">{parts.map((p) => <span key={p.l} className="flex items-center gap-1.5"><i className={`h-2.5 w-2.5 rounded-full ${p.c}`} />{p.l} <b className="font-medium text-ink">{tx('{n}%', { n: fmtNum((p.v / (sum.bid || 1)) * 100) })}</b></span>)}</p>
             </section>
             <Section title={tx('On top of the direct cost')} sub={tx('1 of direct cost is offered for {k}', { k: fmtNum(factorOf(t), 3) })}>
               <form action={saveRates} className="grid grid-cols-2 gap-3"><input type="hidden" name="id" value={t.id} />
-                <Field label={tx('One man-hour ({c})', { c: t.currency })}><input name="labour_rate" inputMode="decimal" disabled={!edit} defaultValue={numberInput(t.labour_rate)} className="input" /></Field>
-                <Field label={tx('General costs (%)')}><input name="overhead_pct" inputMode="decimal" disabled={!edit} defaultValue={numberInput(t.overhead_pct)} className="input" /></Field>
-                <Field label={tx('Risk (%)')}><input name="risk_pct" inputMode="decimal" disabled={!edit} defaultValue={numberInput(t.risk_pct)} className="input" /></Field>
-                <Field label={tx('Profit (%)')}><input name="profit_pct" inputMode="decimal" disabled={!edit} defaultValue={numberInput(t.profit_pct)} className="input" /></Field>
+                <Field label={tx('One man-hour ({c})', { c: t.currency })}><input name="labour_rate" inputMode="decimal" disabled={!edit} defaultValue={amountInput(t.labour_rate, 6)} className="input" /></Field>
+                <Field label={tx('General costs (%)')}><input name="overhead_pct" inputMode="decimal" disabled={!edit} defaultValue={amountInput(t.overhead_pct, 6)} className="input" /></Field>
+                <Field label={tx('Risk (%)')}><input name="risk_pct" inputMode="decimal" disabled={!edit} defaultValue={amountInput(t.risk_pct, 6)} className="input" /></Field>
+                <Field label={tx('Profit (%)')}><input name="profit_pct" inputMode="decimal" disabled={!edit} defaultValue={amountInput(t.profit_pct, 6)} className="input" /></Field>
                 {edit && <button className="btn-ghost col-span-2">{tx('Save')}</button>}</form>
             </Section>
           </div>
@@ -86,8 +85,8 @@ export default async function Price(props: { params: Promise<{ id: string }>; se
               <tr key={i.id} className={line?.id === i.id ? 'bg-gold/10' : undefined}><td className="whitespace-nowrap text-muted">{i.code}</td>
                 <td className="md:min-w-[260px]">{edit ? <Link href={`${here}?line=${i.id}${f ? `&f=${f}` : ''}`} scroll={false} className="font-medium hover:text-gold">{i.description}</Link> : <span className="font-medium">{i.description}</span>}<span className="block text-[11px] tabular-nums text-muted md:hidden">{fmtNum(i.qty, 2)} {i.unit}{isPriced(i) && ` × ${fmtMoney(o.price)}`}</span><span className="block text-[11px] text-muted">{isPriced(i) ? [i.work_code, i.source && SOURCE[i.source], i.source_note].filter(Boolean).join(' · ') : <span className="text-warn">{tx('no price yet')}</span>}</span></td>
                 <td className={WIDE}>{i.unit}</td><td className={`num ${WIDE}`}>{fmtNum(i.qty, 2)}</td><td className={`num ${WIDE}`}>{isPriced(i) ? fmtMoney(unitCost(i, t)) : '—'}</td><td className={`num ${WIDE}`}>{isPriced(i) ? fmtMoney(o.price) : '—'}</td>
-                <td className="num whitespace-nowrap">{isPriced(i) ? <>{fmtNum(o.amount, 0)}<span className="mt-1 block h-1 w-full"><i className="ms-auto block h-1 rounded-full bg-gold/70" style={{ width: `${Math.min(100, share * 4)}%` }} /></span></> : '—'}</td></tr>]; })}</tbody>
-            <tfoot><tr><td className="text-end font-semibold" colSpan={2}>{tx('Total')}</td><td colSpan={4} className={WIDE} /><td className="num font-semibold">{fmtNum(offer, 0)}</td></tr></tfoot>
+                <td className="num whitespace-nowrap">{isPriced(i) ? <>{fmtNum(o.amount)}<span className="mt-1 block h-1 w-full"><i className="ms-auto block h-1 rounded-full bg-gold/70" style={{ width: `${Math.min(100, share * 4)}%` }} /></span></> : '—'}</td></tr>]; })}</tbody>
+            <tfoot><tr><td className="text-end font-semibold" colSpan={2}>{tx('Total')}</td><td colSpan={4} className={WIDE} /><td className="num font-semibold">{fmtNum(offer)}</td></tr></tfoot>
           </table></section>
           {list.length > SHOW && <p className="text-[12px] text-muted">{tx('The first {a} of {b} lines are shown; use the tabs above to narrow the list.', { a: SHOW, b: list.length })}</p>}
         </>}

@@ -5,13 +5,13 @@ import { Pill } from '@/components/ui';
 import { fmtNum } from '@/lib/format';
 import { DOCS, etaPassed, hasDoc, margin, needs, type Doc, type Trip } from '@/lib/logistics-pages';
 import { shortDay } from '@/lib/supply-chain';
-import { L, tx, uiLocale } from '@/lib/tx';
+import { L, tx } from '@/lib/tx';
 import { Drawer, Facts, type Col } from '../supply-chain/parts';
 import { LTL, STL } from '../tracking/calc';
 
 export const DOC: Record<Doc, string> = L({ 'CMR / e-CMR': 'CMR', 'Ticari fatura': 'Commercial invoice', 'Paket listesi': 'Packing list', 'Taşıma PO (call-off)': 'Transport order', 'T1 transit beyannamesi': 'T1 transit', 'Gabari izin belgesi': 'Oversize permit', 'Güzergâh etüdü': 'Route survey', 'Kaldırma planı': 'Lifting plan' });
-export const euro = (n: number, d = 0) => `€${n.toLocaleString(uiLocale(), { maximumFractionDigits: d, minimumFractionDigits: d })}`;
-export const tons = (kg: number) => tx('{n} t', { n: fmtNum(Math.round(kg / 100) / 10) });
+export const euro = (n: number, d = 2) => `€${fmtNum(n, d)}`;
+export const tons = (kg: number) => tx('{n} t', { n: fmtNum(kg / 1000) });
 export const statusOf = (t: Trip) => STL[t.status] ?? t.status;
 
 export function MarginPill({ t, today }: { t: Trip; today: string }) {

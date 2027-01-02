@@ -14,8 +14,8 @@ test('an order: over the budget, dearer than last time and late come first', () 
   const quotes = [{ vendor: 'A', total: 90, currency: 'USD', try: 3600, lead_days: 9, tech: null, out: false, chosen: false }, { vendor: 'B', total: 99, currency: 'USD', try: 3960, lead_days: 9, tech: null, out: false, chosen: true }];
   const s = said(facts('po', { net: 400, line_count: 2, price_lines: 1, price_pct: 18.24, est_pct: 1, no_code: 0, delivery_date: '2027-01-20', needed_on: '2027-01-10', vendor_orders: 3 }, { budget, quotes }));
   assert.deepEqual(s, [
-    'danger: Goes over the budget of Plumbing by 100 USD.', 'danger: 18.2% dearer than the last purchase. (1 of 2 lines could be compared)',
-    'warn: The chosen quote is 10% above the lowest of 2 quotes.', 'warn: Delivery is 10 days after the day it is needed (10.01.2027).', 'muted: 3 earlier orders with this supplier.']);
+    'danger: Goes over the budget of Plumbing by 100.00 USD.', 'danger: 18.24% dearer than the last purchase. (1 of 2 lines could be compared)',
+    'warn: The chosen quote is 10.00% above the lowest of 2 quotes.', 'warn: Delivery is 10 days after the day it is needed (10.01.2027).', 'muted: 3 earlier orders with this supplier.']);
 });
 test('a budget that is enough alone, but not together with the other orders in approval', () => {
   const b = { code: '01', name: null, currency: 'TRY', budget: 1000, used: 500, waiting: 300, this: 300 };
@@ -114,7 +114,7 @@ test('leaves only for those who decide on them; days left and others away', asyn
   await db.query(`insert into profile_permissions(org_id,profile_id,permission) select $1,$2,k from unnest(array['hr.leaves.decide','hr.employees.view']) k on conflict do nothing`, [org, prof]);
   const list = (await mine(cem)).filter((m) => m.kind === 'leave');
   assert.deepEqual(list.map((m) => m.id), [l]); // not their own
-  assert.match(D.mineTitle(list[0]), /^annual leave · \d\d\.\d\d\.\d{4} – .* · 3 working days$/);
+  assert.match(D.mineTitle(list[0]), /^annual leave · \d\d\.\d\d\.\d{4} – .* · 3\.00 working days$/);
   const note = (await as(cem, 'select approval_leaves($1) r', [[l]]))[0].r[l];
   assert.deepEqual([note.peers, note.away], [2, 1]);
   assert.ok(note.left > 0);

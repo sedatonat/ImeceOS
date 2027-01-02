@@ -7,7 +7,7 @@ import { PageHead } from '@/components/Shell';
 import { Empty, FilterChips, Pill, Section, Select, Stat, StatGrid, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { rateFn } from '@/lib/cost';
-import { fmtDate, fmtNum, pctText } from '@/lib/format';
+import { fmtDate, fmtNum, pctText, amountInput } from '@/lib/format';
 import { actualProject, addDays, cpm, diffDays, earnedValue, isLate, plannedProject, predText, sCurve, varianceDays, type CpmResult } from '@/lib/schedule';
 import { computeDates, createSchedule, deleteActivity, deleteSchedule, importSchedule, saveActivity, saveProgress, setBaseline } from './actions';
 import { Gantt, SCurve } from './charts';
@@ -129,11 +129,11 @@ export default async function Planlama(props: { searchParams: Promise<SP> }) {
                                 <input form={fid} name="name" defaultValue={a.name} disabled={ro} aria-label={tx('Name')} className="input mt-1 block w-full !py-1 font-sans text-[12px]" /></td>
                               <td><DateField form={fid} name="start_date" defaultValue={a.start_date ?? ''} disabled={ro}  aria-label={tx('Start')} className="input !w-[120px] !py-1 text-[12px]" />
                                 <DateField form={fid} name="finish_date" defaultValue={a.finish_date ?? ''} disabled={ro} aria-label={tx('Finish')} className="input mt-1 !w-[120px] !py-1 text-[12px]" /></td>
-                              <td><input form={fid} name="duration" defaultValue={numberInput(a.duration)} disabled={ro} inputMode="numeric" className="input !w-16 !py-1 text-end text-[12px]" /></td>
-                              <td><input form={fid} name="weight" defaultValue={numberInput(a.weight)} disabled={ro} inputMode="decimal" className="input !w-16 !py-1 text-end text-[12px]" /></td>
+                              <td className="text-end"><input form={fid} name="duration" defaultValue={numberInput(a.duration)} disabled={ro} inputMode="numeric" className="input !w-16 !py-1 text-end text-[12px]" /></td>
+                              <td className="text-end"><input form={fid} name="weight" defaultValue={amountInput(a.weight, 6)} disabled={ro} inputMode="decimal" className="input !w-16 !py-1 text-end text-[12px]" /></td>
                               <td><input form={fid} name="responsible" defaultValue={a.responsible ?? ''} disabled={ro}  aria-label={tx('Responsible')} className="input !w-32 !py-1 text-[12px]" />
                                 <input form={fid} name="preds" defaultValue={predsOf(a.id)} disabled={ro} aria-label={tx('Predecessors')} className="input mt-1 !w-32 !py-1 font-mono text-[11px]" /></td>
-                              <td className="num whitespace-nowrap">{isL ? <Pill tone="danger" dot={false}>{pctText(fmtNum(a.progress, 0))}</Pill> : pctText(fmtNum(a.progress, 0))}{n && <span className={`mt-1 block text-[11px] ${n.critical ? 'text-danger' : 'text-muted'}`}>{tx('Float: {n} d', { n: n.float })}</span>}</td>
+                              <td className="num whitespace-nowrap">{isL ? <Pill tone="danger" dot={false}>{pctText(fmtNum(a.progress))}</Pill> : pctText(fmtNum(a.progress))}{n && <span className={`mt-1 block text-[11px] ${n.critical ? 'text-danger' : 'text-muted'}`}>{tx('Float: {n} d', { n: n.float })}</span>}</td>
                               {hasBl && <td className="num text-muted">{fmtDate(a.bl_finish)}<span title={tx('Variance')} className={`mt-1 block ${v && v > 0 ? 'text-danger' : v && v < 0 ? 'text-ok' : 'text-muted'}`}>{v === null ? '—' : v > 0 ? `+${v}` : v}</span></td>}
                               <td className="whitespace-nowrap">
                                 {canEdit && <form id={fid} action={saveActivity} className="inline"><H n="id" v={a.id} /><H n="schedule_id" v={sch.id} /><H n="project_id" v={pid} /><H n="_finish0" v={a.finish_date} /><H n="_dur0" v={a.duration === null ? '' : String(a.duration)} /><button className="btn-ghost !px-2 !py-1 text-[12px]">{tx('Save')}</button></form>}
@@ -147,8 +147,8 @@ export default async function Planlama(props: { searchParams: Promise<SP> }) {
                               <input form="r-new" name="name" required placeholder={tx('Activity name *')} className="input mt-1 block w-full !py-1 text-[12px]" /></td>
                             <td><DateField form="r-new" name="start_date" aria-label={tx('Start')} className="input !w-[120px] !py-1 text-[12px]" />
                               <DateField form="r-new" name="finish_date" aria-label={tx('Finish')} className="input mt-1 !w-[120px] !py-1 text-[12px]" /></td>
-                            <td><input form="r-new" name="duration" placeholder={tx('days')} inputMode="numeric" className="input !w-16 !py-1 text-end text-[12px]" /></td>
-                            <td><input form="r-new" name="weight" placeholder="1" inputMode="decimal" className="input !w-16 !py-1 text-end text-[12px]" /></td>
+                            <td className="text-end"><input form="r-new" name="duration" placeholder={tx('days')} inputMode="numeric" className="input !w-16 !py-1 text-end text-[12px]" /></td>
+                            <td className="text-end"><input form="r-new" name="weight" placeholder="1" inputMode="decimal" className="input !w-16 !py-1 text-end text-[12px]" /></td>
                             <td><input form="r-new" name="responsible" placeholder={tx('Responsible')} className="input !w-32 !py-1 text-[12px]" />
                               <input form="r-new" name="preds" placeholder="A10FS+2" className="input mt-1 !w-32 !py-1 font-mono text-[11px]" /></td>
                             <td colSpan={hasBl ? 2 : 1} />
@@ -221,13 +221,13 @@ async function Progress({ supabase, sch, pid, acts, P, today, canProg, actual, p
         <Section title={tx('Earned value')} sub={tx('Budget: budget lines (original + approved changes) · Actual cost: approved / paid invoices + approved direct costs (TRY)')}>
           {bac > 0 ? (
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[13px]">
-              <dt className="text-muted">{tx('Budget (BAC)')}</dt><dd className="num">{fmtNum(ev.bac, 0)}</dd>
-              <dt className="text-muted">{tx('Planned value (PV)')}</dt><dd className="num">{fmtNum(ev.pv, 0)}</dd>
-              <dt className="text-muted">{tx('Earned value (EV)')}</dt><dd className="num">{fmtNum(ev.ev, 0)}</dd>
-              <dt className="text-muted">{tx('Actual cost (AC)')}</dt><dd className="num">{fmtNum(ev.ac, 0)}</dd>
+              <dt className="text-muted">{tx('Budget (BAC)')}</dt><dd className="num">{fmtNum(ev.bac)}</dd>
+              <dt className="text-muted">{tx('Planned value (PV)')}</dt><dd className="num">{fmtNum(ev.pv)}</dd>
+              <dt className="text-muted">{tx('Earned value (EV)')}</dt><dd className="num">{fmtNum(ev.ev)}</dd>
+              <dt className="text-muted">{tx('Actual cost (AC)')}</dt><dd className="num">{fmtNum(ev.ac)}</dd>
               <dt className="text-muted">SPI (EV / PV)</dt><dd className={`num font-semibold ${ev.spi !== null && ev.spi < 0.95 ? 'text-danger' : 'text-ok'}`}>{k(ev.spi)}</dd>
               <dt className="text-muted">CPI (EV / AC)</dt><dd className={`num font-semibold ${ev.cpi !== null && ev.cpi < 0.95 ? 'text-danger' : 'text-ok'}`}>{k(ev.cpi)}</dd>
-              <dt className="text-muted">{tx('Estimate at completion (EAC)')}</dt><dd className="num">{ev.eac === null ? '—' : fmtNum(ev.eac, 0)}</dd>
+              <dt className="text-muted">{tx('Estimate at completion (EAC)')}</dt><dd className="num">{ev.eac === null ? '—' : fmtNum(ev.eac)}</dd>
             </dl>
           ) : <Empty compact icon={AlertTriangle} title={tx('No budget visible')} text={tx('The project has no budget lines, or you are not allowed to see prices and amounts. Only schedule progress (without SPI) is shown.')} />}
           <p className="mt-3 text-[11px] text-muted">{tx('SPI or CPI below 1 means behind schedule / over budget. Weights are schedule weights; they are not cost-weighted.')}</p>
@@ -250,9 +250,9 @@ async function Progress({ supabase, sch, pid, acts, P, today, canProg, actual, p
                     <tr key={a.id}>
                       <td className="code">{a.code}</td><td className="max-w-[280px] truncate">{a.name}</td>
                       <td className="whitespace-nowrap text-muted">{a.start_date ? `${fmtDate(a.start_date).slice(0, 5)} – ${fmtDate(a.finish_date).slice(0, 5)}` : '—'}</td>
-                      {dates.slice().reverse().map((d) => { const e = E.find((x) => x.activity_id === a.id && x.as_of === d); return <td key={d} className="num text-muted">{e ? fmtNum(e.pct, 0) : ''}</td>; })}
-                      <td className={`num ${Number(a.progress) + 0.5 < pp ? 'text-danger' : 'text-muted'}`}>{fmtNum(pp, 0)}</td>
-                      <td className="text-end"><H n={`cur_${a.id}`} v={String(Number(a.progress))} /><input name={`pct_${a.id}`} defaultValue={numberInput(a.progress)} disabled={!canProg} inputMode="decimal" className="input !w-20 !py-1 text-end text-[12px]" /></td>
+                      {dates.slice().reverse().map((d) => { const e = E.find((x) => x.activity_id === a.id && x.as_of === d); return <td key={d} className="num text-muted">{e ? fmtNum(e.pct) : ''}</td>; })}
+                      <td className={`num ${Number(a.progress) + 0.5 < pp ? 'text-danger' : 'text-muted'}`}>{fmtNum(pp)}</td>
+                      <td className="text-end"><H n={`cur_${a.id}`} v={String(Number(a.progress))} /><input name={`pct_${a.id}`} defaultValue={amountInput(a.progress, 6)} disabled={!canProg} inputMode="decimal" className="input !w-20 !py-1 text-end text-[12px]" /></td>
                     </tr>);
                 })}</tbody>
               </table>

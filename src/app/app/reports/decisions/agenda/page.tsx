@@ -19,7 +19,7 @@ export default async function BoardSheet(props: { searchParams: Promise<{ m?: st
   const [boards, meetings, { list, signs }, people, { data: org }] = await Promise.all([loadBoards(supabase), loadMeetings(supabase), loadDecisions(supabase), loadPeople(supabase), supabase.from('organizations').select('name').limit(1).maybeSingle()]);
   const decision = sp.d ? list.find((d) => d.id === sp.d) : undefined, meeting = meetings.find((m) => m.id === (decision?.meeting_id ?? sp.m)), board = boards.find((b) => b.id === (decision?.board_id ?? meeting?.board_id));
   if (!board || (!decision && !meeting) || (decision && !decision.number)) notFound();
-  const back = decision ? `/app/reports/decisions?id=${decision.id}` : `/app/reports/decisions?m=${meeting!.id}`, money = (a: number | null, c: string | null) => (a === null ? '' : `${fmtNum(a, 0)} ${c ?? ''}`);
+  const back = decision ? `/app/reports/decisions?id=${decision.id}` : `/app/reports/decisions?m=${meeting!.id}`, money = (a: number | null, c: string | null) => (a === null ? '' : `${fmtNum(a)} ${c ?? ''}`);
   const head = <><div className="mb-6 flex gap-2 print:hidden"><Link href={back} className="btn-ghost">← {tx('Back')}</Link><PrintButton label={tx('Print or save as PDF')} /></div><p className="text-[12px] text-muted">{org?.name}</p><h1 className="mt-1 text-[22px] font-semibold leading-tight">{board.name}</h1></>;
   if (decision) {
     const votes = signs.filter((s) => s.decision_id === decision.id);

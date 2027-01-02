@@ -75,7 +75,7 @@ export function SCurve({ pts, today, label }: { pts: { date: string; planned: nu
       </svg>
       <div className="mt-1 flex flex-wrap gap-4 text-[12px] text-muted">
         <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-5 bg-accent" />{tx('Planned')}</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-1 w-5 bg-gold" />{tx('Actual')}{lastA ? ` · ${pctText(Math.round(lastA.actual!))}` : ''}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-1 w-5 bg-gold" />{tx('Actual')}{lastA ? ` · ${pctText(lastA.actual!)}` : ''}</span>
       </div>
     </div>
   );

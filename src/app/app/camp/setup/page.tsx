@@ -1,3 +1,4 @@
+import { amountInput } from '@/lib/format';
 import Link from 'next/link';
 import ConfirmButton from '@/components/ConfirmButton';
 import { Empty, Field, Section, Select, SidePanel } from '@/components/ui';
@@ -52,7 +53,7 @@ export default async function CampSetup(props: { searchParams: Promise<SP> }) {
           <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
             <Section title={tx('Prices')} sub={tx('What it costs us, and what a firm pays, in {c}', { c: cur.currency })}>
               <form action={savePrices}><input type="hidden" name="camp_id" value={cur.id} />
-                <div className="overflow-x-auto"><table className="tbl"><thead><tr><th /><th className="!text-end">{tx('Costs us')}</th><th className="!text-end">{tx('The firm pays')}</th></tr></thead><tbody>{(['bed', ...MEALS] as const).map((i) => <tr key={i}><td className="font-medium">{itemName(i)}</td>{(['cost', 'charge'] as const).map((k) => <td key={k}><input name={`${k}_${i}`} inputMode="decimal" defaultValue={numberInput(price(i)?.[k])} aria-label={`${itemName(i)} · ${k === 'cost' ? tx('Costs us') : tx('The firm pays')}`} className="input ms-auto !w-28 text-end tabular-nums" /></td>)}</tr>)}</tbody></table></div>
+                <div className="overflow-x-auto"><table className="tbl"><thead><tr><th /><th className="!text-end">{tx('Costs us')}</th><th className="!text-end">{tx('The firm pays')}</th></tr></thead><tbody>{(['bed', ...MEALS] as const).map((i) => <tr key={i}><td className="font-medium">{itemName(i)}</td>{(['cost', 'charge'] as const).map((k) => <td key={k}><input name={`${k}_${i}`} inputMode="decimal" defaultValue={amountInput(price(i)?.[k], 6)} aria-label={`${itemName(i)} · ${k === 'cost' ? tx('Costs us') : tx('The firm pays')}`} className="input ms-auto !w-28 text-end tabular-nums" /></td>)}</tr>)}</tbody></table></div>
                 <button className="btn-ghost mt-3 w-full">{tx('Save the prices')}</button></form>
             </Section>
             <Section title={tx('Agreed with the firms')} sub={tx('Without a line here a firm pays for the beds and meals it uses')}>

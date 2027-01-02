@@ -9,7 +9,7 @@ import { PageHead } from '@/components/Shell';
 import { Pill, StatusPill, Stepper, MoreFields, Select, type Step, May } from '@/components/ui';
 import Tabs from '@/components/Tabs';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtNum, fmtMoney } from '@/lib/format';
+import { fmtDate, fmtNum, fmtMoney, amountInput } from '@/lib/format';
 import { updateShipment, addPack, removePack, addPackItem, addInspection, addCost, voyageFromShipment } from '../actions';
 import DocExtras from '@/components/DocExtras';
 import { SH_STATUS, FLAGS } from '../meta';
@@ -18,7 +18,6 @@ import FreightAsk from '../FreightAsk';
 import ExceptionForm from '../exceptions/ExceptionForm';
 import { EXC_TYPES, excOverdue } from '@/lib/lg-exceptions';
 import { istDay, todayIst } from '@/lib/day';
-import { numberInput } from '@/lib/number';
 import DeleteButton from '@/components/DeleteButton';
 
 /** Keys are the values stored in the database. */
@@ -58,7 +57,7 @@ export default async function ShipmentDetail(props: { params: Promise<{ id: stri
       <PageHead title={s.description} back={{ href: '/app/shipments', label: tx('Shipments') }}
         status={<><Pill tone={s.status === 'at_site' ? 'ok' : s.status === 'ready' ? 'gold' : 'info'}>{SH_STATUS[s.status] ?? s.status}</Pill>{needInsp && <Pill tone="warn">{tx('Inspection pending')}</Pill>}</>}
         cells={[[tx('Shipment'), <span key="n" className="code">{s.scn}</span>], [tx('Project'), s.projects?.job_no ?? '—'], [tx('Vendor'), s.vendors?.name ?? '—'], [tx('Order'), s.po?.number ?? '—'], [tx('Status'), SH_STATUS[s.status] ?? s.status]]}
-        meta={<><span className="code text-ink">{s.scn}</span><span>{s.projects?.job_no}</span><span>{s.vendors?.name ?? tx('No vendor')}</span>{s.po && <Link href={`/app/orders/${s.po.id}`} className="text-gold hover:underline">{s.po.number}</Link>}{s.voyages && <Link href={`/app/shipments/voyages/${s.voyages.id}`} className="text-gold hover:underline">{s.voyages.name}</Link>}<span className="tabular-nums">{tx('{n} packages', { n: (packs ?? []).length })} · {fmtNum(totalWeight, 0)} kg · {fmtNum(totalVol, 1)} m³</span></>}>
+        meta={<><span className="code text-ink">{s.scn}</span><span>{s.projects?.job_no}</span><span>{s.vendors?.name ?? tx('No vendor')}</span>{s.po && <Link href={`/app/orders/${s.po.id}`} className="text-gold hover:underline">{s.po.number}</Link>}{s.voyages && <Link href={`/app/shipments/voyages/${s.voyages.id}`} className="text-gold hover:underline">{s.voyages.name}</Link>}<span className="tabular-nums">{tx('{n} packages', { n: (packs ?? []).length })} · {fmtNum(totalWeight)} kg · {fmtNum(totalVol, 1)} m³</span></>}>
         <Link href={`/app/warehouse/new?tur=receipt&sevkiyat=${s.id}`} className="btn-gold">{tx('Open warehouse receipt')}</Link>
       </PageHead>
       <div className="border-b border-border px-4 py-4 sm:px-6"><Stepper steps={[
@@ -76,8 +75,8 @@ export default async function ShipmentDetail(props: { params: Promise<{ id: stri
           <div className="sm:col-span-2"><label className="label">{tx('Item name')}</label><input name="description" defaultValue={s.description} className="input" /></div>
           <div><label className="label">{tx('Status')}</label><Select name="status" defaultValue={s.status} className="input">{Object.entries(SH_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></div>
           <div><label className="label">{tx('Delivery terms (Incoterms)')}</label><Select name="incoterm_code" defaultValue={s.incoterm_code ?? parseIncoterm(s.incoterms) ?? ''} className="input"><option value="">—</option>{INCOTERM_CODES.map((c) => <option key={c} value={c}>{c}</option>)}</Select></div>
-          <div><label className="label">{tx('Net kg')}</label><input name="net_weight" defaultValue={numberInput(s.net_weight)} className="input" /></div>
-          <div><label className="label">{tx('Gross kg')} {totalWeight ? <span className="normal-case text-gold">({tx('packages total')} {fmtNum(totalWeight)})</span> : null}</label><input name="gross_weight" defaultValue={numberInput(s.gross_weight ?? (totalWeight || ''))} className="input" /></div>
+          <div><label className="label">{tx('Net kg')}</label><input inputMode="decimal" name="net_weight" defaultValue={amountInput(s.net_weight, 6)} className="input" /></div>
+          <div><label className="label">{tx('Gross kg')} {totalWeight ? <span className="normal-case text-gold">({tx('packages total')} {fmtNum(totalWeight)})</span> : null}</label><input inputMode="decimal" name="gross_weight" defaultValue={amountInput(s.gross_weight ?? (totalWeight || ''), 6)} className="input" /></div>
           <div><label className="label">{tx('Volume')}</label><p className="py-2 text-sm">{fmtNum(totalVol, 3)} m³</p></div>
           <div><label className="label">{tx('Voyage')}</label><Select name="voyage_id" defaultValue={s.voyage_id ?? ''} className="input"><option value="">—</option>{(voyages ?? []).map((v) => <option key={v.id} value={v.id}>{v.name} · {v.description}</option>)}</Select></div>
           <div><label className="label">{tx('Bill of lading')}</label><Select name="consignment_id" defaultValue={s.consignment_id ?? ''} className="input"><option value="">—</option>{(cons ?? []).filter((c) => !s.voyage_id || c.voyage_id === s.voyage_id).map((c) => <option key={c.id} value={c.id}>{c.number}</option>)}</Select></div>
@@ -103,11 +102,11 @@ export default async function ShipmentDetail(props: { params: Promise<{ id: stri
           <div className="space-y-3 lg:col-span-2">
             {(packs ?? []).map((p: any) => (
               <section key={p.id} className="card p-4">
-                <div className="flex items-center gap-3"><p className="font-mono text-gold">{p.pack_no}</p><p className="text-[12px] text-muted">{({ package: tx('Box'), crate: tx('Crate'), pallet: tx('Pallet'), bundle: tx('Bundle'), loose: tx('Loose') } as Record<string, string>)[p.pack_type] ?? p.pack_type} · {fmtNum(p.gross_weight)} kg · {fmtNum(p.length_cm)}×{fmtNum(p.width_cm)}×{fmtNum(p.height_cm)} cm · {fmtNum(p.volume_m3, 3)} m³{p.containers ? ` · ${p.containers.container_no}` : ''}</p>
+                <div className="flex items-center gap-3"><p className="font-mono text-gold">{p.pack_no}</p><p className="text-[12px] text-muted">{({ package: tx('Box'), crate: tx('Crate'), pallet: tx('Pallet'), bundle: tx('Bundle'), loose: tx('Loose') } as Record<string, string>)[p.pack_type] ?? p.pack_type} · {fmtNum(p.gross_weight)} kg · {fmtNum(p.length_cm, 0)}×{fmtNum(p.width_cm, 0)}×{fmtNum(p.height_cm, 0)} cm · {fmtNum(p.volume_m3, 3)} m³{p.containers ? ` · ${p.containers.container_no}` : ''}</p>
                   <form action={removePack} className="ms-auto"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="shipment_id" value={s.id} /><DeleteButton what={p.pack_no} className="text-[12px] text-danger" whole>{tx('Delete')}</DeleteButton></form></div>
-                <ul className="mt-2 text-sm">{p.pack_items.map((i: any) => <li key={i.id} className="flex gap-2"><span className="font-mono text-muted">{fmtNum(i.po_pack_items?.item_no)}</span><span className="flex-1">{i.po_pack_items?.description}</span><span>{fmtNum(i.qty, 3)} {i.po_pack_items?.unit}</span></li>)}</ul>
+                <ul className="mt-2 text-sm">{p.pack_items.map((i: any) => <li key={i.id} className="flex gap-2"><span className="font-mono text-muted">{fmtNum(i.po_pack_items?.item_no, 0)}</span><span className="flex-1">{i.po_pack_items?.description}</span><span>{fmtNum(i.qty, 3)} {i.po_pack_items?.unit}</span></li>)}</ul>
                 {s.po_id && <form action={addPackItem} className="mt-2 flex gap-2"><input type="hidden" name="pack_id" value={p.id} /><input type="hidden" name="shipment_id" value={s.id} />
-                  <select name="po_pack_item_id" className="input">{(lines ?? []).map((l: any) => { const left = Number(l.qty) - (l.pack_items ?? []).reduce((a: number, x: any) => a + Number(x.qty), 0); return <option key={l.id} value={l.id} disabled={left <= 0}>{fmtNum(l.item_no)} · {l.description} ({tx('remaining')} {fmtNum(left, 3)})</option>; })}</select>
+                  <select name="po_pack_item_id" className="input">{(lines ?? []).map((l: any) => { const left = Number(l.qty) - (l.pack_items ?? []).reduce((a: number, x: any) => a + Number(x.qty), 0); return <option key={l.id} value={l.id} disabled={left <= 0}>{fmtNum(l.item_no, 0)} · {l.description} ({tx('remaining')} {fmtNum(left, 3)})</option>; })}</select>
                   <input name="qty" placeholder={tx('Qty.')} className="input !w-28" /><button className="btn-ghost">+</button></form>}
               </section>
             ))}
@@ -135,7 +134,7 @@ export default async function ShipmentDetail(props: { params: Promise<{ id: stri
             <section className="card overflow-x-auto p-4">
               <div className="flex items-center justify-between"><p className="kicker">{tx('Shipment exceptions')}</p><Link href="/app/shipments/exceptions" className="text-[12px] text-gold">{tx('All exceptions')}</Link></div>
               <table className="tbl mt-2"><thead><tr><th>{tx('Exception')}</th><th>{tx('Cause')}</th><th>{tx('Action')}</th><th>{tx('Due date')}</th><th className="text-end">{tx('Cost impact')}</th><th>{tx('Status')}</th></tr></thead>
-                <tbody>{(excs ?? []).map((e: any) => <tr key={e.id}><td><Link href={`/app/shipments/exceptions?id=${e.id}`} className="text-gold hover:underline">{e.title}</Link><span className="block text-[11px] text-muted">{TYPE[e.exc_type] ?? e.exc_type}</span></td><td className="text-[12px]">{e.cause ?? '—'}</td><td className="text-[12px]">{e.action ?? '—'}</td><td className={excOverdue(e, today) ? 'font-semibold text-danger' : ''}>{fmtDate(e.due_date)}</td><td className="text-end text-[12px]">{e.cost_impact ? `${fmtNum(e.cost_impact, 0)} ${e.currency ?? ''}` : '—'}</td><td><StatusPill s={e.status === 'open' ? 'open' : 'closed'} label={e.status === 'open' ? tx('Open') : tx('Closed')} /></td></tr>)}</tbody></table>
+                <tbody>{(excs ?? []).map((e: any) => <tr key={e.id}><td><Link href={`/app/shipments/exceptions?id=${e.id}`} className="text-gold hover:underline">{e.title}</Link><span className="block text-[11px] text-muted">{TYPE[e.exc_type] ?? e.exc_type}</span></td><td className="text-[12px]">{e.cause ?? '—'}</td><td className="text-[12px]">{e.action ?? '—'}</td><td className={excOverdue(e, today) ? 'font-semibold text-danger' : ''}>{fmtDate(e.due_date)}</td><td className="text-end text-[12px]">{e.cost_impact ? `${fmtNum(e.cost_impact)} ${e.currency ?? ''}` : '—'}</td><td><StatusPill s={e.status === 'open' ? 'open' : 'closed'} label={e.status === 'open' ? tx('Open') : tx('Closed')} /></td></tr>)}</tbody></table>
               {!excs?.length && <p className="mt-3 text-sm text-muted">{tx('No records.')}</p>}
             </section>
             {canExc && <section className="card p-4"><p className="kicker mb-3">{tx('New exception')}</p>

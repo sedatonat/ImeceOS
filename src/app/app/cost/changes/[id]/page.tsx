@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import { Empty, Props, Section, StatusPill, Stepper, StatusMark, Select, type Step, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate } from '@/lib/format';
+import { fmtDate, amountInput } from '@/lib/format';
 import { CE_TYPE_TR, COST_TYPES, ORIGIN_TR, SCOPE_TR, STATUS_TR } from '@/lib/finance';
 import { N0, Nz } from '../../nav';
 import { createBchFromEvent, createCcoFromEvent, createPcoFromEvent, saveEventLine, updateChangeEvent } from '../../fin-actions';
@@ -67,8 +67,8 @@ export default async function Olay(props: { params: Promise<{ id: string }> }) {
                   <Select name="cost_type" defaultValue={l.cost_type ?? ''} className="input !py-1 text-[12px]"><option value="">—</option>{COST_TYPES.map(([c]) => <option key={c} value={c}>{c}</option>)}</Select>
                   <input name="description" defaultValue={l.description ?? ''} className="input !py-1 text-[12px]" />
                   <Select name="po_id" defaultValue={l.po_id ?? ''} className="input !py-1 text-[12px]"><option value="">{tx('— no contract —')}</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number} · {p.title}</option>)}</Select>
-                  <input name="rom_cost" defaultValue={numberInput(l.rom_cost)} className="input !py-1 text-end text-[12px]" title={tx('ROM cost')} />
-                  <input name="rom_revenue" defaultValue={numberInput(l.rom_revenue)} className="input !py-1 text-end text-[12px]" title={tx('ROM revenue')} />
+                  <input inputMode="decimal" name="rom_cost" defaultValue={amountInput(l.rom_cost, 6)} className="input !py-1 text-end text-[12px]" title={tx('ROM cost')} />
+                  <input inputMode="decimal" name="rom_revenue" defaultValue={amountInput(l.rom_revenue, 6)} className="input !py-1 text-end text-[12px]" title={tx('ROM revenue')} />
                   <span className="flex gap-1"><button className="btn-ghost !py-1 text-[12px]">{tx('Save')}</button><DeleteButton what={[l.wps_code, l.description].filter(Boolean).join(' · ')} className="text-[12px] text-danger" name="delete" value="1">{tx('Delete')}</DeleteButton></span>
                 </form></May>))}
               <May write={may('fin_change_event_lines')}><form action={saveEventLine} className="grid grid-cols-2 items-center gap-1.5 bg-surface-2/40 px-3 py-2 sm:grid-cols-[110px_90px_2fr_1.4fr_1fr_1fr_auto]">

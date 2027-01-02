@@ -1,3 +1,4 @@
+import { amountInput } from '@/lib/format';
 import { canWrite } from '@/lib/rights';
 import { PageHead } from '@/components/Shell';
 import { Pill, Section, Select, May } from '@/components/ui';
@@ -31,7 +32,7 @@ export default async function ContractPolicy() {
           <form action={saveContractPolicy} className="grid gap-3 sm:grid-cols-4">
             <label className="flex items-start gap-2 text-[13px] sm:col-span-2"><input type="checkbox" name="stages_enabled" defaultChecked={policy?.stages_enabled} disabled={dis} className="mt-1" /><span><b>{tx('Contract stages')}</b><span className="block text-[12px] text-muted">{tx('Required steps must be done before an order goes to approval, and orders without a signed copy are listed in the alert centre.')}</span></span></label>
             <label className="flex items-start gap-2 text-[13px] sm:col-span-2"><input type="checkbox" name="terms_enabled" defaultChecked={policy?.terms_enabled} disabled={dis} className="mt-1" /><span><b>{tx('Contract terms and clauses')}</b><span className="block text-[12px] text-muted">{tx('Delay damages, warranty, acceptance and the required clauses must be filled in before an order goes to approval.')}</span></span></label>
-            <label className="text-[11px] text-muted">{tx('Applies from net order total')}<input name="gate_threshold" defaultValue={numberInput(policy?.gate_threshold ?? 0)} inputMode="decimal" disabled={dis} className="input mt-1" /></label>
+            <label className="text-[11px] text-muted">{tx('Applies from net order total')}<input name="gate_threshold" defaultValue={amountInput(policy?.gate_threshold ?? 0, 6)} inputMode="decimal" disabled={dis} className="input mt-1" /></label>
             <label className="text-[11px] text-muted">{tx('Currency')}<Select name="currency" defaultValue={policy?.currency ?? 'TRY'} disabled={dis} className="input mt-1"><option>TRY</option><option>USD</option><option>EUR</option></Select></label>
             <label className="text-[11px] text-muted">{tx('Alert: approved without signed copy after (days)')}<input name="unsigned_days" defaultValue={numberInput(policy?.unsigned_days ?? 30)} inputMode="numeric" disabled={dis} className="input mt-1" /></label>
             <div className="flex items-end justify-end">{can && <button className="btn-gold">{tx('Save rules')}</button>}</div>
@@ -40,10 +41,10 @@ export default async function ContractPolicy() {
         </Section>
 
         <Section title={tx('Contract step list')} sub={tx('Edit names and order; add steps your company needs.')}>
-          <div className="-mx-4 overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>#</th><th>English</th><th>Türkçe</th><th>{tx('Responsible')}</th><th>{tx('Required')}</th><th>{tx('Before approval')}</th><th>{tx('Active')}</th><th /></tr></thead>
+          <div className="-mx-4 overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th className="text-end">#</th><th>English</th><th>Türkçe</th><th>{tx('Responsible')}</th><th>{tx('Required')}</th><th>{tx('Before approval')}</th><th>{tx('Active')}</th><th /></tr></thead>
             <tbody>{(steps ?? []).map((t: any) => (
               <tr key={t.id}>
-                <td><input form={`st${t.id}`} name="sort" defaultValue={numberInput(t.sort)} disabled={dis} className="input !w-16 !py-1" aria-label={tx('Sort no.')} /></td>
+                <td className="text-end"><input inputMode="numeric" form={`st${t.id}`} name="sort" defaultValue={numberInput(t.sort)} disabled={dis} className="input !w-16 !py-1" aria-label={tx('Sort no.')} /></td>
                 <td><input form={`st${t.id}`} name="name_en" defaultValue={t.name_en} disabled={dis} className="input !py-1" /></td>
                 <td><input form={`st${t.id}`} name="name_tr" defaultValue={t.name_tr} disabled={dis} className="input !py-1" /></td>
                 <td><Select form={`st${t.id}`} name="owner_role" defaultValue={t.owner_role} disabled={dis} className="input !py-1">{STEP_ROLES.map((r) => <option key={r} value={r}>{stepRoleLabel(r)}</option>)}</Select></td>
@@ -64,14 +65,14 @@ export default async function ContractPolicy() {
         </Section>
 
         <Section title={tx('Clause library')} sub={tx('Required clauses must be ticked on the order (orders from the minimum amount up).')}>
-          <div className="-mx-4 overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th>#</th><th>English</th><th>Türkçe</th><th>{tx('Required')}</th><th>{tx('From net amount')}</th><th>{tx('Active')}</th><th /></tr></thead>
+          <div className="-mx-4 overflow-x-auto"><table className="tbl min-w-full"><thead><tr><th className="text-end">#</th><th>English</th><th>Türkçe</th><th>{tx('Required')}</th><th className="text-end">{tx('From net amount')}</th><th>{tx('Active')}</th><th /></tr></thead>
             <tbody>{(clauses ?? []).map((c: any) => (
               <tr key={c.id}>
-                <td><input form={`cl${c.id}`} name="sort" defaultValue={numberInput(c.sort)} disabled={dis} className="input !w-16 !py-1" aria-label={tx('Sort no.')} /></td>
+                <td className="text-end"><input inputMode="numeric" form={`cl${c.id}`} name="sort" defaultValue={numberInput(c.sort)} disabled={dis} className="input !w-16 !py-1" aria-label={tx('Sort no.')} /></td>
                 <td><input form={`cl${c.id}`} name="title_en" defaultValue={c.title_en} disabled={dis} className="input !py-1" /></td>
                 <td><input form={`cl${c.id}`} name="title_tr" defaultValue={c.title_tr} disabled={dis} className="input !py-1" /></td>
                 <td><input form={`cl${c.id}`} type="checkbox" name="required" defaultChecked={c.required} disabled={dis} aria-label={tx('Required')} /></td>
-                <td><input form={`cl${c.id}`} name="min_amount" defaultValue={numberInput(c.min_amount)} inputMode="decimal" disabled={dis} className="input !w-28 !py-1" /></td>
+                <td className="text-end"><input form={`cl${c.id}`} name="min_amount" defaultValue={amountInput(c.min_amount, 6)} inputMode="decimal" disabled={dis} className="input !w-28 !py-1" /></td>
                 <td><input form={`cl${c.id}`} type="checkbox" name="active" defaultChecked={c.active} disabled={dis} aria-label={tx('Active')} /></td>
                 <td><form id={`cl${c.id}`} action={saveClauseTemplate}><input type="hidden" name="id" value={c.id} />{can && <button className="text-[12px] text-gold">{tx('Save')}</button>}</form></td>
               </tr>))}</tbody></table></div>

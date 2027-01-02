@@ -54,7 +54,7 @@ export default async function ParetoPage(props: { searchParams: Promise<SP> }) {
     const cur = new Map<string, number>(), prev = new Map<string, number>();
     for (const o of rows) { const a = Number(o.net_total ?? 0) * rate(o.currency); const k = key(o); if (inR(o.created_at, from, to) || per === 'all') cur.set(k, (cur.get(k) ?? 0) + a); if (prevPer && inR(o.created_at, pFrom, pTo)) prev.set(k, (prev.get(k) ?? 0) + a); }
     items = Array.from(cur.entries()).map(([k, v]) => ({ key: k, label: k === '—' ? tx('Not entered') : k, value: Math.round(v), prev: prevPer ? Math.round(prev.get(k) ?? 0) : undefined }));
-    valueText = (v) => (v >= 1e6 ? tx('{a} M', { a: fmtNum(v / 1e6, 1) }) : fmtNum(v, 0));
+    valueText = (v) => (v >= 1e6 ? tx('{a} M', { a: fmtNum(v / 1e6, 1) }) : fmtNum(v));
     unit = tx('Order net value in TRY at the latest rates, approved and closed orders.');
   }
   const keep = (o: Record<string, string | undefined>) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ ...searchParams, ...o })) if (v) u.set(k, v as string); return `/app/kpi/pareto?${u.toString()}`; };

@@ -1,3 +1,4 @@
+import { amountInput } from '@/lib/format';
 import { MoreFields, Select } from '@/components/ui';
 import DateField from '@/components/DateField';
 import { requireActive } from '@/lib/session';
@@ -5,7 +6,6 @@ import { PRIORITY } from '@/lib/tasks';
 import { loadCatalog, loadPeople } from '@/lib/tasks-server';
 import { createItem } from '../actions';
 import { ExtraFields, Field, Head, NotInstalled } from '../ui';
-import { numberInput } from '@/lib/number';
 import { tx, sys } from '@/lib/tx';
 
 export const dynamic = 'force-dynamic';
@@ -46,7 +46,7 @@ export default async function NewItem(props: { searchParams: Promise<{ space?: s
           <Field l={tx('Priority')}><Select name="priority" defaultValue={old?.priority ?? 'normal'} className="input">{PRIORITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
           <div className="grid grid-cols-2 gap-2"><Field l={tx('Start')}><DateField name="start_date" className="input" /></Field><Field l={`${tx('Due')} *`}><DateField name="due_date" required defaultValue={searchParams.due ?? ''} className="input" /></Field></div>
           <MoreFields open={!!searchParams.parent || !!old?.confidential} what={[tx('Estimate (hours)'), tx('Parent task / epic (key)'), tx('Labels (comma separated)'), tx('Confidential')].join(', ')}>
-            <Field l={tx('Estimate (hours)')}><input name="estimate_h" inputMode="decimal" defaultValue={old?.estimate_min ? numberInput(old.estimate_min / 60) : ''} className="input" /></Field>
+            <Field l={tx('Estimate (hours)')}><input name="estimate_h" inputMode="decimal" defaultValue={old?.estimate_min ? amountInput(old.estimate_min / 60, 6) : ''} className="input" /></Field>
             <Field l={tx('Parent task / epic (key)')}><input name="parent_key" defaultValue={searchParams.parent ?? ''} className="input font-mono uppercase" placeholder="IST01-PRC-128" /></Field>
             <Field l={tx('Labels (comma separated)')}><input name="labels" defaultValue={(old?.labels ?? []).join(', ')} className="input" /></Field>
             <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="confidential" defaultChecked={!!old?.confidential} /> {tx('Confidential')}</label>

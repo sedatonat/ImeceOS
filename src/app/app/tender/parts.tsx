@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Footprints, Gavel, HelpCircle, Hourglass, Stamp } from 'lucide-react';
 import DateField from '@/components/DateField';
 import { Field, Select } from '@/components/ui';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay, fmtNum, amountInput } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { KIND_NAME, STAGE_NAME, WORK_NAME, type Mark, type Tender } from '@/lib/tender';
 import { tx } from '@/lib/tx';
@@ -10,9 +10,9 @@ import { PeopleSelect } from '../contracts/parts';
 import { saveTender } from './actions';
 
 export const MARK_ICON: Record<Mark['k'], any> = { visit: Footprints, questions: HelpCircle, bid: Stamp, opening: Gavel, validity: Hourglass };
-export const money = (v: number | null | undefined, cur?: string) => (v === null || v === undefined ? '—' : `${fmtNum(v, 0)}${cur ? ` ${cur}` : ''}`);
+export const money = (v: number | null | undefined, cur?: string) => (v === null || v === undefined ? '—' : `${fmtNum(v)}${cur ? ` ${cur}` : ''}`);
 /** Large sums in words that fit a card: 2.400 M TRY. */
-export const short = (v: number | null | undefined, cur: string) => (v === null || v === undefined ? '—' : (Math.abs(v) >= 1e6 ? `${fmtNum(v / 1e6, Math.abs(v) < 1e7 ? 1 : 0)} M ${cur}` : `${fmtNum(v, 0)} ${cur}`).trimEnd());
+export const short = (v: number | null | undefined, cur: string) => (v === null || v === undefined ? '—' : (Math.abs(v) >= 1e6 ? `${fmtNum(v / 1e6)} M ${cur}` : `${fmtNum(v)} ${cur}`).trimEnd());
 export const CURRENCIES = ['TRY', 'EUR', 'USD', 'GBP'];
 
 /** What the tender is, for whom, and its dates. The same form opens a new one and corrects an old one. */
@@ -36,9 +36,9 @@ export function TenderForm({ t, people }: { t: Partial<Tender>; people: { id: st
           {date('valid_until', tx('Our offer is valid until'))}
           {date('starts_on', tx('Work would start on'))}
           <Field label={tx('Length of the job (days)')}><input name="duration_days" inputMode="numeric" defaultValue={numberInput(t.duration_days)} className="input" /></Field>
-          <Field label={tx('Expected amount')}><input name="amount" inputMode="decimal" defaultValue={numberInput(t.amount)} className="input" /></Field>
+          <Field label={tx('Expected amount')}><input name="amount" inputMode="decimal" defaultValue={amountInput(t.amount, 6)} className="input" /></Field>
           <Field label={tx('Currency')}><Select name="currency" defaultValue={t.currency ?? 'TRY'} className="input">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
-          <Field label={tx('Bid bond')}><input name="bond_amount" inputMode="decimal" defaultValue={numberInput(t.bond_amount)} className="input" /></Field>
+          <Field label={tx('Bid bond')}><input name="bond_amount" inputMode="decimal" defaultValue={amountInput(t.bond_amount, 6)} className="input" /></Field>
           <Field label={tx('Chance of winning (%)')}><input name="probability" inputMode="numeric" defaultValue={numberInput(t.probability ?? 30)} className="input" /></Field>
           <Field label={tx('Country')} hint={tx('Two letters: TR, DE, IQ')}><input name="country" maxLength={2} pattern="[A-Za-z]{2}" defaultValue={t.country ?? ''} className="input uppercase" /></Field>
           <Field label={tx('City or place')}><input name="place" maxLength={160} defaultValue={t.place ?? ''} className="input" /></Field>

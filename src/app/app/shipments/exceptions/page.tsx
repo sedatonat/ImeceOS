@@ -45,7 +45,7 @@ export default async function ShipmentExceptions(props: { searchParams: Promise<
           <span className="flex min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-border bg-canvas px-2.5 sm:max-w-sm"><Search size={15} className="text-muted" /><input name="q" defaultValue={searchParams.q} placeholder={tx('Search: title, cause, SCN, PO, project')} className="w-full bg-transparent py-2 text-sm outline-none" /></span>
           <select name="tur" defaultValue={tur ?? ''} className="input !w-52"><option value="">{tx('All types')}</option>{EXC_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           <button className="btn-ghost !py-2">{tx('Show')}</button>
-          {cost.size > 0 && <span className="ms-auto text-[12px] text-muted">{tx('Cost impact')}: {[...cost].map(([c, v]) => `${fmtNum(v, 0)} ${c}`).join(' · ')}</span>}
+          {cost.size > 0 && <span className="ms-auto text-[12px] text-muted">{tx('Cost impact')}: {[...cost].map(([c, v]) => `${fmtNum(v)} ${c}`).join(' · ')}</span>}
         </form>
         <FilterChips chips={[...(tur ? [{ label: TYPE[tur], href: href({ tur: undefined }) }] : []), ...(q ? [{ label: `“${searchParams.q}”`, href: href({ q: undefined }) }] : [])]} clear={href({ tur: undefined, q: undefined })} />
         <div className="card overflow-x-auto">
@@ -59,7 +59,7 @@ export default async function ShipmentExceptions(props: { searchParams: Promise<
                 <td className="text-[12px]">{nm(r.owner)}</td>
                 <td className="max-w-[220px] text-[12px]">{r.action ?? '—'}</td>
                 <td className={excOverdue(r, today) ? 'font-semibold text-danger' : ''}>{fmtDate(r.due_date)}</td>
-                <td className="num text-[12px]">{r.cost_impact ? `${fmtNum(r.cost_impact, 0)} ${r.currency ?? ''}` : '—'}</td>
+                <td className="num text-[12px]">{r.cost_impact ? `${fmtNum(r.cost_impact)} ${r.currency ?? ''}` : '—'}</td>
                 <td><StatusPill s={r.status === 'open' ? 'open' : 'closed'} label={r.status === 'open' ? tx('Open') : tx('Closed')} />{r.closed_at && <span className="block text-[11px] text-muted">{fmtDate(r.closed_at)}</span>}{r.status !== 'open' && <Link href={lessonDraftHref({ source: 'exception', source_ref: [r.shipments?.scn, r.po?.number].filter(Boolean).join(' · ') || r.title, title: r.title, project_id: r.project_id, area: 'lojistik', what_happened: r.cause, action: r.action })} className="block text-[11px] text-gold hover:underline">{tx('Save as lesson')}</Link>}</td>
               </tr>))}</tbody>
           </table><MoreRows of={shown.length} />

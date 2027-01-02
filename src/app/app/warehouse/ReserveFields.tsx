@@ -1,6 +1,6 @@
+import { amountInput } from '@/lib/format';
 import { tx } from '@/lib/tx';
 import { MAT_TYPE } from '@/lib/grids';
-import { numberInput } from '@/lib/number';
 
 /** Every field of a reserve (new and edit). `it` is the stored row when editing. */
 export default async function ReserveFields({ supabase, it, locked }: { supabase: any; it?: any; locked?: boolean }) {
@@ -24,11 +24,11 @@ export default async function ReserveFields({ supabase, it, locked }: { supabase
     <>
       {sel('project_id', tx('Project'), (projects ?? []).map((p: any) => [p.id, `${p.job_no} · ${p.name}`]))}
       <div className="sm:col-span-2"><label className="label">{tx('Item name')}</label><input name="description" required defaultValue={v('description')} className="input" /></div>
-      <div><label className="label">{tx('Qty.')} {locked && tx('(locked after receipt)')}</label><input name="qty" required={!locked} defaultValue={it ? numberInput(it.qty) : ''} disabled={locked} className="input" /></div>
+      <div><label className="label">{tx('Qty.')} {locked && tx('(locked after receipt)')}</label><input inputMode="decimal" name="qty" required={!locked} defaultValue={it ? amountInput(it.qty, 6) : ''} disabled={locked} className="input" /></div>
       {text('unit', tx('Unit'), 'dl-units')}
       {sel('official_unit', tx('Official unit'), (units ?? []).map((u: any) => [u.code, u.code]))}
-      <div><label className="label">{tx('Official quantity')}</label><input name="official_qty" defaultValue={it?.official_qty != null ? numberInput(it.official_qty) : ''} className="input" /></div>
-      {price === true && <div><label className="label">{tx('Unit price')}</label><input name="unit_price" defaultValue={it?.unit_price != null ? numberInput(it.unit_price) : ''} className="input" /></div>}
+      <div><label className="label">{tx('Official quantity')}</label><input inputMode="decimal" name="official_qty" defaultValue={it?.official_qty != null ? amountInput(it.official_qty, 6) : ''} className="input" /></div>
+      {price === true && <div><label className="label">{tx('Unit price')}</label><input inputMode="decimal" name="unit_price" defaultValue={it?.unit_price != null ? amountInput(it.unit_price, 6) : ''} className="input" /></div>}
       {text('currency', tx('Currency'), 'dl-currencies')}
       {sel('buyer', tx('Buyer'), (people ?? []).map((p: any) => [p.id, [p.first_name, p.last_name].filter(Boolean).join(' ') || p.email]))}
       {sel('vendor_id', tx('Vendor'), (vendors ?? []).map((p: any) => [p.id, p.name]))}

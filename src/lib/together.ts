@@ -45,7 +45,7 @@ export function firstPick(free: WLine[]): Set<string> {
   const most = [...by].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])))[0]?.[0];
   return new Set((new Set(free.filter((l) => l.country === most).map((l) => l.project_id)).size > 1 ? free.filter((l) => l.country === most) : free).map((l) => l.line_id));
 }
-const q = (n: number) => fmtNum(n, n % 1 ? 2 : 0);
+const q = (n: number) => fmtNum(n);
 /** What to write to the suppliers who are already asked: one price for the whole quantity. In the supplier's language. */
 export function volumeLetter(t: Together, names: (id: string) => string, firm: string, lang: 'tr' | 'en', day: (d: string | null) => string): string {
   const rows = t.lines.map((l) => `- ${l.job} ${names(l.project_id)}: ${q(l.qty)} ${l.unit ?? ''}${l.need_on ? `, ${day(l.need_on)}` : ''}${l.rfq ? ` (${l.rfq})` : ''}`), sum = `${q(t.lines.reduce((a, l) => a + l.qty, 0))} ${t.unit ?? ''}`.trim();

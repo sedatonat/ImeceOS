@@ -5,7 +5,7 @@ import { PageHead } from '@/components/Shell';
 import { Empty, Field, MoreFields, Props, Section, SidePanel, StatusPill, StatusTabs, Timeline } from '@/components/ui';
 import { dbMessage } from '@/lib/db-message';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtDateTime, fmtMoney } from '@/lib/format';
+import { fmtDate, fmtDateTime, fmtMoney, amountInput } from '@/lib/format';
 import { PROVIDERS } from '@/lib/edoc/providers';
 import { WITHHOLDING_CODES } from '@/lib/edoc/sources';
 import { cancelDoc, deleteDraft, draftFromBilling, draftFromShipment, draftManual, processNow, refreshDoc, saveSettings, sendDoc } from './actions';
@@ -22,7 +22,7 @@ type SP = { sekme?: string; durum?: string; q?: string; id?: string; yeni?: stri
 function Receiver({ name }: { name?: string }) {
   return (
     <>
-      <Field label={tx('Receiver tax no. / national ID')} required><input name="c_id" required inputMode="numeric" className="input" /></Field>
+      <Field label={tx('Receiver tax no. / national ID')} required><input data-code name="c_id" required inputMode="numeric" className="input" /></Field>
       <Field label={tx('Receiver title')} required={false}><input name="c_name" defaultValue={name} className="input" /></Field>
       <MoreFields title={tx('Receiver details')} what={tx('tax office, address; first and last name for a person')}>
       <Field label={tx('Tax office')}><input name="c_tax_office" className="input" /></Field>
@@ -131,7 +131,7 @@ export default async function Edoc(props: { searchParams: Promise<SP> }) {
               <Field label={tx('Provider')}><select name="provider" defaultValue={settings?.provider ?? 'mock'} className="input" disabled={!canSettings}>{PROVIDERS.map((p) => <option key={p.code} value={p.code}>{p.label}</option>)}</select></Field>
               <Field label={tx('Environment variable prefix')} hint={tx('e.g. EDOC_COMPANY → EDOC_COMPANY_USERNAME, _PASSWORD, _URL, _ORG_ID')}><input name="env_prefix" defaultValue={settings?.env_prefix ?? ''} placeholder="EDOC_COMPANY" className="input" disabled={!canSettings} /></Field>
               <Field label={tx('Test mode')}><label className="flex items-center gap-2 py-2 text-[13px]"><input type="checkbox" name="test_mode" defaultChecked={settings?.test_mode ?? true} disabled={!canSettings} /> {tx('Use the integrator\'s test environment')}</label></Field>
-              <Field label={tx('Company tax no.')} required><input name="sender_vkn" defaultValue={settings?.sender_vkn ?? ''} inputMode="numeric" className="input" disabled={!canSettings} /></Field>
+              <Field label={tx('Company tax no.')} required><input data-code name="sender_vkn" defaultValue={settings?.sender_vkn ?? ''} inputMode="numeric" className="input" disabled={!canSettings} /></Field>
               <Field label={tx('Company title')} required><input name="sender_name" defaultValue={settings?.sender_name ?? ''} className="input" disabled={!canSettings} /></Field>
               <Field label={tx('Tax office')} required><input name="tax_office" defaultValue={settings?.tax_office ?? ''} className="input" disabled={!canSettings} /></Field>
               <Field label={tx('Address')}><input name="street" defaultValue={settings?.street ?? ''} className="input" disabled={!canSettings} /></Field>
@@ -187,7 +187,7 @@ export default async function Edoc(props: { searchParams: Promise<SP> }) {
           <form action={draftManual} className="grid gap-3 sm:grid-cols-2">
             <Receiver />
             <Field label={tx('Goods / service')} wide required><input name="item" required className="input" /></Field>
-            <Field label={tx('Line quantity')}><input name="qty" defaultValue="1" inputMode="decimal" className="input" /></Field>
+            <Field label={tx('Line quantity')}><input name="qty" defaultValue={amountInput(1)} inputMode="decimal" className="input" /></Field>
             <Field label={tx('Unit')}><select name="unit" className="input"><option value="C62">{tx('Piece')}</option><option value="MTR">{tx('Metre')}</option><option value="MTK">m²</option><option value="MTQ">m³</option><option value="KGM">kg</option><option value="TNE">{tx('Tonne')}</option><option value="HUR">{tx('Hour')}</option><option value="DAY">{tx('Day')}</option></select></Field>
             <Field label={tx('Unit price')} required><input name="price" required inputMode="decimal" className="input" /></Field>
             <Field label={tx('Currency')}><select name="currency" className="input"><option>TRY</option><option>USD</option><option>EUR</option></select></Field>
@@ -212,7 +212,7 @@ export default async function Edoc(props: { searchParams: Promise<SP> }) {
             <Field label={tx('Shipment')} wide required><select name="shipment_id" required className="input">{(shipments ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.scn ?? '—'} · {s.description}</option>)}</select></Field>
             <Receiver />
             <Field label={tx('Vehicle plate')} required><input name="plate" required placeholder="34ABC123" className="input" /></Field>
-            <Field label={tx('Driver national ID')}><input name="driver_tckn" inputMode="numeric" className="input" /></Field>
+            <Field label={tx('Driver national ID')}><input data-code name="driver_tckn" inputMode="numeric" className="input" /></Field>
             <Field label={tx('Driver first name')}><input name="driver_first" className="input" /></Field>
             <Field label={tx('Driver last name')}><input name="driver_last" className="input" /></Field>
             <button className="btn-gold sm:col-span-2" disabled={!shipments?.length}>{tx('Create draft')}</button>

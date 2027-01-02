@@ -66,7 +66,7 @@ export default async function SatinalmaPanosu(props: { params: Promise<{ id: str
         <Section title={tx('Orders')} sub={tx('{n} open orders', { n: pos.length })} pad={false} action={<More href="/app/orders">{tx('All')}</More>}>
           {pos.length === 0 ? <Empty title={tx('No open orders')} text={tx('There are no unclosed orders in this project.')} /> : (
             <div className="overflow-x-auto"><table className="tbl">
-              <thead><tr><th>{tx('Order')}</th><th>{tx('Vendor')}</th><th>{tx('Amount')}</th><th>{tx('Delivery')}</th><th>{tx('Status')}</th></tr></thead>
+              <thead><tr><th>{tx('Order')}</th><th>{tx('Vendor')}</th><th className="text-end">{tx('Amount')}</th><th>{tx('Delivery')}</th><th>{tx('Status')}</th></tr></thead>
               <tbody>{pos.slice(0, 10).map((o) => (
                 <tr key={o.id}>
                   <td><Link href={`/app/orders/${o.id}`} className="hover:underline"><span className="font-mono text-[11px] text-muted">{o.number}</span><div className="font-medium">{o.title}</div></Link></td>

@@ -7,8 +7,7 @@ import type { Item, Space } from '@/lib/tasks';
 import { LINK_TYPES, POST_TEXT, PRIORITY, RECORD_TYPES, RESOLUTION, SCREEN_TEXT, VALIDATOR_TEXT, freqText, isLate, prioLabel, recordHref } from '@/lib/tasks';
 import { loadCatalog, loadPeople, spaceRole, touchView, transitionsFor } from '@/lib/tasks-server';
 import StatusButton from './StatusButton';
-import { fmtDateTime } from '@/lib/format';
-import { numberInput } from '@/lib/number';
+import { fmtDateTime, amountInput } from '@/lib/format';
 import {
   addComment, addLink, addRecords, checklistAdd, checklistToSub, checklistToggle, createItem, removeLink, removeRecord, setCoAssignees, toggleWatch, transition, updateItem,
 } from '../../actions';
@@ -181,7 +180,7 @@ export default async function ItemView(props: { params: Promise<{ key: string }>
             <Field l={tx('Assigned to')}><Select name="assignee_id" defaultValue={item.assignee_id ?? ''} className="input"><option value="">{tx('Unassigned')}</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
             <div className="grid grid-cols-2 gap-2">
               <Field l={tx('Priority')}><Select name="priority" defaultValue={item.priority} className="input">{PRIORITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
-              <Field l={tx('Estimate (hours)')}><input name="estimate_h" inputMode="decimal" defaultValue={numberInput(item.estimate_min != null ? Math.round((item.estimate_min / 60) * 100) / 100 : null)} className="input" /></Field>
+              <Field l={tx('Estimate (hours)')}><input name="estimate_h" inputMode="decimal" defaultValue={amountInput(item.estimate_min != null ? Math.round((item.estimate_min / 60) * 100) / 100 : null, 6)} className="input" /></Field>
               <Field l={tx('Start')}><DateField name="start_date" defaultValue={item.start_date ?? ''} className="input" /></Field>
               <Field l={`${tx('Due')}${isLate(item) ? ` · ${tx('past due date')}` : ''}`}><DateField name="due_date" defaultValue={item.due_date ?? ''} className={`input ${isLate(item) ? '!border-danger' : ''}`} /></Field>
               <Field l={tx('Expected finish')}><DateField name="eta_date" defaultValue={item.eta_date ?? ''} className="input" /></Field>

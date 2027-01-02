@@ -5,13 +5,12 @@ import Tabs from '@/components/Tabs';
 import { Empty, Pill, Section, Select, StatusPill, StatusTabs, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { needsOther } from '@/lib/approval';
-import { amountInput, fmtDateTime } from '@/lib/format';
+import { amountInput, fmtDateTime, decimalInput } from '@/lib/format';
 import { BCH_KIND_TR, COST_TYPES, ctName, loadProjects, STATUS_TR } from '@/lib/finance';
 import { Help, N0, ProjectBar } from '../nav';
 import { saveBudgetLine, deleteBudgetLine } from '../actions';
 import { createBudgetChange, setBudgetChangeStatus, setBudgetLock } from '../fin-actions';
 import { tx, sys } from '@/lib/tx';
-import { numberInput } from '@/lib/number';
 import DeleteButton from '@/components/DeleteButton';
 import ConfirmButton from '@/components/ConfirmButton';
 import { Cols, FORM_ROW, rowStyle } from '@/components/FormTable';
@@ -75,8 +74,8 @@ export default async function Butce(props: { searchParams: Promise<{ p?: string;
                     <input name="wps_code" defaultValue={r.wps_code} list="wps" className="input !py-1 font-mono text-[12px]" />
                     <Select name="cost_type" defaultValue={r.cost_type ?? ''} className="input !py-1"><option value="">—</option>{COST_TYPES.map(([c]) => <option key={c} value={c}>{c}</option>)}</Select>
                     <input name="cost_code" defaultValue={r.cost_code ?? ''} list="cc" className="input !py-1" /><input name="budget_item" defaultValue={r.budget_item ?? ''} className="input !py-1" />
-                    <input name="description" defaultValue={r.description ?? ''} title={r.description ?? ''} className="input !py-1" /><input type="hidden" name="work_code" value={r.work_code ?? ''} /><input type="hidden" name="qty" value={numberInput(r.qty)} /><input type="hidden" name="unit" value={r.unit ?? ''} />
-                    <input name="original_amount" defaultValue={amountInput(r.original_amount)} className="input !py-1 text-end" /><input name="approved_changes" defaultValue={amountInput(r.approved_changes)} className="input !py-1 text-end" title={tx('Old field; new changes go through BCH')} />
+                    <input name="description" defaultValue={r.description ?? ''} title={r.description ?? ''} className="input !py-1" /><input type="hidden" name="work_code" value={r.work_code ?? ''} /><input type="hidden" name="qty" value={decimalInput(r.qty)} /><input type="hidden" name="unit" value={r.unit ?? ''} />
+                    <input inputMode="decimal" name="original_amount" defaultValue={amountInput(r.original_amount)} className="input !py-1 text-end" /><input inputMode="decimal" name="approved_changes" defaultValue={amountInput(r.approved_changes)} className="input !py-1 text-end" title={tx('Old field; new changes go through BCH')} />
                     <input name="currency" defaultValue={r.currency} className="input !py-1" /><div className="flex items-center gap-2 px-1"><button className="btn-ghost !py-1 text-[12px]">{tx('Save')}</button><DeleteButton what={[r.wps_code, r.description].filter(Boolean).join(' · ')} className="text-[12px] text-danger" formAction={deleteBudgetLine}>{tx('Delete')}</DeleteButton></div>
                   </form></May></td></tr>))}</tbody>
               <tfoot><tr className="font-semibold"><td colSpan={5}>{tx('Total original (currencies may be mixed)')}</td><td className="text-end tabular-nums">{N0(tot)}</td><td colSpan={3} /></tr></tfoot></table>

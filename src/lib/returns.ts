@@ -42,7 +42,7 @@ export function returnText(r: Ret, today: string): string {
 export type RetLine = { item: string; qty: number; unit: string | null; price: number | null; over: number; missing: number };
 /** The text for the supplier, in his language, not in that of the page. */
 export function returnLetter(r: Ret, lines: RetLine[], firm: string, by: string, lang: 'tr' | 'en'): string {
-  const tr = lang === 'tr', q = (n: number) => fmtNum(n, n % 1 ? 2 : 0), owes = lines.filter((l) => l.over > 0), miss = r.again === 'yes' && r.po_open ? lines.filter((l) => l.missing > 0) : [];
+  const tr = lang === 'tr', q = (n: number) => fmtNum(n), owes = lines.filter((l) => l.over > 0), miss = r.again === 'yes' && r.po_open ? lines.filter((l) => l.missing > 0) : [];
   const money = r.owed ? `${fmtMoney(r.owed)} ${r.currency ?? ''}`.trim() : null;
   const out = tr
     ? ['Merhaba,', '', `${fmtDay(r.on_day)} tarihinde ${r.number} numaralı fişle size geri gönderdiğimiz malzeme:`, ...lines.map((l) => `- ${l.item}: ${q(l.qty)} ${l.unit ?? ''}`.trim()), ...(r.po ? [`Sipariş: ${r.po}`] : []),

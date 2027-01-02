@@ -1,10 +1,9 @@
-import { numberInput } from '@/lib/number';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import { Empty, StatusMark, Stat, StatGrid, SectionBar, MatchBadge, type Tone } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtNum, fmtMoney } from '@/lib/format';
+import { fmtDate, fmtNum, fmtMoney, amountInput } from '@/lib/format';
 import { saveInvoiceLine, setInvoiceStatus } from '../../actions';
 import PayDocs from '@/components/PayDocs';
 import PayForm from '@/components/PayForm';
@@ -70,8 +69,8 @@ export default async function Fatura(props: { params: Promise<{ id: string }> })
               const fid = `il_${x.po_line_id}`;
               return (
                 <tr key={x.po_line_id}><td>{x.item_no}</td><td>{x.description}</td><td className="text-end">{fmtNum(x.po_qty, 2)}</td><td className="text-end">{fmtMoney(x.po_price)}</td><td className="text-end">{fmtNum(x.received_qty, 2)}</td><td className={`text-end ${over ? 'text-danger' : ''}`}>{fmtNum(x.invoiced_qty, 2)}</td>
-                  <td className="text-end">{locked ? (l ? fmtNum(l.qty, 2) : '—') : <input form={fid} name="qty" defaultValue={numberInput(l?.qty)} className="input !w-24 !py-1 text-end" />}</td>
-                  <td className="text-end">{locked ? <span className={price ? 'text-danger' : ''}>{l ? fmtMoney(l.unit_price) : '—'}</span> : <input form={fid} name="unit_price" defaultValue={numberInput(l?.unit_price ?? x.po_price)} className={`input !w-28 !py-1 text-end ${price ? '!border-danger' : ''}`} />}</td>
+                  <td className="text-end">{locked ? (l ? fmtNum(l.qty, 2) : '—') : <input inputMode="decimal" form={fid} name="qty" defaultValue={amountInput(l?.qty, 6)} className="input !w-24 !py-1 text-end" />}</td>
+                  <td className="text-end">{locked ? <span className={price ? 'text-danger' : ''}>{l ? fmtMoney(l.unit_price) : '—'}</span> : <input inputMode="decimal" form={fid} name="unit_price" defaultValue={amountInput(l?.unit_price ?? x.po_price, 6)} className={`input !w-28 !py-1 text-end ${price ? '!border-danger' : ''}`} />}</td>
                   <td className="whitespace-nowrap text-[12px]">{!l ? <span className="text-muted">—</span> : <span className="flex items-center gap-2"><MatchBadge po="ok" gr={over ? 'danger' : 'ok'} inv={price ? 'danger' : 'ok'} /><span className={over || price ? 'text-danger' : 'text-ok'}>{over ? tx('Exceeds delivery') : price ? tx('Price escalation') : tx('Compliant')}</span></span>}</td>
                   <td>{!locked && <form id={fid} action={saveInvoiceLine}><input type="hidden" name="invoice_id" value={inv.id} />{l && <input type="hidden" name="id" value={l.id} />}<input type="hidden" name="po_line_id" value={x.po_line_id} /><input type="hidden" name="description" value={x.description ?? ''} /><button className="btn-ghost !py-1 text-[12px]">{l ? tx('Update') : tx('Add')}</button></form>}</td></tr>);
             })}</tbody></table>

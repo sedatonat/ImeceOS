@@ -126,7 +126,7 @@ export async function Prequalification({ supabase, vendorId, userId }: { supabas
           <input type="hidden" name="vendor_id" value={vendorId} />
           <p className="kicker">{tx('Company policy')}</p>
           <label className="flex items-center gap-2"><input type="checkbox" name="required_for_activation" defaultChecked={!!pol?.required_for_activation} />{tx('Prequalification required before a candidate is activated')}</label>
-          <label className="flex items-center gap-2">{tx('Validity (months)')}<input name="valid_months" defaultValue={numberInput(pol?.valid_months ?? 24)} className="input !w-16 !py-0.5" /></label>
+          <label className="flex items-center gap-2">{tx('Validity (months)')}<input inputMode="numeric" name="valid_months" defaultValue={numberInput(pol?.valid_months ?? 24)} className="input !w-16 !py-0.5" /></label>
           <button className="btn-ghost !py-1 text-[12px]">{tx('Save policy')}</button>
         </form>
       )}

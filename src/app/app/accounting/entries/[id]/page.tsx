@@ -4,11 +4,11 @@ import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
 import { Empty, Props, Section, StatusMark } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtDateTime } from '@/lib/format';
+import { fmtDate, fmtDateTime, fmtRate } from '@/lib/format';
 import { accPerms, JOURNAL_KIND_TR, JOURNAL_STATUS_TR, money, SOURCE, todayIso } from '@/lib/accounting';
 import { NoAccess } from '../../nav';
 import { addJournalLine, deleteJournal, deleteJournalLine, postJournal, reverseJournal } from '../../actions';
-import { tx, uiLocale } from '@/lib/tx';
+import { tx } from '@/lib/tx';
 import DeleteButton from '@/components/DeleteButton';
 
 /** Entry detail: lines, debit/credit totals; add lines and post a draft, reverse a posted entry. */
@@ -55,7 +55,7 @@ export default async function Journal(props: { params: Promise<{ id: string }> }
                   <td className="max-w-[280px] truncate">{l.description}</td>
                   <td className="text-end tabular-nums">{money(l.debit, true)}</td>
                   <td className="text-end tabular-nums">{money(l.credit, true)}</td>
-                  <td className="text-muted">{l.currency !== 'TRY' ? `${money(l.amount_fc)} ${l.currency} @ ${Number(l.fx_rate).toLocaleString(uiLocale(), { maximumFractionDigits: 4 })}` : ''}</td>
+                  <td className="text-muted">{l.currency !== 'TRY' ? `${money(l.amount_fc)} ${l.currency} @ ${fmtRate(l.fx_rate)}` : ''}</td>
                   {editable && <td><form action={deleteJournalLine}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="journal_id" value={j.id} /><DeleteButton what={`${l.acc_accounts?.code ?? ''} ${l.acc_accounts?.name ?? ''}`} className="text-[12px] text-muted hover:text-danger">{tx('Delete')}</DeleteButton></form></td>}
                 </tr>))}</tbody>
               <tfoot><tr className="font-semibold"><td colSpan={5}>{tx('Total')}</td><td className="text-end tabular-nums">{money(d)}</td><td className="text-end tabular-nums">{money(c)}</td><td colSpan={editable ? 2 : 1} className={diff ? 'text-danger' : 'text-ok'}>{diff ? tx('Difference {diff}', { diff: money(diff) }) : tx('Balanced')}</td></tr></tfoot>

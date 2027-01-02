@@ -1,5 +1,6 @@
+import { fmtNum } from './format';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { tx, L, uiLocale } from './tx';
+import { tx, L } from './tx';
 import { todayIst } from './day';
 
 /** Top Management board: all projects at a glance. Data is limited by RLS to what the user may see. */
@@ -67,7 +68,7 @@ export async function portfolioData(s: SupabaseClient) {
 /** Board money format: 1.2 bn · 3.4 M · 500 K */
 export const money = (v: number, cur: string | null) => {
   const a = Math.abs(v); const c = cur ? ` ${cur}` : '';
-  const f = (n: number, d: number) => n.toLocaleString(uiLocale(), { maximumFractionDigits: d });
-  return (a >= 1e9 ? tx('{n} bn', { n: f(v / 1e9, 2) }) : a >= 1e6 ? tx('{n} M', { n: f(v / 1e6, 1) }) : a >= 1e3 ? tx('{n} K', { n: f(v / 1e3, 0) }) : f(v, 0)) + c;
+  const f = (n: number) => fmtNum(n);
+  return (a >= 1e9 ? tx('{n} bn', { n: f(v / 1e9) }) : a >= 1e6 ? tx('{n} M', { n: f(v / 1e6) }) : a >= 1e3 ? tx('{n} K', { n: f(v / 1e3) }) : f(v)) + c;
 };
 export const LEVEL = L({ ok: { tone: 'ok', label: 'Healthy' }, warn: { tone: 'warn', label: 'At risk' }, danger: { tone: 'danger', label: 'Critical' } } as const);

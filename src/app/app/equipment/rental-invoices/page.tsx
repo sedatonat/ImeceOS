@@ -24,7 +24,7 @@ import { decideBill, dropBill, reopenBill } from './actions';
 import BillForm, { type Machine } from './BillForm';
 
 type SP = { all?: string; m?: string; id?: string; new?: string; v?: string; edit?: string };
-const sums = (list: [string, number][]) => { const by = new Map<string, number>(); for (const [c, n] of list) by.set(c, (by.get(c) ?? 0) + n); return [...by].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${fmtNum(n, 0)} ${c}`).join(' + '); };
+const sums = (list: [string, number][]) => { const by = new Map<string, number>(); for (const [c, n] of list) by.set(c, (by.get(c) ?? 0) + n); return [...by].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${fmtNum(n)} ${c}`).join(' + '); };
 
 /** The rental firm counts the days, our daily slips count them too. The two are compared before the last day to object. */
 export default async function RentalInvoices(props: { searchParams: Promise<SP> }) {
@@ -48,8 +48,8 @@ export default async function RentalInvoices(props: { searchParams: Promise<SP> 
   const Row = ({ b }: { b: Bill }) => { const o = of(b), t = lastDay(b); return (
     <li className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5 text-[13px] lg:grid-cols-[minmax(0,1fr)_150px_170px_210px] ${sel?.id === b.id ? 'bg-gold/10' : ''}`}>
       <Link href={url({ id: b.id })} scroll={false} className="min-w-0 hover:text-gold"><span className="block truncate font-medium">{firm(b.vendor_id)}</span><span className="block truncate text-[12px] text-muted">{b.invoice_no} · {monthLabel(b.period)} · {site(b.project_id)}</span></Link>
-      <span className="text-end tabular-nums">{fmtNum(b.amount, 0)} {b.currency}</span>
-      <span className={`text-end tabular-nums max-lg:col-start-1 max-lg:text-start ${o > 0 ? 'font-medium text-danger' : 'text-muted'}`}>{o > 0 ? tx('{a} above our count', { a: `${fmtNum(o, 0)} ${b.currency}` }) : tx('as our count')}</span>
+      <span className="text-end tabular-nums">{fmtNum(b.amount)} {b.currency}</span>
+      <span className={`text-end tabular-nums max-lg:col-start-1 max-lg:text-start ${o > 0 ? 'font-medium text-danger' : 'text-muted'}`}>{o > 0 ? tx('{a} above our count', { a: `${fmtNum(o)} ${b.currency}` }) : tx('as our count')}</span>
       <span className="text-end">{b.status === 'open' ? <Pill tone={t.tone}>{t.text}</Pill> : <Pill tone={b.status === 'agreed' ? 'ok' : 'gold'}>{BILL_STATUS[b.status]}</Pill>}</span>
     </li>); };
   const list = [...open.filter((b) => b.period !== month), ...here.sort((a, b) => Number(b.status === 'open') - Number(a.status === 'open') || a.object_by.localeCompare(b.object_by))];
@@ -74,10 +74,10 @@ export default async function RentalInvoices(props: { searchParams: Promise<SP> 
             <ul className="divide-y divide-border/60">{mine.map(({ d, r, x }) => (
               <li key={d.rental_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2 text-[13px] lg:grid-cols-[minmax(0,1fr)_minmax(0,260px)_130px_130px_190px]">
                 <span className="min-w-0"><span className="block truncate font-medium">{name(r)}</span><span className="block truncate text-[12px] text-muted">{site(d.project_id)} · {rateText(r)}</span></span>
-                <span className="hidden min-w-0 text-[12px] text-muted lg:block"><span className="block truncate" title={howCounted(r.rate_basis, d)}>{howCounted(r.rate_basis, d)}</span>{hardlyUsed(d) ? <Link href="/app/equipment/rentals" className="block truncate text-danger hover:underline">{tx('{n} hours of work: send it back?', { n: fmtNum(d.work_h, 0) })}</Link> : d.no_slip > 3 ? <span className="block truncate text-warn">{tx('{n} working days without a slip', { n: d.no_slip })}</span> : null}</span>
-                <span className="hidden text-end tabular-nums lg:block">{fmtNum(d.due, 0)}<span className="block text-[11px] text-muted">{tx('our count')}</span></span>
-                <span className="hidden text-end tabular-nums lg:block">{x ? fmtNum(x.l.amount, 0) : '—'}<span className="block text-[11px] text-muted">{tx('invoice')}</span></span>
-                <span className="text-end">{!x ? <Pill>{running ? tx('month is running') : tx('not invoiced yet')}</Pill> : <Link href={url({ id: x.b.id })} scroll={false}>{x.l.over > 0 ? <Pill tone={x.b.status === 'open' ? 'danger' : 'gold'}>{x.b.status === 'open' ? tx('{a} too much', { a: fmtNum(x.l.over, 0) }) : tx('{a} objected', { a: fmtNum(x.l.over, 0) })}</Pill> : <Pill tone="ok">{x.l.accepted > 0 ? tx('{a} accepted', { a: fmtNum(x.l.accepted, 0) }) : x.l.amount < x.l.count - 1 ? tx('below our count') : tx('as our count')}</Pill>}</Link>}</span>
+                <span className="hidden min-w-0 text-[12px] text-muted lg:block"><span className="block truncate" title={howCounted(r.rate_basis, d)}>{howCounted(r.rate_basis, d)}</span>{hardlyUsed(d) ? <Link href="/app/equipment/rentals" className="block truncate text-danger hover:underline">{tx('{n} hours of work: send it back?', { n: fmtNum(d.work_h) })}</Link> : d.no_slip > 3 ? <span className="block truncate text-warn">{tx('{n} working days without a slip', { n: d.no_slip })}</span> : null}</span>
+                <span className="hidden text-end tabular-nums lg:block">{fmtNum(d.due)}<span className="block text-[11px] text-muted">{tx('our count')}</span></span>
+                <span className="hidden text-end tabular-nums lg:block">{x ? fmtNum(x.l.amount) : '—'}<span className="block text-[11px] text-muted">{tx('invoice')}</span></span>
+                <span className="text-end">{!x ? <Pill>{running ? tx('month is running') : tx('not invoiced yet')}</Pill> : <Link href={url({ id: x.b.id })} scroll={false}>{x.l.over > 0 ? <Pill tone={x.b.status === 'open' ? 'danger' : 'gold'}>{x.b.status === 'open' ? tx('{a} too much', { a: fmtNum(x.l.over) }) : tx('{a} objected', { a: fmtNum(x.l.over) })}</Pill> : <Pill tone="ok">{x.l.accepted > 0 ? tx('{a} accepted', { a: fmtNum(x.l.accepted) }) : x.l.amount < x.l.count - 1 ? tx('below our count') : tx('as our count')}</Pill>}</Link>}</span>
               </li>))}</ul>
           </Section>); })}
         {!firms.length && <div className="card"><Empty title={tx('No machine was on hire in this month')} action={<Link href="/app/equipment/rentals" className="btn-ghost">{tx('Rented equipment')}</Link>} /></div>}

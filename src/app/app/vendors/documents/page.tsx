@@ -62,7 +62,7 @@ export default async function Page(props: { searchParams: Promise<{ all?: string
                   <tr key={r.id}>
                     <td className="min-w-[180px]"><Link href={`/app/vendors/${r.id}`} className="text-gold hover:underline">{r.name}</Link></td>
                     {kinds.map((k) => { const d = r.docs.find((x) => x.kind === k); return <td key={k} className="whitespace-nowrap">{d ? <span title={docLine(d)}><Pill tone={TONE[d.state]}>{STATE[d.state]}</Pill>{d.until && <span className="mt-0.5 block text-[11px] text-muted">{fmtDay(d.until)}</span>}</span> : <span className="text-[12px] text-muted">{tx('not required')}</span>}</td>; })}
-                    <td className="num whitespace-nowrap">{r.due ? Array.from(r.due, ([c, v]) => <span key={c} className="block">{fmtNum(v, 0)} {c}</span>) : '—'}</td>
+                    <td className="num whitespace-nowrap">{r.due ? Array.from(r.due, ([c, v]) => <span key={c} className="block">{fmtNum(v)} {c}</span>) : '—'}</td>
                   </tr>))}</tbody>
               </table><MoreRows of={only.length} />
             </div>
@@ -83,7 +83,7 @@ export default async function Page(props: { searchParams: Promise<{ all?: string
           <Section title={tx('Paid with a gap')} sub={tx('Last 90 days')}>
             {paid.data?.length ? (
               <ul className="divide-y divide-border text-[13px]">{(paid.data as any[]).map((p) => (
-                <li key={p.id} className="py-2"><p className="flex justify-between gap-3"><span className="min-w-0 truncate">{name.get(p.vendor_id) ?? '—'} · {p.ref}</span><span className="num whitespace-nowrap">{fmtNum(p.amount, 0)} {p.currency}</span></p>
+                <li key={p.id} className="py-2"><p className="flex justify-between gap-3"><span className="min-w-0 truncate">{name.get(p.vendor_id) ?? '—'} · {p.ref}</span><span className="num whitespace-nowrap">{fmtNum(p.amount)} {p.currency}</span></p>
                   <p className="text-[12px] text-muted">{fmtDay(p.paid_on)} · {(p.doc_gaps as PayDoc[]).map(docLine).join(' · ')}</p></li>))}</ul>
             ) : <p className="text-[13px] text-muted">{tx('No payment was made with a missing document.')}</p>}
           </Section>

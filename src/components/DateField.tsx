@@ -31,7 +31,7 @@ export default function DateField({ name, value, defaultValue, onChange, classNa
   };
   return (
     <span className={`relative inline-flex max-w-full align-middle ${/(^|\s)!?w-/.test(className) ? '' : 'w-full min-w-[8.5rem]'}`}>
-      <input {...rest} ref={box} type="text" inputMode="numeric" placeholder={tx('dd.mm.yyyy')} autoComplete="off" form={form} required={required} disabled={disabled} className={`${className} !pe-8`}
+      <input {...rest} ref={box} type="text" data-code inputMode="numeric" placeholder={tx('dd.mm.yyyy')} autoComplete="off" form={form} required={required} disabled={disabled} className={`${className} !pe-8`}
         value={text}
         onChange={(e) => { setText(e.target.value); commit(textToIso(e.target.value)); }}
         onBlur={() => { const v = textToIso(text); if (v) setText(isoToText(v)); }} />

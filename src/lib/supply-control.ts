@@ -7,7 +7,7 @@ import { tx } from './tx';
 import { milestoneRows } from './control-alerts';
 import { fetchAll } from './fetch-all';
 import { todayIst } from './day';
-import { fmtDay } from './format';
+import { fmtDay, fmtMoney } from './format';
 
 export type CRow = { label: string; sub?: string; href: string; when?: string | null; action?: { label: string; href: string } };
 export type CQuestion = { key: string; title: string; why: string; rows: CRow[]; tone: 'danger' | 'warn' | 'info'; extra?: string; error?: boolean };
@@ -54,7 +54,7 @@ export async function supplyControl(s: SupabaseClient, today = todayIst()): Prom
   const bonds = safe(async () => {
     const { data, error } = await s.from('fin_bonds').select('id, bond_type, bond_no, amount, currency, expiry_date, vendors(name)').eq('status', 'active').not('expiry_date', 'is', null).lte('expiry_date', in30).order('expiry_date');
     if (error) throw error;
-    return ((data ?? []) as any[]).map((b) => ({ label: b.bond_no ?? b.bond_type, sub: `${b.vendors?.name ?? ''} · ${Number(b.amount).toLocaleString()} ${b.currency}`, href: `/app/cost/bonds?id=${b.id}&durum=all`, when: b.expiry_date }));
+    return ((data ?? []) as any[]).map((b) => ({ label: b.bond_no ?? b.bond_type, sub: `${b.vendors?.name ?? ''} · ${fmtMoney(b.amount)} ${b.currency}`, href: `/app/cost/bonds?id=${b.id}&durum=all`, when: b.expiry_date }));
   }, [] as CRow[]);
   const fx = safe(async () => {
     const [{ data: pos }, { data: inv }, { data: projects }, { data: fs }, { data: rates }] = await Promise.all([
@@ -111,7 +111,7 @@ export async function supplyControl(s: SupabaseClient, today = todayIst()): Prom
     { key: 'late', tone: 'danger', title: tx('Late or will miss ROS'), why: tx('Packages whose expected delivery is after the required-on-site date, or whose procurement float is already negative.'), rows: L.v, error: L.error },
     { key: 'vendors', tone: 'warn', title: tx('Vendors below their scorecard band'), why: tx('Active vendors whose weighted scorecard is under the approved band (watch).'), rows: V.v, error: V.error },
     { key: 'risks', tone: 'warn', title: tx('Supply risks overdue for review'), why: tx('Open risks in the register whose review date has passed.'), rows: R.v, error: R.error },
-    { key: 'money', tone: 'info', title: tx('Bonds expiring ≤ 30 days · FX exposure'), why: tx('Bonds and guarantees to extend, release or call; open commitments in a currency other than the project currency.'), rows: B.v, error: B.error || F.error, extra: tx('FX exposure: {a} TRY', { a: Math.round(F.v).toLocaleString() }) },
+    { key: 'money', tone: 'info', title: tx('Bonds expiring ≤ 30 days · FX exposure'), why: tx('Bonds and guarantees to extend, release or call; open commitments in a currency other than the project currency.'), rows: B.v, error: B.error || F.error, extra: tx('FX exposure: {a} TRY', { a: fmtMoney(F.v) }) },
     { key: 'stock', tone: 'warn', title: tx('Stock below reorder point'), why: tx('Minimum stock items where on hand + on the way + requested is below the reorder point.'), rows: S.v, error: S.error },
     ...extra,
   ];

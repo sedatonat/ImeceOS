@@ -30,7 +30,7 @@ export default async function Loans(props: { searchParams: Promise<SP> }) {
   const late = running.flatMap((l) => st.get(l.id)!.late.map((d) => ({ l, d }))), month = running.flatMap((l) => of(l).filter((d) => !d.paid_on && !d.invoice_id && d.due_on <= addDays(today, 30)).map((d) => [l.currency, whole(d)] as [string, number]));
   const year = running.flatMap((l) => of(l).filter((d) => !d.paid_on && d.due_on <= addDays(today, 365)).map((d) => [l.currency, d.interest + d.tax + d.fee] as [string, number]));
   const url = (o: Partial<SP>) => { const x = new URLSearchParams(Object.entries({ s: closed ? 'closed' : undefined, ...o }).filter(([, v]) => v) as [string, string][]); return `/app/financing/loans${x.size ? `?${x}` : ''}`; }, chosen = mine.find((l) => l.id === sp.id) ?? null;
-  const rate = (l: Loan) => `${tx('{n}%', { n: fmtNum(l.rate, l.rate % 1 ? 2 : 0) })} ${PER[l.rate_per]}`;
+  const rate = (l: Loan) => `${tx('{n}%', { n: fmtNum(l.rate) })} ${PER[l.rate_per]}`;
   return (
     <div>
       <PageTitle title={tx('Loans and leasing')} sub={tx('What is left of each, the next payment, and what it costs in a year')}>{can && banks.live.length > 0 && <Link href={url({ new: '1' })} scroll={false} className="btn-gold">{tx('Enter a loan')}</Link>}</PageTitle>
@@ -53,7 +53,7 @@ export default async function Loans(props: { searchParams: Promise<SP> }) {
                 <td className="hidden sm:table-cell">{l.money_on ? <><span className="mb-1 flex justify-between gap-2 text-[12px]"><span className="tabular-nums">{short(s.left, l.currency)}</span><span className="text-muted">{tx('{a} of {b} paid', { a: s.paid, b: s.n })}</span></span><Bar h={6} value={l.amount - s.left} max={l.amount} tone="ok" /></> : <Pill tone="info">{tx('the money is still to come')}</Pill>}</td>
                 <td className="tabular-nums hidden sm:table-cell">{rate(l)}{l.floating && <span className="block text-[12px] text-muted">{tx('may change')}</span>}</td>
                 <td className="text-end tabular-nums hidden sm:table-cell">{cost === null ? '—' : tx('{n}%', { n: fmtNum(cost, 1) })}</td>
-                <td>{closed ? fmtDay(l.closed_on) : l.money_on ? d ? <><span className="block font-medium tabular-nums">{fmtNum(whole(d), 0)} {l.currency}</span><Until on={d.due_on} today={today} soon={7} /></> : <span className="text-muted">{tx('with the invoice')}</span> : <><span className="block text-[12px] text-muted">{tx('expected')}</span><Until on={l.start_on} today={today} soon={7} /></>}</td>
+                <td>{closed ? fmtDay(l.closed_on) : l.money_on ? d ? <><span className="block font-medium tabular-nums">{fmtNum(whole(d))} {l.currency}</span><Until on={d.due_on} today={today} soon={7} /></> : <span className="text-muted">{tx('with the invoice')}</span> : <><span className="block text-[12px] text-muted">{tx('expected')}</span><Until on={l.start_on} today={today} soon={7} /></>}</td>
               </tr>); })}</tbody></table></div>
             : <Empty icon={Banknote} title={closed ? tx('No closed loan yet') : tx('No loan and no leasing')} text={closed ? undefined : banks.live.length ? tx('Enter a loan with its rate and its months; the payments stand in the weekly cash by themselves.') : tx('Enter the bank first.')} action={!closed && (can && banks.live.length ? <Link href={url({ new: '1' })} scroll={false} className="btn-gold">{tx('Enter a loan')}</Link> : <Link href="/app/financing" className="btn-ghost">{tx('Bank limits')}</Link>)} />}
         </Section>

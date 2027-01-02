@@ -12,7 +12,7 @@ export async function propertyAlerts(s: SupabaseClient, today: string): Promise<
   if (!names?.units.length) return [];
   const [deals, money, calls, rates, finish, holds] = await Promise.all([loadDeals(s).catch(() => []), loadMoney(s).catch(() => new Map()), loadCalls(s).catch(() => []), loadRates(s).catch(() => []), loadFinish(s).catch(() => new Map<string, string>()),
     s.from('re_holds').select('id, unit_id, person, until_on').is('closed_on', null).lt('until_on', today).then((r) => (r.data ?? []) as { id: string; unit_id: string; person: string; until_on: string }[])]);
-  const live = deals.filter((d) => d.status === 'active'), m = (d: Deal) => money.get(d.id), amount = (n: number, d: Deal) => `${fmtNum(n, 0)} ${d.currency}`;
+  const live = deals.filter((d) => d.status === 'active'), m = (d: Deal) => money.get(d.id), amount = (n: number, d: Deal) => `${fmtNum(n)} ${d.currency}`;
   // Somebody who promised a day is left alone until it has passed.
   const promise = new Map<string, string>(); for (const c of calls) if (c.promise_on && !promise.has(c.deal_id)) promise.set(c.deal_id, c.promise_on);
   const late = deals.filter((d) => d.status !== 'cancelled' && (m(d)?.late ?? 0) > 0.5 && !((promise.get(d.id) ?? '') >= today)).sort((a, b) => m(b)!.late - m(a)!.late);

@@ -9,7 +9,7 @@ import { loadVendors } from '@/lib/completions-server';
 import { todayIst } from '@/lib/day';
 import { addDays } from '@/lib/claims';
 import { addMonths, monthLabel } from '@/lib/finance';
-import { fmtDay, fmtNum, pctText } from '@/lib/format';
+import { fmtDay, fmtNum, pctText, amountInput } from '@/lib/format';
 import { above, askNames, manState, oddDays, STATE, STATE_ORDER, STATE_TONE, type ManMonth } from '@/lib/man-days';
 import { loadClaim, loadManDays, loadManMonths } from '@/lib/man-days-server';
 import { numberInput } from '@/lib/number';
@@ -22,7 +22,7 @@ import { saveClaim, saveGate } from './actions';
 type SP = { p?: string; m?: string; s?: string; v?: string; gate?: string; d?: string };
 type Client = Awaited<ReturnType<typeof requireActive>>['supabase'];
 const AT = '/app/site/man-days', DAY = /^\d{4}-\d{2}-\d{2}$/, OWN = 'own';
-const sign = (x: number | null) => (x === null ? '' : Math.abs(x) < 0.005 ? pctText('0') : `${x > 0 ? '+' : '−'}${pctText(fmtNum(Math.abs(x) * 100, 0))}`);
+const sign = (x: number | null) => (x === null ? '' : Math.abs(x) < 0.005 ? pctText('0') : `${x > 0 ? '+' : '−'}${pctText(fmtNum(Math.abs(x) * 100))}`);
 
 /** Four people count the same day: the foreman, the guard, the cook and the firm. Before a month is paid the four figures stand side by side. */
 export default async function ManDaysPage(props: { searchParams: Promise<SP> }) {
@@ -42,8 +42,8 @@ export default async function ManDaysPage(props: { searchParams: Promise<SP> }) 
       </PageTitle>
       <div className="space-y-4 p-4 sm:p-6">
         <StatGrid>
-          <Stat label={tx('Firms on our timesheets')} value={fmtNum(sum(firms, 'sheet'), 0)} icon={ClipboardList} sub={tx('man-days of {n} firms on {m} sites', { n: new Set(firms.map((r) => r.vendor_id)).size, m: new Set(firms.map((r) => r.project_id)).size })} />
-          <Stat label={tx('The firms ask for')} value={asked.length ? fmtNum(sum(asked, 'claim'), 0) : '—'} icon={UsersRound} tone={more >= 1 ? 'danger' : undefined} sub={!asked.length ? tx('no list has come yet') : more >= 1 ? tx('{n} more than our timesheets for the same firms', { n: fmtNum(more, 0) }) : tx('no more than on our timesheets')} />
+          <Stat label={tx('Firms on our timesheets')} value={fmtNum(sum(firms, 'sheet'))} icon={ClipboardList} sub={tx('man-days of {n} firms on {m} sites', { n: new Set(firms.map((r) => r.vendor_id)).size, m: new Set(firms.map((r) => r.project_id)).size })} />
+          <Stat label={tx('The firms ask for')} value={asked.length ? fmtNum(sum(asked, 'claim')) : '—'} icon={UsersRound} tone={more >= 1 ? 'danger' : undefined} sub={!asked.length ? tx('no list has come yet') : more >= 1 ? tx('{n} more than our timesheets for the same firms', { n: fmtNum(more) }) : tx('no more than on our timesheets')} />
           <Stat label={tx('To settle')} value={open.length} icon={Handshake} tone={open.length || older.length ? 'warn' : 'ok'} sub={older.length ? tx('and {n} from {m}', { n: older.length, m: monthLabel(older.reduce((a, r) => (r.month > a ? r.month : a), '')) }) : tx('{a} of {b} firms sent their list', { a: asked.length, b: firms.length })} href={older.length ? url({ m: older.reduce((a, r) => (r.month > a ? r.month : a), '') }) : undefined} />
           <Stat label={tx('Gate against timesheet')} value={door === null ? '—' : sign(door)} icon={DoorOpen} tone={door !== null && Math.abs(door) > 0.05 ? 'warn' : undefined} sub={door === null ? tx('nobody wrote the gate book') : tx('on the days with both figures')} />
         </StatGrid>
@@ -62,12 +62,12 @@ function Rows({ rows, firm, site, url, cur }: { rows: Row[]; firm: (v: string | 
   return (
     <div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>{tx('Firm')}</th><th className="text-end">{tx('Timesheet')}</th><th className="hidden text-end md:table-cell">{tx('Gate book')}</th><th className="hidden text-end md:table-cell">{tx('Lunches')}</th><th className="hidden text-end md:table-cell">{tx('The firm\'s list')}</th><th className="hidden text-end md:table-cell">{tx('Settled at')}</th><th className="hidden md:table-cell">{tx('State')}</th></tr></thead>
       <tbody>{rows.map((r) => { const gate = above(r.gate, r.sheet_gate), lunch = above(r.lunch, r.sheet_lunch), ask = above(r.claim, r.sheet), on = cur === r, pill = <Pill tone={STATE_TONE[r.st]}>{STATE[r.st]}</Pill>; return (
-        <tr key={`${r.project_id}${r.vendor_id}`} className={on ? 'bg-gold/10' : ''}><td><Link href={url({ s: r.project_id, v: r.vendor_id ?? OWN })} scroll={false} className="hover:text-gold"><span className="block font-medium">{firm(r.vendor_id)}</span><span className="block text-[12px] text-muted">{site(r.project_id)}</span></Link>{r.vendor_id && <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted md:hidden">{pill}{r.claim !== null && r.agreed === null && tx('The firm\'s list: {n}', { n: fmtNum(r.claim, 0) })}</span>}</td>
-          <td className={`${num} font-semibold`}>{fmtNum(r.sheet, 0)}<span className="block text-[12px] font-normal text-muted">{tx('{n} days', { n: r.days })}</span></td>
+        <tr key={`${r.project_id}${r.vendor_id}`} className={on ? 'bg-gold/10' : ''}><td><Link href={url({ s: r.project_id, v: r.vendor_id ?? OWN })} scroll={false} className="hover:text-gold"><span className="block font-medium">{firm(r.vendor_id)}</span><span className="block text-[12px] text-muted">{site(r.project_id)}</span></Link>{r.vendor_id && <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted md:hidden">{pill}{r.claim !== null && r.agreed === null && tx('The firm\'s list: {n}', { n: fmtNum(r.claim) })}</span>}</td>
+          <td className={`${num} font-semibold`}>{fmtNum(r.sheet)}<span className="block text-[12px] font-normal text-muted">{tx('{n} days', { n: r.days })}</span></td>
           <td className={side}>{r.gate === null ? <span className="text-muted">—</span> : <>{fmtNum(r.gate, 0)}{small(gate, Math.abs(gate ?? 0) > 0.05)}</>}</td>
           <td className={side}>{r.lunch === null ? <span className="text-muted">—</span> : <>{fmtNum(r.lunch, 0)}{small(lunch, (lunch ?? 0) > 0.15)}</>}</td>
-          <td className={side}>{r.claim === null ? <span className="text-muted">—</span> : <>{fmtNum(r.claim, 0)}{small(ask, r.st === 'more')}</>}</td>
-          <td className={side}>{r.agreed === null ? <span className="text-muted">—</span> : fmtNum(r.agreed, 0)}</td>
+          <td className={side}>{r.claim === null ? <span className="text-muted">—</span> : <>{fmtNum(r.claim)}{small(ask, r.st === 'more')}</>}</td>
+          <td className={side}>{r.agreed === null ? <span className="text-muted">—</span> : fmtNum(r.agreed)}</td>
           <td className="hidden md:table-cell">{r.vendor_id || r.st === 'gate' || r.st === 'eaten' ? pill : ''}</td></tr>); })}</tbody></table></div>);
 }
 
@@ -79,12 +79,12 @@ async function Panel({ supabase, sel, firm, site, can, today, history, here, clo
     <SidePanel title={firm} sub={`${site} · ${monthLabel(sel.month)}`} close={close}>
       <div className="space-y-5">
         {(sel.vendor_id || sel.st === 'gate' || sel.st === 'eaten') && <Pill tone={STATE_TONE[sel.st]}>{STATE[sel.st]}</Pill>}
-        <div className="space-y-2.5">{bars.map(([l, n, note, tone]) => <div key={l} className="grid grid-cols-[110px_minmax(0,1fr)_70px] items-center gap-3 text-[13px]"><span>{l}{note && <span className="block text-[12px] text-muted">{note}</span>}</span>{n === null ? <span className="text-[12px] text-muted">{tx('not written')}</span> : <Bar value={n} max={most} tone={tone} h={8} />}<span className="text-end font-medium tabular-nums">{n === null ? '' : fmtNum(n, 0)}</span></div>)}</div>
+        <div className="space-y-2.5">{bars.map(([l, n, note, tone]) => <div key={l} className="grid grid-cols-[110px_minmax(0,1fr)_70px] items-center gap-3 text-[13px]"><span>{l}{note && <span className="block text-[12px] text-muted">{note}</span>}</span>{n === null ? <span className="text-[12px] text-muted">{tx('not written')}</span> : <Bar value={n} max={most} tone={tone} h={8} />}<span className="text-end font-medium tabular-nums">{n === null ? '' : fmtNum(n)}</span></div>)}</div>
         {sel.vendor_id && can && <form action={saveClaim} key={`${here}${claim?.man_days}${claim?.agreed}`} data-reset className="grid items-start gap-3 sm:grid-cols-2">
           <input type="hidden" name="project" value={sel.project_id} /><input type="hidden" name="vendor" value={sel.vendor_id} /><input type="hidden" name="month" value={sel.month} /><input type="hidden" name="back" value={here} />
-          <Field label={tx('Man-days on the firm\'s list')}><input name="man_days" inputMode="decimal" defaultValue={numberInput(claim?.man_days)} className="input text-end" /></Field>
+          <Field label={tx('Man-days on the firm\'s list')}><input name="man_days" inputMode="decimal" defaultValue={amountInput(claim?.man_days, 6)} className="input text-end" /></Field>
           <Field label={tx('Number of the list')}><input name="ref" maxLength={60} defaultValue={claim?.ref ?? ''} className="input" /></Field>
-          <Field label={tx('We settle at')} hint={tx('Our timesheets: {n}', { n: fmtNum(sel.sheet, 0) })}><input name="agreed" inputMode="decimal" defaultValue={numberInput(claim?.agreed)} className="input text-end" /></Field>
+          <Field label={tx('We settle at')} hint={tx('Our timesheets: {n}', { n: fmtNum(sel.sheet) })}><input name="agreed" inputMode="decimal" defaultValue={amountInput(claim?.agreed, 6)} className="input text-end" /></Field>
           <Field label={tx('Why')} hint={tx('If it is not the figure of the timesheet')}><input name="why" maxLength={300} defaultValue={claim?.why ?? ''} className="input" /></Field>
           <div className="sm:col-span-2"><button className="btn-gold">{tx('Save')}</button></div></form>}
         {!can && claim && <p className="text-[13px]">{claim.agreed === null ? tx('Not settled yet.') : tx('Settled at {n} man-days.', { n: fmtNum(claim.agreed, 1) })} {claim.why}</p>}
@@ -92,7 +92,7 @@ async function Panel({ supabase, sel, firm, site, can, today, history, here, clo
           <div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>{tx('Day')}</th><th className="text-end">{tx('Timesheet')}</th><th className="text-end">{tx('Gate')}</th><th className="text-end">{tx('Lunch')}</th></tr></thead>
             <tbody>{days.map((d) => { const bad = odd.some((o) => o.day === d.day); return <tr key={d.day} className={bad ? 'bg-danger/10' : ''}><td className="whitespace-nowrap">{fmtDay(d.day)}</td><td className="text-end tabular-nums">{d.sheet ?? '—'}</td><td className={`text-end tabular-nums ${bad ? 'font-semibold text-danger' : ''}`}>{d.gate ?? '—'}</td><td className="text-end tabular-nums">{d.lunch ?? '—'}</td></tr>; })}</tbody></table></div></Section>
         {history.length > 1 && sel.vendor_id && <Section title={tx('Other months')} pad={false}><div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>{tx('Month')}</th><th className="text-end">{tx('Timesheet')}</th><th className="text-end">{tx('The firm\'s list')}</th><th className="text-end">{tx('Settled at')}</th></tr></thead>
-          <tbody>{history.filter((h) => h.month !== sel.month).map((h) => <tr key={h.month}><td>{monthLabel(h.month)}</td><td className="text-end tabular-nums">{fmtNum(h.sheet, 0)}</td><td className="text-end tabular-nums">{h.claim === null ? '—' : fmtNum(h.claim, 0)}</td><td className="text-end tabular-nums">{h.agreed === null ? '—' : fmtNum(h.agreed, 0)}</td></tr>)}</tbody></table></div></Section>}
+          <tbody>{history.filter((h) => h.month !== sel.month).map((h) => <tr key={h.month}><td>{monthLabel(h.month)}</td><td className="text-end tabular-nums">{fmtNum(h.sheet)}</td><td className="text-end tabular-nums">{h.claim === null ? '—' : fmtNum(h.claim)}</td><td className="text-end tabular-nums">{h.agreed === null ? '—' : fmtNum(h.agreed)}</td></tr>)}</tbody></table></div></Section>}
         {sel.vendor_id && !['agreed', 'fits'].includes(sel.st) && <CopyText text={askNames({ firm, site, month: monthLabel(sel.month), m: sel, odd })} label={tx('Copy a letter to the firm')} />}
       </div></SidePanel>);
 }

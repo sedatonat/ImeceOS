@@ -8,8 +8,7 @@ import { Empty, Select, May } from '@/components/ui';
 import DateField from '@/components/DateField';
 import Refresh from '@/components/grid/Refresh';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtNum } from '@/lib/format';
-import { numberInput } from '@/lib/number';
+import { fmtDate, fmtNum, amountInput } from '@/lib/format';
 import { reorganize } from '../ext-actions';
 import { findWords } from '@/lib/find-words';
 
@@ -35,7 +34,7 @@ export default async function Reorganize(props: { searchParams: Promise<{ all?: 
           <button className="btn-ghost">{tx('Search')}</button>
         </form>
         <May write={may('stock_docs:create')}><form action={reorganize} className="card overflow-x-auto p-2">
-          <table className="tbl min-w-full"><thead><tr><th /><th>{tx('Reserve #')}</th><th>{tx('Description')}</th><th>{tx('Lot #')}</th><th>{tx('Location')}</th><th className="text-end">{tx('In stock')}</th><th>{tx('Quantity to move')}</th><th>{tx('New location')}</th><th>{tx('New lot #')}</th></tr></thead>
+          <table className="tbl min-w-full"><thead><tr><th /><th>{tx('Reserve #')}</th><th>{tx('Description')}</th><th>{tx('Lot #')}</th><th>{tx('Location')}</th><th className="text-end">{tx('In stock')}</th><th className="text-end">{tx('Quantity to move')}</th><th>{tx('New location')}</th><th>{tx('New lot #')}</th></tr></thead>
             <tbody>{firstRows(rows, searchParams).map((r: any) => (
               <tr key={r.id}>
                 <td><input type="checkbox" name="k" value={r.id} aria-label={tx('Select {name}', { name: `${r.inv_no}` })} /></td>
@@ -44,7 +43,7 @@ export default async function Reorganize(props: { searchParams: Promise<{ all?: 
                 <td>{r.lot_no ?? '—'}{r.expiry_date && <span className="block whitespace-nowrap text-[12px] text-muted" title={tx('Expiry date')}>{fmtDate(r.expiry_date)}</span>}</td>
                 <td>{r.location_code ?? '—'}<span className="block text-[12px] text-muted">{r.warehouse_code}</span></td>
                 <td className="num">{fmtNum(r.qty, 3)} {r.unit}{Number(r.debit_qty) > 0 && <span className="block text-[12px] text-muted">{tx('{n} in custody', { n: fmtNum(r.debit_qty, 3) })}</span>}</td>
-                <td><input name={'q_' + r.id} defaultValue={numberInput(r.qty)} className="input !w-24 !py-1" /></td>
+                <td className="text-end"><input inputMode="decimal" name={'q_' + r.id} defaultValue={amountInput(r.qty, 6)} className="input !w-24 !py-1" /></td>
                 <td><Select name={'tl_' + r.id} defaultValue={r.location_id ?? ''} className="input !w-32 !py-1"><option value="">—</option>{(locs ?? []).filter((l) => l.warehouse_id === r.warehouse_id).map((l) => <option key={l.id} value={l.id}>{l.code}</option>)}</Select></td>
                 <td className="space-y-1"><input name={'lot_' + r.id} placeholder={tx('Lot #')} aria-label={tx('New lot #')} className="input !w-32 !py-1" /><DateField name={'exp_' + r.id} aria-label={tx('New expiry date')} title={tx('New expiry date')} className="input !w-32 !py-1" /></td>
               </tr>))}</tbody></table><MoreRows of={rows?.length ?? 0} limit={300} />

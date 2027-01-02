@@ -14,7 +14,6 @@ import { needsOther } from '@/lib/approval';
 import { loadTills } from '@/lib/cash-desk-server';
 import { payDocs } from '@/lib/payment-docs';
 import { tx, L } from '@/lib/tx';
-import { numberInput } from '@/lib/number';
 
 const ST: Record<string, string> = L({ draft: 'Draft', waiting: 'In approval', approved: 'Approved', paid: 'Paid' });
 
@@ -62,16 +61,16 @@ export default async function Hakedis(props: { params: Promise<{ id: string }> }
         <div className="card overflow-x-auto p-2">
           <table className="tbl"><thead><tr><th>#</th><th>{tx('Work item')}</th><th>{tx('Unit')}</th><th className="text-end">{tx('Contract quantity')}</th><th className="text-end">{tx('Unit price')}</th><th className="text-end">{tx('Previous cumulative')}</th><th className="text-end">{tx('Cumulative (this progress payment)')}</th><th className="text-end">{tx('This period')}</th><th className="text-end">{tx('Progress %')}</th><th className="text-end">{tx('Cumulative amount')}</th></tr></thead>
             <tbody>{(lines ?? []).map((l) => <tr key={l.id}><td>{l.item_no}</td><td>{l.description}</td><td>{l.unit}</td><td className="text-end">{fmtNum(l.contract_qty, 2)}</td><td className="text-end">{N(l.unit_price)}</td><td className="text-end">{fmtNum(l.prev_qty, 2)}</td>
-              <td className="text-end">{draft ? <input name={`q_${l.id}`} defaultValue={numberInput(l.cum_qty)} className="input !w-28 !py-1 text-end" /> : fmtNum(l.cum_qty, 2)}</td>
-              <td className="text-end">{fmtNum(Number(l.cum_qty) - Number(l.prev_qty), 2)}</td><td className="text-end">{Number(l.contract_qty) ? pctText(fmtNum((Number(l.cum_qty) / Number(l.contract_qty)) * 100, 0)) : '—'}</td><td className="text-end">{N(Number(l.cum_qty) * Number(l.unit_price))}</td></tr>)}</tbody></table>
+              <td className="text-end">{draft ? <input inputMode="decimal" name={`q_${l.id}`} defaultValue={amountInput(l.cum_qty, 6)} className="input !w-28 !py-1 text-end" /> : fmtNum(l.cum_qty, 2)}</td>
+              <td className="text-end">{fmtNum(Number(l.cum_qty) - Number(l.prev_qty), 2)}</td><td className="text-end">{Number(l.contract_qty) ? pctText(fmtNum((Number(l.cum_qty) / Number(l.contract_qty)) * 100)) : '—'}</td><td className="text-end">{N(Number(l.cum_qty) * Number(l.unit_price))}</td></tr>)}</tbody></table>
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
           {draft ? <div className="card grid content-start gap-3 p-4 sm:grid-cols-2">
             <p className="font-semibold sm:col-span-2">{tx('Period and deductions (for this period)')}</p>
             <Field label={tx('Period start')}><DateField name="period_start" defaultValue={h.period_start ?? ''} className="input" /></Field>
             <Field label={tx('Period end')}><DateField name="period_end" defaultValue={h.period_end ?? ''} className="input" /></Field>
-            <Field label={tx('Retention deduction %')}><input name="retention_pct" inputMode="decimal" defaultValue={numberInput(h.retention_pct)} className="input" /></Field>
-            <Field label={tx('VAT %')}><input name="vat_pct" inputMode="decimal" defaultValue={numberInput(h.vat_pct)} className="input" /></Field>
+            <Field label={tx('Retention deduction %')}><input name="retention_pct" inputMode="decimal" defaultValue={amountInput(h.retention_pct, 6)} className="input" /></Field>
+            <Field label={tx('VAT %')}><input name="vat_pct" inputMode="decimal" defaultValue={amountInput(h.vat_pct, 6)} className="input" /></Field>
             <MoreFields what={tx('advance recovery, price escalation, other deductions, notes')} open={!!(Number(h.advance_deduction) || Number(h.price_escalation) || Number(h.other_deductions))}>
               <Field label={tx('Advance recovery (this period)')}><input name="advance_deduction" inputMode="decimal" defaultValue={amountInput(h.advance_deduction)} className="input" /></Field>
               <Field label={tx('Price escalation (this period)')}><input name="price_escalation" inputMode="decimal" defaultValue={amountInput(h.price_escalation)} className="input" /></Field>

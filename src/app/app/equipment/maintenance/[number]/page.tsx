@@ -6,8 +6,7 @@ import { requireActive } from '@/lib/session';
 import { PRIORITY, WO_KIND, WO_STATUS, failedPoints, money, num, pill } from '@/lib/equipment';
 import { Field, Pill, lookups, pjName } from '../../ui';
 import { updateWorkOrder } from '../../actions';
-import { fmtDay, fmtDateTimeS } from '@/lib/format';
-import { numberInput } from '@/lib/number';
+import { fmtDay, fmtDateTimeS, amountInput } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,23 +36,23 @@ export default async function WorkOrder(props: { params: Promise<{ number: strin
         <div className="space-y-4">
           <section className="card space-y-2 p-4 text-[13px]">
             <p><b>{tx('Reported by:')}</b> {w.requested_by ?? '—'} · <b>{tx('Opened:')}</b> {fmtDateTimeS(w.opened_at)} {w.started_at && <>· <b>{tx('Started:')}</b> {fmtDateTimeS(w.started_at)}</>} {w.done_at && <>· <b>{tx('Finished:')}</b> {fmtDateTimeS(w.done_at)}</>}</p>
-            <p><b>{tx('Meter:')}</b> {num(w.meter_at, 0)} {tx('h')} {down !== null && <>· <b>{tx('Downtime:')}</b> {down} {tx('h')}</>}</p>
+            <p><b>{tx('Meter:')}</b> {num(w.meter_at)} {tx('h')} {down !== null && <>· <b>{tx('Downtime:')}</b> {down} {tx('h')}</>}</p>
             {w.description && <p className="whitespace-pre-wrap">{w.description}</p>}
             {ins && <p className="text-danger">{tx('Source inspection')} {ins.number}: {failedPoints(ins.items)}</p>}
           </section>
           {plan && <section className="card p-4"><p className="font-semibold">{plan.name} · {tx('tasks')}</p><ul className="mt-2 list-inside list-disc text-[13px]">{(plan.tasks ?? []).map((t: string) => <li key={t}>{t}</li>)}</ul></section>}
           {!!issued?.length && <section className="card overflow-x-auto p-4"><p className="font-semibold">{tx('Issued materials')}</p>
-            <table className="tbl mt-2"><thead><tr><th>{tx('Document')}</th><th>{tx('Date')}</th><th>{tx('Stock code')}</th><th>{tx('Item description')}</th><th>{tx('Qty')}</th><th>{tx('Unit')}</th></tr></thead>
-              <tbody>{issued.map((m: any) => <tr key={m.id}><td><Link className="text-gold" href={`/app/warehouse/${m.doc_id}`}>{m.number}</Link></td><td className="whitespace-nowrap">{fmtDay(m.doc_date)}</td><td>{m.stock_code}</td><td>{m.description}</td><td>{num(m.qty, 3)}</td><td>{m.unit}</td></tr>)}</tbody></table></section>}
+            <table className="tbl mt-2"><thead><tr><th>{tx('Document')}</th><th>{tx('Date')}</th><th>{tx('Stock code')}</th><th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th><th>{tx('Unit')}</th></tr></thead>
+              <tbody>{issued.map((m: any) => <tr key={m.id}><td><Link className="text-gold" href={`/app/warehouse/${m.doc_id}`}>{m.number}</Link></td><td className="whitespace-nowrap">{fmtDay(m.doc_date)}</td><td>{m.stock_code}</td><td>{m.description}</td><td className="text-end">{num(m.qty, 3)}</td><td>{m.unit}</td></tr>)}</tbody></table></section>}
           <div className="flex flex-wrap gap-2">{(NEXT[w.status] ?? []).map(([s, l]) => <form key={s} action={updateWorkOrder.bind(null, w.number)}><input type="hidden" name="status" value={s} /><button className={s === 'DONE' ? 'btn-gold' : s === 'CANCELLED' ? 'btn-danger' : 'btn-ghost'}>{l}</button></form>)}</div>
         </div>
         <form action={updateWorkOrder.bind(null, w.number)} className="card h-fit space-y-2 p-4">
           <p className="font-semibold">{tx('Labour · parts · cost')}</p>
           <div className="grid grid-cols-2 gap-2">
             <Field l={tx('Mechanic')}><input name="mechanic" defaultValue={w.mechanic ?? ''} className="input" /></Field><Field l={tx('Priority')}><Select name="priority" defaultValue={w.priority} className="input">{['LOW', 'MED', 'HIGH', 'CRIT'].map((k) => <option key={k} value={k}>{PRIORITY[k].l}</option>)}</Select></Field>
-            <Field l={tx('Labour h')}><input name="labor_hours" defaultValue={numberInput(w.labor_hours)} className="input" /></Field><Field l={tx('Labour amount')}><input name="labor_cost" defaultValue={numberInput(w.labor_cost)} className="input" /></Field>
-            <Field l={tx('Parts (WMS issue)')}><input name="parts_cost" defaultValue={numberInput(w.parts_cost)} className="input" /></Field><Field l={tx('External service')}><input name="external_cost" defaultValue={numberInput(w.external_cost)} className="input" /></Field>
-            <Field l={tx('Service PO')}><input name="po_code" defaultValue={w.po_code ?? ''} className="input" /></Field><Field l={tx('Meter')}><input name="meter_at" defaultValue={numberInput(w.meter_at ?? a?.hour_meter)} className="input" /></Field>
+            <Field l={tx('Labour h')}><input inputMode="decimal" name="labor_hours" defaultValue={amountInput(w.labor_hours, 6)} className="input" /></Field><Field l={tx('Labour amount')}><input inputMode="decimal" name="labor_cost" defaultValue={amountInput(w.labor_cost, 6)} className="input" /></Field>
+            <Field l={tx('Parts (WMS issue)')}><input inputMode="decimal" name="parts_cost" defaultValue={amountInput(w.parts_cost, 6)} className="input" /></Field><Field l={tx('External service')}><input inputMode="decimal" name="external_cost" defaultValue={amountInput(w.external_cost, 6)} className="input" /></Field>
+            <Field l={tx('Service PO')}><input name="po_code" defaultValue={w.po_code ?? ''} className="input" /></Field><Field l={tx('Meter')}><input inputMode="decimal" name="meter_at" defaultValue={amountInput(w.meter_at ?? a?.hour_meter, 6)} className="input" /></Field>
           </div>
           <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="warranty" defaultChecked={w.warranty} /> {tx('Under warranty')}</label>
           <Field l={tx('Note')}><textarea name="note" rows={3} defaultValue={w.note ?? ''} className="input" /></Field>

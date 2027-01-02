@@ -100,7 +100,7 @@ export default async function ModHome(props: { params: Promise<{ app: string }> 
       supabase.from('v_po').select('id, number, title, vendor_name, status, job_no, currency, net_total, created_at').order('created_at', { ascending: false }).limit(6),
     ]);
     // Amounts come from the views and are empty for users who may not see prices.
-    const money = (v: number | null, c?: string | null) => (v === null || v === undefined ? undefined : `${fmtNum(v, 0)}${c ? ` ${c}` : ''}`);
+    const money = (v: number | null, c?: string | null) => (v === null || v === undefined ? undefined : `${fmtNum(v)}${c ? ` ${c}` : ''}`);
     const extraOf = (m: any, kind: string, amount: string | undefined, vendor?: string) => ({ job: m.job_no, amount,
       peek: ['waiting', 'pending'].includes(m.status) && amount ? { kind, rows: [[tx('Number'), m.number], [tx('Project'), m.job_no ?? '—'], ...(vendor ? [[tx('Vendor'), vendor] as [string, string]] : [])] as [string, string][] } : undefined });
     recent.push({ title: tx('Recent requisitions'), href: '/app/requisitions', rows: (mrs ?? []).map((m: any) => ({ ...extraOf(m, tx('Material requisition'), money(m.est_total)), href: `/app/requisitions/${m.id}`, code: m.number, text: m.title, s: m.status, sl: STATUS[m.status]?.label, when: m.created_at })) });

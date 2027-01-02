@@ -4,11 +4,10 @@ import DateField from '@/components/DateField';
 import Files from '@/components/Files';
 import { Empty, Field, Pill, Props, SidePanel, Stat, StatGrid, StatusTabs, Timeline, MoreFields, Select, type Tone } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDay, fmtNum, fmtMoney } from '@/lib/format';
+import { fmtDay, fmtNum, fmtMoney, amountInput } from '@/lib/format';
 import { CASE_KINDS, CASE_STATUS, CASE_STEPS } from '@/lib/claims';
 import { leftOf, loadPeople, loadProjectNames } from '@/lib/claims-server';
 import { fetchAll } from '@/lib/fetch-all';
-import { numberInput } from '@/lib/number';
 import { todayIst } from '@/lib/day';
 import MoreRows from '@/components/MoreRows';
 import { firstRows } from '@/lib/first-rows';
@@ -31,7 +30,7 @@ export default async function Cases(props: { searchParams: Promise<{ all?: strin
   ]);
   const tab = searchParams.tab ?? 'open', qs = (o: Record<string, string | undefined>) => { const u = new URLSearchParams(); Object.entries({ tab: searchParams.tab, ...o }).forEach(([k, v]) => v && u.set(k, v)); return `/app/contracts/cases?${u}`; };
   const open = data.filter((c) => c.status === 'open'), rows = (tab === 'open' ? open : tab === 'done' ? data.filter((c) => c.status !== 'open') : data).sort((a, b) => (a.next_on ?? '9999').localeCompare(b.next_on ?? '9999') || b.opened_on.localeCompare(a.opened_on));
-  const total = (list: any[], k: 'amount' | 'provision') => { const m = new Map<string, number>(); for (const c of list) if (Number(c[k])) m.set(c.currency, (m.get(c.currency) ?? 0) + Number(c[k])); return Array.from(m).sort((a, b) => b[1] - a[1]).map(([c, v]) => `${fmtNum(v, 0)} ${c}`); };
+  const total = (list: any[], k: 'amount' | 'provision') => { const m = new Map<string, number>(); for (const c of list) if (Number(c[k])) m.set(c.currency, (m.get(c.currency) ?? 0) + Number(c[k])); return Array.from(m).sort((a, b) => b[1] - a[1]).map(([c, v]) => `${fmtNum(v)} ${c}`); };
   const against = open.filter((c) => c.our_side === 'respondent'), ours = open.filter((c) => c.our_side === 'claimant'), next = open.filter((c) => c.next_on && c.next_on >= today).sort((a, b) => a.next_on.localeCompare(b.next_on)), none = open.filter((c) => !c.next_on || c.next_on < today);
   const sel = data.find((c) => c.id === searchParams.id), T = (l: string[]) => l[0] ?? '—';
   const Form = ({ c }: { c?: any }) => (
@@ -42,7 +41,7 @@ export default async function Cases(props: { searchParams: Promise<{ all?: strin
       <Field label={tx('Project')}><ProjectSelect list={projects.list} value={c?.project_id} /></Field>
       <Field label={tx('What it is about')} required wide><textarea name="subject" required rows={2} maxLength={500} defaultValue={c?.subject ?? ''} className="input" /></Field>
       <Field label={tx('Opened on')}><DateField name="opened_on" defaultValue={c?.opened_on ?? today} /></Field>
-      <Field label={tx('Amount at stake')}><input name="amount" inputMode="decimal" defaultValue={numberInput(c?.amount)} className="input" /></Field>
+      <Field label={tx('Amount at stake')}><input name="amount" inputMode="decimal" defaultValue={amountInput(c?.amount, 6)} className="input" /></Field>
       <Field label={tx('Currency')}><Select name="currency" defaultValue={c?.currency ?? 'TRY'} className="input">{['TRY', 'USD', 'EUR', 'RUB', 'IQD'].map((x) => <option key={x}>{x}</option>)}</Select></Field>
       <Field label={tx('Risk of losing')}><Select name="risk" defaultValue={c?.risk ?? 'medium'} className="input">{Object.keys(RISK).map((k) => <option key={k} value={k}>{RISK[k][0]}</option>)}</Select></Field>
       <Field label={tx('Next date')}><DateField name="next_on" defaultValue={c?.next_on ?? ''} /></Field>
@@ -53,7 +52,7 @@ export default async function Cases(props: { searchParams: Promise<{ all?: strin
         <Field label={tx('Court or board')}><input name="forum" maxLength={200} defaultValue={c?.forum ?? ''} className="input" /></Field>
         <Field label={tx('File number')}><input name="file_no" maxLength={80} defaultValue={c?.file_no ?? ''} className="input" /></Field>
         <Field label={tx('Lawyer')}><input name="lawyer" maxLength={160} defaultValue={c?.lawyer ?? ''} className="input" /></Field>
-        <Field label={tx('Set aside in the books')}><input name="provision" inputMode="decimal" defaultValue={numberInput(c?.provision)} className="input" /></Field>
+        <Field label={tx('Set aside in the books')}><input name="provision" inputMode="decimal" defaultValue={amountInput(c?.provision, 6)} className="input" /></Field>
         <Field label={tx('In charge')}><PeopleSelect name="owner_id" list={people.list} value={c?.owner_id} /></Field>
       </MoreFields>
       <button className="btn-gold sm:col-span-2">{tx('Save')}</button>
@@ -77,8 +76,8 @@ export default async function Cases(props: { searchParams: Promise<{ all?: strin
             <tr key={c.id}>
               <td className="min-w-[260px]"><Link href={qs({ id: c.id })} scroll={false} className="font-medium hover:text-gold">{c.other_party}</Link><span className="line-clamp-1 block text-[12px] text-muted">{c.subject}</span><span className="block text-[11px] text-muted">{[c.number, CASE_KINDS[c.kind], c.our_side === 'claimant' ? tx('We started it') : tx('Against us'), p?.job_no].filter(Boolean).join(' · ')}</span></td>
               <td className="min-w-[170px]">{c.status !== 'open' ? '—' : c.next_on ? <><Left days={leftOf(c.next_on, today)} /><span className="mt-0.5 block text-[11px] text-muted">{fmtDay(c.next_on)}{c.next_what ? ` · ${c.next_what}` : ''}</span></> : <span className="text-[13px] text-warn">{tx('No date entered')}</span>}</td>
-              <td className="num whitespace-nowrap">{c.amount ? `${fmtNum(c.amount, 0)} ${c.currency}` : '—'}</td><td>{c.status === 'open' ? <Pill tone={RISK[c.risk][1]}>{RISK[c.risk][0]}</Pill> : '—'}</td>
-              <td className={`num whitespace-nowrap ${c.status === 'open' && c.risk === 'high' && !c.provision ? 'text-danger' : ''}`}>{c.provision ? `${fmtNum(c.provision, 0)} ${c.currency}` : '—'}</td><td className="text-[13px]">{c.lawyer ?? '—'}</td><td><Pill tone={DONE[c.status]}>{CASE_STATUS[c.status]}</Pill></td>
+              <td className="num whitespace-nowrap">{c.amount ? `${fmtNum(c.amount)} ${c.currency}` : '—'}</td><td>{c.status === 'open' ? <Pill tone={RISK[c.risk][1]}>{RISK[c.risk][0]}</Pill> : '—'}</td>
+              <td className={`num whitespace-nowrap ${c.status === 'open' && c.risk === 'high' && !c.provision ? 'text-danger' : ''}`}>{c.provision ? `${fmtNum(c.provision)} ${c.currency}` : '—'}</td><td className="text-[13px]">{c.lawyer ?? '—'}</td><td><Pill tone={DONE[c.status]}>{CASE_STATUS[c.status]}</Pill></td>
             </tr>); })}</tbody>
         </table><MoreRows of={rows.length} />{!rows.length && <Empty title={tx('No files here')} />}</div>
       </div>

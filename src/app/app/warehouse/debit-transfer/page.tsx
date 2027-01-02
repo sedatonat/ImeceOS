@@ -4,8 +4,7 @@ import { PageHead } from '@/components/Shell';
 import { Empty, WizardSteps } from '@/components/ui';
 import DateField from '@/components/DateField';
 import { requireActive } from '@/lib/session';
-import { fmtNum } from '@/lib/format';
-import { numberInput } from '@/lib/number';
+import { fmtNum, amountInput } from '@/lib/format';
 import { transferDebit } from '../ext-actions';
 import { todayIst } from '@/lib/day';
 
@@ -49,8 +48,8 @@ export default async function DebitTransfer(props: { searchParams: Promise<Recor
         ) : (
           <form action={transferDebit} className="card overflow-x-auto p-2"><Keep />
             <p className="p-3 text-sm">{g('from_user')} → {g('to_user')}</p>
-            <table className="tbl min-w-full"><thead><tr><th>{tx('Select')}</th><th>{tx('Issue / custody #')}</th><th>{tx('Reserve #')}</th><th>{tx('Item name')}</th><th>{tx('Serial #')}</th><th>{tx('Warehouse')}</th><th className="text-end">{tx('Open quantity')}</th><th>{tx('Transfer quantity')}</th></tr></thead>
-              <tbody>{open.map((o) => <tr key={o.id}><td><input type="checkbox" name="ref" value={o.id} /></td><td className="font-mono">{o.stock_docs?.number}</td><td className="font-mono">{o.inventory_items?.inv_no}</td><td>{o.inventory_items?.description}</td><td>{o.serial_no ?? '—'}</td><td>{o.warehouses?.code}</td><td className="num">{fmtNum(o.left, 3)} {o.inventory_items?.unit}</td><td><input name={'q_' + o.id} defaultValue={numberInput(o.left)} className="input !w-24 !py-1" /></td></tr>)}</tbody></table>
+            <table className="tbl min-w-full"><thead><tr><th>{tx('Select')}</th><th>{tx('Issue / custody #')}</th><th>{tx('Reserve #')}</th><th>{tx('Item name')}</th><th>{tx('Serial #')}</th><th>{tx('Warehouse')}</th><th className="text-end">{tx('Open quantity')}</th><th className="text-end">{tx('Transfer quantity')}</th></tr></thead>
+              <tbody>{open.map((o) => <tr key={o.id}><td><input type="checkbox" name="ref" value={o.id} /></td><td className="font-mono">{o.stock_docs?.number}</td><td className="font-mono">{o.inventory_items?.inv_no}</td><td>{o.inventory_items?.description}</td><td>{o.serial_no ?? '—'}</td><td>{o.warehouses?.code}</td><td className="num">{fmtNum(o.left, 3)} {o.inventory_items?.unit}</td><td className="text-end"><input inputMode="decimal" name={'q_' + o.id} defaultValue={amountInput(o.left, 6)} className="input !w-24 !py-1" /></td></tr>)}</tbody></table>
             {!open.length && <Empty compact title={tx('This person holds nothing in custody')} />}
             <div className="flex justify-between border-t border-border p-3"><Link href={`/app/warehouse/debit-transfer?${new URLSearchParams(Object.entries(searchParams).filter(([k, v]) => k !== 'adim' && v) as [string, string][])}`} className="btn-ghost">← {tx('Back')}</Link><button className="btn-gold">{tx('Transfer custody')}</button></div>
           </form>

@@ -23,7 +23,7 @@ import { ChequeForm, PassOn } from './ChequeForm';
 
 type SP = { all?: string; v?: string; id?: string; new?: string; edit?: string };
 const TONE: Record<ChequeState, Tone> = { lost: 'danger', overdue: 'danger', show: 'warn', asked: 'info', pay: 'warn', week: 'gold', later: 'muted', passed_on: 'info', finished: 'muted' };
-const sums = (list: Cheque[]) => { const by = new Map<string, number>(); for (const c of list) by.set(c.currency, (by.get(c.currency) ?? 0) + c.amount); return [...by].sort((a, b) => b[1] - a[1]).map(([c, n]) => `${fmtNum(n, 0)} ${c}`).join(' + ') || '—'; };
+const sums = (list: Cheque[]) => { const by = new Map<string, number>(); for (const c of list) by.set(c.currency, (by.get(c.currency) ?? 0) + c.amount); return [...by].sort((a, b) => b[1] - a[1]).map(([c, n]) => `${fmtNum(n)} ${c}`).join(' + ') || '—'; };
 
 /** Cheques and notes, both ways: where each one is, until when it can be shown, and which invoice it paid. */
 export default async function Cheques(props: { searchParams: Promise<SP> }) {

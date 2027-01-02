@@ -1,3 +1,4 @@
+import { amountInput } from '@/lib/format';
 import { canWrite } from '@/lib/rights';
 import { tx, sys } from '@/lib/tx';
 import Link from 'next/link';
@@ -33,9 +34,9 @@ export default async function Settings(props: { searchParams: Promise<{ c?: stri
             <div className="grid gap-2 md:grid-cols-3">
               <Field l={tx('Name')} className="md:col-span-2"><input name="name" defaultValue={c.name} className="input" /></Field>
               <Field l={tx('Rent basis')}><Select name="charge_basis" defaultValue={c.charge_basis} className="input">{['HOUR', 'DAY', 'MONTH'].map((k) => <option key={k} value={k}>{BASIS[k]}</option>)}</Select></Field>
-              <Field l={tx('Hourly')}><input name="rate_hour" defaultValue={numberInput(c.rate_hour)} className="input" /></Field><Field l={tx('Standby / h')}><input name="rate_standby_hour" defaultValue={numberInput(c.rate_standby_hour)} className="input" /></Field><Field l={tx('Shift hours (utilisation)')}><input name="shift_hours" defaultValue={numberInput(c.shift_hours)} className="input" /></Field>
-              <Field l={tx('Daily')}><input name="rate_day" defaultValue={numberInput(c.rate_day)} className="input" /></Field><Field l={tx('Monthly')}><input name="rate_month" defaultValue={numberInput(c.rate_month)} className="input" /></Field><Field l={tx('Currency')}><input disabled value={c.currency} className="input" /></Field>
-              <Field l={tx('PM interval (hours)')}><input name="pm_hours" defaultValue={numberInput(c.pm_hours)} className="input" /></Field><Field l={tx('PM interval (days)')}><input name="pm_days" defaultValue={numberInput(c.pm_days)} className="input" /></Field><Field l={tx('Statutory periodic check (months)')}><input name="periodic_months" defaultValue={numberInput(c.periodic_months)} className="input" /></Field>
+              <Field l={tx('Hourly')}><input inputMode="decimal" name="rate_hour" defaultValue={amountInput(c.rate_hour, 6)} className="input" /></Field><Field l={tx('Standby / h')}><input inputMode="decimal" name="rate_standby_hour" defaultValue={amountInput(c.rate_standby_hour, 6)} className="input" /></Field><Field l={tx('Shift hours (utilisation)')}><input inputMode="decimal" name="shift_hours" defaultValue={amountInput(c.shift_hours, 6)} className="input" /></Field>
+              <Field l={tx('Daily')}><input inputMode="decimal" name="rate_day" defaultValue={amountInput(c.rate_day, 6)} className="input" /></Field><Field l={tx('Monthly')}><input inputMode="decimal" name="rate_month" defaultValue={amountInput(c.rate_month, 6)} className="input" /></Field><Field l={tx('Currency')}><input disabled value={c.currency} className="input" /></Field>
+              <Field l={tx('PM interval (hours)')}><input inputMode="decimal" name="pm_hours" defaultValue={amountInput(c.pm_hours, 6)} className="input" /></Field><Field l={tx('PM interval (days)')}><input inputMode="numeric" name="pm_days" defaultValue={numberInput(c.pm_days)} className="input" /></Field><Field l={tx('Statutory periodic check (months)')}><input inputMode="numeric" name="periodic_months" defaultValue={numberInput(c.periodic_months)} className="input" /></Field>
             </div>
             <Field l={tx('Operator certificate required')}><Select name="operator_cert" defaultValue={c.operator_cert ?? ''} className="input"><option value="">{tx('Not needed')}</option>{Object.entries(CERT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
             <div><span className="label">{tx('Mandatory documents (lock if missing / expired)')}</span><div className="grid gap-1 sm:grid-cols-2">{Object.entries(DOC_TYPE).filter(([k]) => !['OPERATOR_CERT', 'OTHER', 'MANUAL', 'WARRANTY'].includes(k)).map(([k, l]) => (
@@ -48,9 +49,9 @@ export default async function Settings(props: { searchParams: Promise<{ c?: stri
         <div className="space-y-4">
           <May write={may('@equipment')}><form action={saveSettings} className="card space-y-2 p-4">
             <p className="font-semibold">{tx('General')}</p>
-            <div className="grid grid-cols-2 gap-2"><Field l={tx('Fuel price / lt')}><input name="fuel_amount" defaultValue={numberInput(S.fuel_price?.amount)} className="input" /></Field><Field l={tx('Ccy.')}><input name="fuel_currency" defaultValue={S.fuel_price?.currency ?? 'EUR'} className="input" /></Field></div>
-            <Field l={tx('Document warning window (days)')}><input name="expiry_warn_days" defaultValue={numberInput(S.expiry_warn_days ?? 30)} className="input" /></Field>
-            <div className="grid grid-cols-2 gap-2"><Field l={tx('Idle: last N days')}><input name="idle_days" defaultValue={numberInput(S.idle_rule?.days ?? 7)} className="input" /></Field><Field l={tx('below avg. h / day')}><input name="idle_avg" defaultValue={numberInput(S.idle_rule?.avg_hours ?? 2)} className="input" /></Field></div>
+            <div className="grid grid-cols-2 gap-2"><Field l={tx('Fuel price / lt')}><input inputMode="decimal" name="fuel_amount" defaultValue={amountInput(S.fuel_price?.amount, 6)} className="input" /></Field><Field l={tx('Ccy.')}><input name="fuel_currency" defaultValue={S.fuel_price?.currency ?? 'EUR'} className="input" /></Field></div>
+            <Field l={tx('Document warning window (days)')}><input inputMode="numeric" name="expiry_warn_days" defaultValue={numberInput(S.expiry_warn_days ?? 30)} className="input" /></Field>
+            <div className="grid grid-cols-2 gap-2"><Field l={tx('Idle: last N days')}><input inputMode="numeric" name="idle_days" defaultValue={numberInput(S.idle_rule?.days ?? 7)} className="input" /></Field><Field l={tx('below avg. h / day')}><input inputMode="decimal" name="idle_avg" defaultValue={amountInput(S.idle_rule?.avg_hours ?? 2, 6)} className="input" /></Field></div>
             <button className="btn-gold w-full">{tx('Save')}</button>
           </form></May>
           <section className="card space-y-2 p-4 text-[13px]">

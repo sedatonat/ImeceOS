@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { tx, L, uiLocale } from './tx';
+import { tx, L } from './tx';
 import { LC } from './tx-labels';
-import { fmtDay, fmtMoney } from './format';
+import { fmtDay, fmtMoney, fmtNum } from './format';
 import { addDays } from './claims';
 import { parseNumber, plainNumber } from './number';
 import { low, readDay } from './paste';
@@ -148,7 +148,7 @@ export async function runGrid(supabase: SupabaseClient, def: GridDef, sp: Params
 export function cellText(c: Col, v: any) {
   if (v === null || v === undefined || v === '') return '';
   if (c.plain) return String(v);
-  if (c.type === 'num') return c.money ? fmtMoney(v, c.digits ?? 2) : Number(v).toLocaleString(uiLocale(), { maximumFractionDigits: c.digits ?? 2 });
+  if (c.type === 'num') return c.money ? fmtMoney(v, c.digits ?? 2) : fmtNum(v, c.digits ?? 2);
   if (c.type === 'date') return fmtDay(v);
   if (c.type === 'bool') return v ? tx('Yes') : tx('No');
   if (c.type === 'select') return c.options?.find(([k]) => k === String(v))?.[1] ?? String(v);

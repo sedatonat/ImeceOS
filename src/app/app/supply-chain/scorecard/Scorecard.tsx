@@ -5,8 +5,7 @@ import { PageTitle } from '../PageTitle';
 import { useUrlState } from '../parts';
 import { saveScoreTarget } from './actions';
 import { Empty, Pill, Section, type Tone } from '@/components/ui';
-import { fmtNum } from '@/lib/format';
-import { numberInput } from '@/lib/number';
+import { fmtNum, amountInput } from '@/lib/format';
 import { health, monthName, percent, type Direction, type Health } from '@/lib/supply-chain';
 import { tx } from '@/lib/tx';
 
@@ -35,7 +34,7 @@ function Trend({ months, target, month }: { months: Month[]; target: number; mon
   const W = 420, H = 170, L = 34, B = 26, x = (i: number) => L + 8 + (i * (W - L - 20)) / (months.length - 1), y = (v: number) => 8 + (1 - v / 100) * (H - B - 8), sel = months[Math.min(at, months.length - 1)];
   return (
     <>
-      <p className="text-[13px]"><b className="font-semibold">{percent(sel.otif, 1)}</b> <span className="text-muted">{monthName(sel.month, 'long')} {sel.month.slice(0, 4)}, {tx('{n} deliveries', { n: fmtNum(sel.n) })}{sel.month === month && ` · ${tx('month not finished')}`}</span></p>
+      <p className="text-[13px]"><b className="font-semibold">{percent(sel.otif, 1)}</b> <span className="text-muted">{monthName(sel.month, 'long')} {sel.month.slice(0, 4)}, {tx('{n} deliveries', { n: fmtNum(sel.n, 0) })}{sel.month === month && ` · ${tx('month not finished')}`}</span></p>
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full max-w-[560px]" role="img" aria-label={tx('Delivered in full and on time, by month')} onPointerLeave={() => setAt(months.length - 1)}>
         {[0, 25, 50, 75, 100].map((v) => <g key={v}><line x1={L} x2={W} y1={y(v)} y2={y(v)} className="stroke-border" /><text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize="11" className="fill-muted">{v}</text></g>)}
         <line x1={L} x2={W} y1={y(target)} y2={y(target)} className="stroke-ok" strokeWidth="2" />
@@ -94,8 +93,8 @@ export default function Scorecard({ metrics, months, month, canEdit }: { metrics
             {canEdit ? (
               <form key={`${sel.code}${sel.target}${sel.alarm}`} action={saveScoreTarget} className="flex flex-wrap items-end gap-3">
                 <input type="hidden" name="code" value={sel.code} /><input type="hidden" name="direction" value={sel.dir} />
-                <label className="w-28 text-[12px] text-muted">{tx('Target')}<input name="target" inputMode="decimal" defaultValue={numberInput(sel.target)} required className="input mt-1" /></label>
-                <label className="w-28 text-[12px] text-muted">{tx('Alarm value')}<input name="alarm" inputMode="decimal" defaultValue={numberInput(sel.alarm)} required className="input mt-1" /></label>
+                <label className="w-28 text-[12px] text-muted">{tx('Target')}<input name="target" inputMode="decimal" defaultValue={amountInput(sel.target, 6)} required className="input mt-1" /></label>
+                <label className="w-28 text-[12px] text-muted">{tx('Alarm value')}<input name="alarm" inputMode="decimal" defaultValue={amountInput(sel.alarm, 6)} required className="input mt-1" /></label>
                 <button className="btn-gold">{tx('Save')}</button>
               </form>
             ) : <p className="text-[13px]">{tx('Target {t}, alarm {a}', { t: show(sel, sel.target), a: show(sel, sel.alarm) })}</p>}

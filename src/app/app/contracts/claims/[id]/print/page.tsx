@@ -29,7 +29,7 @@ export default async function ClaimPrint(props: { params: Promise<{ id: string }
       <H>{tx('Order of events')}</H>
       <div className="overflow-x-auto print:overflow-visible"><table className="tbl w-full"><tbody>{events.map((e, i) => <tr key={i}><td className="w-28 whitespace-nowrap">{fmtDay(e.on)}</td><td>{e.what}</td><td className="w-40 text-muted">{e.ref}</td></tr>)}</tbody></table></div>
       <H>{tx('What the site recorded')}</H>
-      <p className="mb-2 text-[13px]">{tx('{a} to {b}: {h} hours stopped, {d} working days lost, {m} man-hours and {s} machine hours waited.', { a: fmtDay(from), b: fmtDay(to), h: fmtNum(sum.hours, 0), d: fmtNum(sum.lost, 1), m: fmtNum(sum.manHours, 0), s: fmtNum(sum.standby, 0) })}</p>
+      <p className="mb-2 text-[13px]">{tx('{a} to {b}: {h} hours stopped, {d} working days lost, {m} man-hours and {s} machine hours waited.', { a: fmtDay(from), b: fmtDay(to), h: fmtNum(sum.hours), d: fmtNum(sum.lost, 1), m: fmtNum(sum.manHours), s: fmtNum(sum.standby) })}</p>
       <div className="overflow-x-auto print:overflow-visible"><table className="tbl w-full"><thead><tr><th>{tx('Day')}</th><th>{tx('What the daily report says')}</th><th className="num">{tx('Hours stopped')}</th><th className="num">{tx('People on site')}</th></tr></thead>
         <tbody>{days.map((d) => <tr key={d.day}><td className="whitespace-nowrap">{fmtDay(d.day)}</td><td>{[d.weather, d.delays].filter(Boolean).join(' · ') || '—'}</td><td className="num">{fmtNum(d.stopped, 1)}</td><td className="num">{fmtNum(d.people, 0)}</td></tr>)}</tbody></table></div>
       <p className="mt-8 text-[11px] text-muted">{tx('Read from the records of ImeceOS; the daily reports themselves are the originals.')}</p>

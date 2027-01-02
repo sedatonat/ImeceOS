@@ -1,12 +1,11 @@
 import { canWrite } from '@/lib/rights';
 import { May } from '@/components/ui';
-import { numberInput } from '@/lib/number';
 import DateField from '@/components/DateField';
 import { tx, L } from '@/lib/tx';
 import Link from 'next/link';
 import PoChangeLog from '@/components/PoChangeLog';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { fmtDate, fmtDateTime, fmtNum, fmtMoney, STATUS } from '@/lib/format';
+import { fmtDate, fmtDateTime, fmtNum, fmtMoney, STATUS, amountInput } from '@/lib/format';
 import { SH_STATUS } from '@/app/app/shipments/meta';
 import { displayName } from '@/lib/session';
 import {
@@ -89,11 +88,11 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
           {(lines ?? []).map((l) => (
             <form key={l.id} action={quickEditLine} className="grid items-end gap-1.5 rounded-lg border border-border/60 p-2 text-[12px] sm:grid-cols-12">
               <H t={t} id={id} /><input type="hidden" name="id" value={l.id} />
-              <span className="font-mono sm:col-span-1">{fmtNum(l.item_no)}</span>
+              <span className="font-mono sm:col-span-1">{fmtNum(l.item_no, 0)}</span>
               <input name="description" defaultValue={l.description} className="input sm:col-span-3" disabled={!editable} />
-              <input name="qty" defaultValue={numberInput(l.qty)} className="input" disabled={!editable} />
+              <input inputMode="decimal" name="qty" defaultValue={amountInput(l.qty, 6)} className="input" disabled={!editable} />
               <input name="unit" defaultValue={l.unit} className="input" disabled={!editable} />
-              <input name="unit_price" defaultValue={numberInput(t === 'po' ? l.unit_price : l.est_unit_price)} placeholder={tx('price')} className="input" disabled={!editable} />
+              <input inputMode="decimal" name="unit_price" defaultValue={amountInput(t === 'po' ? l.unit_price : l.est_unit_price, 6)} placeholder={tx('price')} className="input" disabled={!editable} />
               <input name="cost_code" defaultValue={l.cost_code ?? ''} placeholder={tx('cost')} className="input" disabled={!editable} />
               <input name="wps_code" defaultValue={l.wps_code ?? ''} placeholder="WPS" className="input" disabled={!editable} />
               <input name="tag_no" defaultValue={l.tag_no ?? ''} placeholder={tx('tag (item)')} className="input" disabled={!editable} />
@@ -283,7 +282,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
         </div>
         {v === 'satir' && (
           <form className="mt-3 flex gap-2"><input type="hidden" name="sekme" value="gecmis" /><input type="hidden" name="gecmis" value="satir" />
-            <select name="satir" defaultValue={sp.satir} className="input max-w-md">{(lines ?? []).map((l) => <option key={l.id} value={l.id}>{fmtNum(l.item_no)} · {l.description}</option>)}</select>
+            <select name="satir" defaultValue={sp.satir} className="input max-w-md">{(lines ?? []).map((l) => <option key={l.id} value={l.id}>{fmtNum(l.item_no, 0)} · {l.description}</option>)}</select>
             <button className="btn-ghost">{tx('Show')}</button></form>
         )}
         <div className="overflow-x-auto"><table className="tbl mt-3"><thead><tr><th>{tx('Date and time')}</th><th>{tx('Person')}</th><th>{tx('Action')}</th><th>{tx('Row')}</th><th>{tx('Changed fields')}</th></tr></thead>
@@ -294,7 +293,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
               <tr key={h.id}>
                 <td className="whitespace-nowrap text-[12px]">{fmtDateTime(h.at)}</td><td className="text-[12px]">{who(h.actor)}</td>
                 <td><span className={`pill ${h.op === 'delete' ? 'border-danger/50 text-danger' : h.op === 'add' ? 'border-ok/50 text-ok' : 'border-warn/50 text-warn'}`}>{ops()[h.op] ?? h.op}</span></td>
-                <td className="text-[12px]"><span className="font-mono">{fmtNum((a.item_no ?? b.item_no))}</span> {a.description ?? b.description}</td>
+                <td className="text-[12px]"><span className="font-mono">{fmtNum((a.item_no ?? b.item_no), 0)}</span> {a.description ?? b.description}</td>
                 <td className="text-[12px]">{changed.map((k) => <span key={k} className="me-2 inline-block"><span className="text-muted">{k}:</span> <span className="line-through opacity-60">{String(b[k] ?? '—')}</span> → {String(a[k] ?? '—')}</span>)}</td>
               </tr>);
           })}</tbody></table></div>
@@ -310,7 +309,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
         <p className="kicker">{tx('Order lines opened from this requisition')}</p>
         <div className="overflow-x-auto"><table className="tbl mt-3"><thead><tr><th>{tx('Requisition #')}</th><th>{tx('Order')}</th><th>{tx('Vendor')}</th><th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th><th className="text-end">{tx('Price')}</th></tr></thead>
           <tbody>{(rows ?? []).map((r: any) => (
-            <tr key={r.id}><td className="font-mono">{fmtNum(r.mr_lines?.item_no)}</td><td><Link href={`/app/orders/${r.po_id}`} className="text-gold">{r.po?.number}</Link></td><td>{r.po?.vendors?.name ?? '—'}</td><td>{r.description}</td><td className="text-end">{fmtNum(r.qty, 3)} {r.unit}</td><td className="text-end">{fmtMoney(r.unit_price, 4)}</td></tr>
+            <tr key={r.id}><td className="font-mono">{fmtNum(r.mr_lines?.item_no, 0)}</td><td><Link href={`/app/orders/${r.po_id}`} className="text-gold">{r.po?.number}</Link></td><td>{r.po?.vendors?.name ?? '—'}</td><td>{r.description}</td><td className="text-end">{fmtNum(r.qty, 3)} {r.unit}</td><td className="text-end">{fmtMoney(r.unit_price, 4)}</td></tr>
           ))}</tbody></table></div>
         {!rows?.length && <p className="mt-3 text-sm text-muted">{tx('No orders yet.')}</p>}
       </section>
@@ -444,7 +443,7 @@ export default async function DocExtras({ supabase, t, doc, tab, sp }: { supabas
             const wd = (inv ?? []).filter((x: any) => p.some((y: any) => y.id === x.po_line_id)).reduce((a: number, x: any) => a + Number(x.withdrawn), 0);
             const rem = l.deleted ? 0 : Number(l.qty) - ord;
             const st = l.deleted ? tx('Deleted') : rec >= Number(l.qty) ? tx('Received in full') : rec > 0 ? tx('Partly received') : ord >= Number(l.qty) ? tx('On order') : ord > 0 ? tx('Partly ordered') : r.length ? tx('Out for quotation') : tx('Awaiting order');
-            return <tr key={l.id} className={l.deleted ? 'line-through opacity-60' : ''}><td className="font-mono">{fmtNum(l.item_no)}</td><td>{l.rev}</td><td>{l.description}</td><td className="text-end">{fmtNum(l.qty, 3)} {l.unit}</td>
+            return <tr key={l.id} className={l.deleted ? 'line-through opacity-60' : ''}><td className="font-mono">{fmtNum(l.item_no, 0)}</td><td>{l.rev}</td><td>{l.description}</td><td className="text-end">{fmtNum(l.qty, 3)} {l.unit}</td>
               <td className="text-[11px]">{r.map((x: any) => x.rfq?.number).join(', ') || '—'}</td><td className="text-end">{fmtNum(ord, 3)}</td><td className="text-[11px]">{p.map((x: any) => x.po?.number).join(', ') || '—'}</td>
               <td className="text-end">{fmtNum(rec, 3)}</td><td className="text-end">{fmtNum(wd, 3)}</td><td className={`text-end ${rem > 0 ? 'text-warn' : ''}`}>{fmtNum(rem, 3)}</td><td>{fmtDate(l.ros_date)}</td><td className="text-[12px]">{st}</td></tr>;
           })}</tbody></table>

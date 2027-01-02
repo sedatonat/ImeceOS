@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { pctText } from '@/lib/format';
-import { tx, uiLocale } from '@/lib/tx';
+import { pctText, fmtNum } from '@/lib/format';
+import { tx } from '@/lib/tx';
 
 /** Project picker + page-specific filters (GET form). */
 export type CurSel = { cur: string; projectCur: string; companyCur: string; pb: string; kur?: string };
@@ -27,6 +27,6 @@ export function Help({ children }: { children: ReactNode }) {
   );
 }
 
-export const N0 = (v?: number | null) => (v === null || v === undefined || !isFinite(v) ? '—' : Math.round(v).toLocaleString(uiLocale()));
+export const N0 = (v?: number | null) => (v === null || v === undefined || !isFinite(v) ? '—' : fmtNum(v));
 export const Nz = (v?: number | null) => (!v || Math.abs(v) < 0.5 ? '—' : N0(v));
-export const P0 = (v?: number | null) => (v === null || v === undefined || !isFinite(v) ? '—' : pctText((v * 100).toLocaleString(uiLocale(), { maximumFractionDigits: 0 })));
+export const P0 = (v?: number | null) => (v === null || v === undefined || !isFinite(v) ? '—' : pctText(fmtNum(v * 100)));

@@ -21,14 +21,14 @@ export default function VendorLeague({ vendors, categories, asked }: { vendors: 
   const toggle = (id: string) => { const ids = picked.map((v) => v.id); setRaw((ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id].slice(-MAX)).join(',')); }; // a fourth choice replaces the oldest
   const top = Math.max(1, ...priced.map((v) => v.usd!)) * 1.05, x = (u: number) => Math.sqrt(u / top) * 100, mid = median(priced.map((v) => v.usd!));
   const meet = toMeet(priced);
-  const days = (n: number | null) => (n === null ? '—' : tx('{n} days', { n: fmtNum(n) }));
+  const days = (n: number | null) => (n === null ? '—' : tx('{n} days', { n: fmtNum(n, 0) }));
   const facts: { label: string; value: (v: VendorRow) => number | null; text: (n: number | null, v: VendorRow) => string; best: 'max' | 'min' | null }[] = [
     { label: tx('Delivered in full and on time'), value: (v) => v.otif, text: (n) => percent(n), best: 'max' },
     { label: tx('Average lead time'), value: (v) => v.lead, text: days, best: 'min' },
     { label: tx('Spread of the lead time'), value: (v) => v.spread, text: (n) => `± ${days(n)}`, best: 'min' },
-    { label: tx('Rejected, per million'), value: (v) => v.ppm, text: (n) => (n === null ? '—' : fmtNum(n)), best: 'min' },
+    { label: tx('Rejected, per million'), value: (v) => v.ppm, text: (n) => (n === null ? '—' : fmtNum(n, 0)), best: 'min' },
     { label: tx('Purchases in 12 months'), value: (v) => v.usd, text: shortUsd, best: null },
-    { label: tx('Open orders'), value: (v) => v.open, text: (n) => fmtNum(n ?? 0), best: null },
+    { label: tx('Open orders'), value: (v) => v.open, text: (n) => fmtNum(n ?? 0, 0), best: null },
     { label: tx('Invitations answered with a price'), value: (v) => quoteRate(asked[v.id]), text: (n, v) => (n === null ? '—' : tx('{p} of {n} invitations', { p: percent(n), n: asked[v.id].asked })), best: 'max' },
     { label: tx('Time to the first answer'), value: (v) => asked[v.id]?.hours ?? null, text: answerTime, best: 'min' },
     { label: tx('Auctions won'), value: (v) => asked[v.id]?.won ?? null, text: (n, v) => (asked[v.id]?.auctions ? `${n} / ${asked[v.id].auctions}` : '—'), best: null },

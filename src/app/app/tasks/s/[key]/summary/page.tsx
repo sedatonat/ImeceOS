@@ -55,7 +55,7 @@ export default async function SpaceSummary(props: { params: Promise<{ key: strin
           <p className="font-semibold">{tx('Work types')}</p>
           <ul className="mt-3 space-y-2 text-[13px]">{cat.types.map((ty) => ({ ty, n: items.filter((i) => i.type_code === ty.code).length })).filter((x) => x.n).map((x) => (
             <li key={x.ty.code} className="grid grid-cols-[140px_1fr_40px] items-center gap-2"><span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm" style={{ background: TYPE_COLOR[x.ty.code] ?? '#888' }} />{x.ty.name}</span>
-              <span className="h-2 rounded bg-surface-2"><span className="block h-2 rounded bg-gold/70" style={{ width: `${(x.n / total) * 100}%` }} /></span><span className="text-right text-muted">{pctText(Math.round((x.n / total) * 100))}</span></li>))}</ul>
+              <span className="h-2 rounded bg-surface-2"><span className="block h-2 rounded bg-gold/70" style={{ width: `${(x.n / total) * 100}%` }} /></span><span className="text-right text-muted">{pctText((x.n / total) * 100)}</span></li>))}</ul>
         </section>
       </div>
     </div>

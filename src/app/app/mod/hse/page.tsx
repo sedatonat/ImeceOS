@@ -95,15 +95,15 @@ export default async function HseHome() {
         <StatGrid cols={4}>
           <Stat label={tx('LTIFR (year)')} value={f(Y.ltifr)} icon={ShieldCheck} tone={Number(Y.lti) ? 'danger' : 'ok'} sub={tx('{n} lost-time accidents · per million man-hours', { n: Y.lti ?? 0 })} href="/app/site/isg?t=lti" />
           <Stat label={tx('TRIR (year)')} value={f(Y.trir)} icon={Activity} tone={Number(Y.recordable) ? 'warn' : 'ok'} sub={tx('{n} recordable incidents · per 200,000 man-hours', { n: Y.recordable ?? 0 })} href="/app/site/isg" />
-          <Stat label={tx('Man-hours (year)')} value={fmtNum(Y.man_hours ?? 0, 0)} icon={Timer} sub={tx('from timesheets · lost days {n}', { n: Y.lost_days ?? 0 })} href="/app/site/puantaj" />
-          <Stat label={tx('LTIFR (all time)')} value={f(A.ltifr)} icon={ShieldCheck} sub={tx('TRIR {r} · {h} man-hours', { r: f(A.trir), h: fmtNum(A.man_hours ?? 0, 0) })} />
+          <Stat label={tx('Man-hours (year)')} value={fmtNum(Y.man_hours ?? 0)} icon={Timer} sub={tx('from timesheets · lost days {n}', { n: Y.lost_days ?? 0 })} href="/app/site/puantaj" />
+          <Stat label={tx('LTIFR (all time)')} value={f(A.ltifr)} icon={ShieldCheck} sub={tx('TRIR {r} · {h} man-hours', { r: f(A.trir), h: fmtNum(A.man_hours ?? 0) })} />
         </StatGrid>
         {per.some((x) => Number(x.r?.man_hours) > 0 || Number(x.r?.recordable) > 0) && (
           <Section title={tx('By project (year)')} pad={false}>
             <div className="overflow-x-auto"><table className="tbl min-w-full">
               <thead><tr><th>{tx('Project')}</th><th className="!text-end">{tx('Man-hours')}</th><th className="!text-end">LTI</th><th className="!text-end">{tx('Recordable')}</th><th className="!text-end">LTIFR</th><th className="!text-end">TRIR</th></tr></thead>
               <tbody>{per.filter((x) => Number(x.r?.man_hours) > 0 || Number(x.r?.recordable) > 0).map(({ p, r }) => (
-                <tr key={p.id}><td><Link href={`/app/projects/${p.id}`} className="hover:text-gold">{p.job_no} · {p.name}</Link></td><td className="num">{fmtNum(r?.man_hours ?? 0, 0)}</td><td className="num">{r?.lti ?? 0}</td><td className="num">{r?.recordable ?? 0}</td>
+                <tr key={p.id}><td><Link href={`/app/projects/${p.id}`} className="hover:text-gold">{p.job_no} · {p.name}</Link></td><td className="num">{fmtNum(r?.man_hours ?? 0)}</td><td className="num">{r?.lti ?? 0}</td><td className="num">{r?.recordable ?? 0}</td>
                   <td className={`num ${Number(r?.lti) ? 'text-danger' : ''}`}>{f(r?.ltifr)}</td><td className="num">{f(r?.trir)}</td></tr>))}</tbody>
             </table></div>
           </Section>)}

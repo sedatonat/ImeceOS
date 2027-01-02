@@ -44,7 +44,7 @@ export default async function Effects(props: { searchParams: Promise<SP> }) {
       <div className="space-y-4 p-4 sm:p-6">
         <StatGrid>
           <Stat label={tx('To judge now')} value={of('due').length} icon={ClipboardCheck} tone={of('due').length ? 'warn' : 'ok'} sub={tx('{n} of them came again already', { n: of('due').filter((e) => e.again).length })} href={url({ v: 'due' })} />
-          <Stat label={tx('Came again')} value={seen.length ? pctText(Math.round((again.length / seen.length) * 100)) : '—'} icon={Repeat} tone={seen.length && again.length / seen.length > 0.33 ? 'danger' : undefined} sub={tx('{a} of {b} reports, within {d} days', { a: again.length, b: seen.length, d: rule.window_days })} />
+          <Stat label={tx('Came again')} value={seen.length ? pctText((again.length / seen.length) * 100) : '—'} icon={Repeat} tone={seen.length && again.length / seen.length > 0.33 ? 'danger' : undefined} sub={tx('{a} of {b} reports, within {d} days', { a: again.length, b: seen.length, d: rule.window_days })} />
           <Stat label={tx('Called good, came again')} value={of('back').length} icon={ThumbsDown} tone={of('back').length ? 'danger' : 'ok'} sub={tx('the good result needs a second look')} href={url({ v: 'back' })} />
           <Stat label={tx('What holds best')} value={best ? <span className="text-[17px] leading-snug">{FIX_KIND[best.key as keyof typeof FIX_KIND]}</span> : '—'} icon={ShieldCheck} tone={best ? 'ok' : undefined} sub={best ? tx('{p} of {n} corrections kept the fault away', { p: pctText(best.pct), n: best.n }) : tx('needs five judged reports of one kind')} />
         </StatGrid>

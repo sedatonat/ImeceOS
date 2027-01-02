@@ -1,3 +1,4 @@
+import { fmtMoney } from './format';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Alert } from './alerts';
 import { leafRows, loadCost, loadEvmCosts, thisMonth, type CostData } from './finance';
@@ -41,7 +42,7 @@ export async function evmAlerts(s: SupabaseClient): Promise<Alert[]> {
     for (const pid of pids) {
       const { rows: ev } = evmOf(costs.get(pid)!), th = thresholds((set ?? []).find((x: any) => x.project_id === pid));
       const job = (prj ?? []).find((p: any) => p.id === pid)?.job_no ?? '';
-      for (const r of ev) if (evmFlags(r, th.cpi, th.spi).cpi) rows.push({ label: `${job} · ${r.code}`, sub: tx('CPI {c} below {t} · CV {v}', { c: r.cpi!.toFixed(2), t: th.cpi.toFixed(2), v: Math.round(r.cv ?? 0).toLocaleString() }), href: `/app/cost/earned-value?p=${pid}` });
+      for (const r of ev) if (evmFlags(r, th.cpi, th.spi).cpi) rows.push({ label: `${job} · ${r.code}`, sub: tx('CPI {c} below {t} · CV {v}', { c: r.cpi!.toFixed(2), t: th.cpi.toFixed(2), v: fmtMoney(r.cv ?? 0) }), href: `/app/cost/earned-value?p=${pid}` });
     }
   } catch { /* the alert centre must not break on cost data */ }
   return [{ key: 'evm-cpi', group: tx('Cost'), level: 'r', title: tx('Cost code over-running (CPI below threshold)'), owner: tx('Cost controller · project manager'), why: tx('Earned value is below actual cost: check the % complete, the actuals and the forecast.'), rows }];

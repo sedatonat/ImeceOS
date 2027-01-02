@@ -4,6 +4,7 @@ import '@fontsource-variable/geist/wght.css';
 import './radius.css';
 import './globals.css';
 import FormStay from '@/components/FormStay';
+import NumberBoxes from '@/components/NumberBoxes';
 import VisitPing from '@/components/VisitPing';
 import SiteTrack from '@/components/SiteTrack';
 import { DIM_PALETTE, PALETTES } from '@/lib/palettes';
@@ -38,7 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={lang} dir="ltr" data-palette={pal} data-density={dens} data-motion={mot}>
       {/* Must run before hydration, so a plain blocking script. */}
       {lang === 'tr' && <head><script src={`/api/i18n?v=${process.env.NEXT_PUBLIC_COMMIT_SHA || process.env.NEXT_PUBLIC_BUILD_TIME}`} /></head>}
-      <body className="min-h-screen bg-canvas text-ink">{children}<FormStay /><VisitPing /><SiteTrack /></body>
+      <body className="min-h-screen bg-canvas text-ink">{children}<FormStay /><NumberBoxes /><VisitPing /><SiteTrack /></body>
     </html>
   );
 }

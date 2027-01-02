@@ -11,7 +11,7 @@ import { loadPeople } from '@/lib/claims-server';
 import { todayIst } from '@/lib/day';
 import { loadProjects } from '@/lib/design-server';
 import { fxTo, loadCost, loadRevenue, rollup, totals, wip } from '@/lib/finance';
-import { fmtDay, fmtMoney, fmtNum, pctText } from '@/lib/format';
+import { fmtDay, fmtNum, pctText } from '@/lib/format';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import { tx } from '@/lib/tx';
