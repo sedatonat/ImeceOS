@@ -21,6 +21,7 @@ export type Strike = { bid: number; vendor: string; item: string; reason: string
 export type LogRow = { id: number; at: string; what: string; vendor?: string; item?: string; who?: string; data: Record<string, any> };
 export type AuctionBoard = {
   auction: AuctionRow; engine: Engine; phase: 'draft' | 'waiting' | Phase; now: string; left: number | null; rfq: { number: string; title: string; status: string; project_id: string | null }; due: boolean; /** closed prices exist that nobody may see yet */ hidden: boolean;
+  /** rounds in turn: whose turn it is, and the order of the round */ turn?: { round: number; pos?: number; n: number; vendor?: string; next_in?: number; over: boolean; order: string[] };
   /** the first stage of this one */ parent?: string; /** the second stage that follows */ next?: { id: string; number: string; starts_at: string; status: string };
   /** this person runs it */ mine: boolean; manager: string | null; items: BoardItem[]; firms: AuctionFirm[]; bids: BoardBid[]; strikes: Strike[]; log: LogRow[];
 };
@@ -150,7 +151,8 @@ export function planTexts(a: AuctionRow, engine: Engine): string[] {
   if (engine === 'english' || engine === 'sealed') out.push(tx('Runs for {t}', { t: span(a.duration_s) }));
   if (engine === 'english') out.push(a.ext_max > 0 ? tx('A bid in the last {a} adds {b}, at most {n} times.', { a: span(a.ext_window_s), b: span(a.ext_s), n: a.ext_max }) : tx('It is not extended'), a.step > 0 ? tx('Smallest step {p}', { p: step }) : tx('No smallest step'));
   if (engine === 'dutch' || engine === 'japanese') out.push(tx('The price changes every {t}', { t: span(a.interval_s) }));
-  if (a.rounds > 1) out.push(tx('{n} rounds', { n: a.rounds }));
+  if (engine === 'turns') out.push(tx('{n} rounds in turn, {t} for each firm', { n: a.rounds, t: span(a.interval_s) }), a.step > 0 ? tx('Smallest step {p}', { p: step }) : tx('No smallest step'));
+  if (a.rounds > 1 && engine !== 'turns') out.push(tx('{n} rounds', { n: a.rounds }));
   if (a.kind === 'knockout') out.push(tx('Only the {n} firms with the lowest first prices take part.', { n: a.keep ?? 3 }));
   if (a.kind === 'vickrey') out.push(tx('The winner is paid the second lowest price'));
   if (a.kind === 'two_stage') out.push(tx('Then the best {n} firms: a price that rises from {p} below the best price, every {t}', { n: a.keep ?? 3, p: pctText(fmtNum(a.depth ?? 10)), t: span(a.interval_s) }));

@@ -534,3 +534,36 @@ test('open, then closed: the open part ends at a moment nobody can read; the bes
   await pass(c.id, 310); assert.equal(await call(buyer, 'rfq_auction_tick', c.id), 'ended');
   assert.deepEqual(await winner(second), { v: Beta.v, p: 28000 });
 });
+test('rounds in turn: one firm at a time, the highest price first and the lowest last; the order follows the prices', async () => {
+  const a = await auction({ kind: 'turns', rounds: 2, interval_s: 120 });
+  assert.deepEqual(await raw('select level, rounds, extract(epoch from ends_at - starts_at)::int as s from rfq_auctions where id = $1', [a.id]), { level: 6, rounds: 2, s: 2 * 3 * 120 });
+  const turn = async (f) => (await call(f.u, 'sp_auction', a.r.id)).turn, [item] = a.items;
+  // First prices: Alfa 30,000, Beta 31,000, Gama 32,000. Gama speaks first, Alfa last.
+  { const { next_in, ...t } = await turn(Gama); assert.deepEqual(t, { round: 1, mine: true, n: 3, pos: 1, my_pos: 1, over: false }); assert.ok(next_in > 110 && next_in <= 120); }
+  const wait = await turn(Alfa); assert.deepEqual([wait.mine, wait.my_pos, Math.round(wait.wait / 10)], [false, 3, 24]);
+  assert.deepEqual(await bid(Alfa, item, 29000), { state: 'no', why: 'turn' });
+  assert.equal((await bid(Gama, item, 29500)).state, 'ok');
+  assert.deepEqual(await bid(Gama, item, 29400), { state: 'no', why: 'high', max: 29205 }); assert.equal((await bid(Gama, item, 29000)).state, 'ok', 'within its time a firm may improve its price');
+  await pass(a.id, 125); assert.equal((await turn(Beta)).mine, true); assert.deepEqual(await bid(Gama, item, 29000), { state: 'no', why: 'turn' });
+  assert.deepEqual([(await see(Beta, a)).place, (await see(Beta, a)).best], [3, 29000]);
+  await pass(a.id, 120); assert.equal((await bid(Alfa, item, 29200)).state, 'ok');   // Beta let its turn pass
+  // Round 2: Beta 31,000 first, then Alfa 29,200, then Gama 29,000.
+  await pass(a.id, 120); const t2 = (await board(a)).turn;
+  assert.deepEqual([t2.round, t2.pos, t2.vendor, t2.order], [2, 1, Beta.v, [Beta.v, Alfa.v, Gama.v]]);
+  assert.equal((await bid(Beta, item, 28000)).state, 'ok');
+  await pass(a.id, 120); assert.equal((await turn(Alfa)).mine, true); assert.equal((await bid(Alfa, item, 27900)).state, 'ok');
+  assert.equal((await turn(Beta)).wait, undefined, 'who has spoken in the last round has no turn to wait for');
+  assert.equal(await call(buyer, 'rfq_auction_tick', a.id), 'live');
+  await pass(a.id, 240); assert.equal(await call(buyer, 'rfq_auction_tick', a.id), 'ended');
+  assert.deepEqual(await winner(a), { v: Alfa.v, p: 27900 });
+  assert.deepEqual((await db.query('select stage, count(*)::int n from rfq_bids where auction_id = $1 group by 1 order by 1', [a.id])).rows, [{ stage: 0, n: 3 }, { stage: 1, n: 3 }, { stage: 2, n: 2 }]);
+});
+test('rounds in turn: a pause stops the turn, and a firm that is taken out loses its place in the line', async () => {
+  const a = await auction({ kind: 'turns', rounds: 1, interval_s: 60 });
+  await pass(a.id, 20); await act(a, 'pause', { note: 'A firm lost its connection.' });
+  await pass(a.id, 300); assert.deepEqual([(await board(a)).phase, (await board(a)).turn.vendor], ['paused', Gama.v]);
+  assert.deepEqual(await bid(Gama, a.items[0], 29000), { state: 'no', why: 'paused' });
+  await act(a, 'resume'); assert.equal((await bid(Gama, a.items[0], 29000)).state, 'ok');
+  await act(a, 'out', { vendor: Beta.v, note: 'The firm withdrew its quote by phone.' });
+  const t = (await board(a)).turn; assert.deepEqual([t.n, t.order], [2, [Gama.v, Alfa.v]]);
+});

@@ -4,7 +4,7 @@ import { fmtNum, pctText } from './format';
 import { money, type Engine, type Phase } from './supplier';
 import { L, tx } from './tx';
 
-export type Kind = 'sealed' | 'sealed_rounds' | 'two_envelope' | 'english_price' | 'english_rank' | 'english_beat' | 'traffic_light' | 'dutch' | 'japanese' | 'vickrey' | 'knockout' | 'two_stage' | 'open_sealed';
+export type Kind = 'sealed' | 'sealed_rounds' | 'two_envelope' | 'english_price' | 'english_rank' | 'english_beat' | 'traffic_light' | 'dutch' | 'japanese' | 'vickrey' | 'knockout' | 'two_stage' | 'open_sealed' | 'turns';
 /** `rare`: a kind for a special case. The setup shows these below the usual ones. */
 export const KINDS: { key: Kind; name: string; text: string; when: string; engine: Engine; levels: number[]; level: number; rare?: boolean }[] = L([
   { key: 'english_rank', name: 'English, rank only', text: 'Firms lower their price again and again. Each sees its own place, not the prices of the others.', when: 'The usual choice: at least three firms and a clear specification.', engine: 'english', levels: [0, 1, 2, 3, 4, 5, 6, 7], level: 2 },
@@ -20,6 +20,7 @@ export const KINDS: { key: Kind; name: string; text: string; when: string; engin
   { key: 'knockout', name: 'Elimination', text: 'Only the firms with the lowest first prices take part. The others are out at the start.', when: 'Many firms quoted and only the best ones should compete.', engine: 'english', levels: [0, 1, 2, 3, 4, 5, 6, 7], level: 2, rare: true },
   { key: 'two_stage', name: 'English, then Dutch', text: 'An English auction first. Then the best firms see a price that rises from below the best price; the first one that accepts gets the order.', when: 'Six or more firms, and you think the best ones can still go lower.', engine: 'english', levels: [0, 1, 2, 3, 4, 5, 6, 7], level: 2, rare: true },
   { key: 'open_sealed', name: 'Open, then closed', text: 'The open part ends at a moment nobody knows. Then the best firm and those close to it give one last closed price.', when: 'Firms wait for the last second to bid.', engine: 'english', levels: [0, 1, 2, 3, 4, 5, 6, 7], level: 5, rare: true },
+  { key: 'turns', name: 'Rounds in turn', text: 'A few rounds in which the firms bid one after the other. The firm with the lowest price speaks last.', when: 'Few firms and a calm race: everybody has time to think and to answer.', engine: 'turns', levels: [2, 3, 4, 5, 6, 7], level: 6, rare: true },
 ]);
 export const kindOf = (k: string) => KINDS.find((x) => x.key === k) ?? KINDS[0];
 export const engineOf = (k: string): Engine => kindOf(k).engine;
@@ -49,7 +50,8 @@ export type Rules = { duration_s: number; ext_window_s: number; ext_s: number; e
 /** What a firm knows about its auction (sp_auction). */
 export type Live = {
   id: string; number: string; kind: Kind; engine: Engine; scope: 'total' | 'line' | 'lot'; phase: Phase; now: string; starts_at: string; ends_at?: string; ended_at?: string; left?: number; looking: boolean; currency: string; weight?: number;
-  state: 'in' | 'out'; out_note?: string; /** the buyer gave up the result */ given_up?: boolean; /** the second stage, and the number of the first */ stage?: number; parent?: string; /** a second stage follows, and this firm is not in it */ next?: { number: string; starts_at: string }; accepted_at?: string; level: number; due: boolean; rules: Rules; manager?: string; end_note?: string; items: Item[];
+  state: 'in' | 'out'; out_note?: string; /** the buyer gave up the result */ given_up?: boolean; /** the second stage, and the number of the first */ stage?: number; parent?: string; /** a second stage follows, and this firm is not in it */ next?: { number: string; starts_at: string };
+  /** rounds in turn: whose turn it is. `wait`: seconds until this firm's turn; nothing once it has spoken in the round */ turn?: { round: number; mine: boolean; next_in?: number; wait?: number; n: number; pos?: number; my_pos?: number; over: boolean }; accepted_at?: string; level: number; due: boolean; rules: Rules; manager?: string; end_note?: string; items: Item[];
   /** the last reason the manager wrote for a pause or for more time */ said?: { what: 'paused' | 'longer'; note: string; seconds?: number; at: string };
 };
 export type BidAnswer = { state: 'ok' | 'ask' | 'no'; why?: string; max?: number; price?: number; pct?: number; no?: number };
@@ -73,6 +75,9 @@ export function ruleTexts(a: Pick<Live, 'kind' | 'engine' | 'rules' | 'currency'
     if (a.kind === 'traffic_light') out.push(tx('Green: you are ahead. Yellow: you are close. Red: you are far away.'));
     if (a.kind === 'two_stage') out.push(tx('After the end the best {n} firms go on to a second stage, {t} later.', { n: r.keep ?? 3, t: span(r.gap_s ?? 120) }), tx('There the price starts {p} below the best price and rises every {t}. The first firm that accepts gets the order.', { p: pctText(fmtNum(r.depth ?? 10)), t }), tx('If nobody accepts, the best price of the first stage wins.'));
     if (a.kind === 'open_sealed') out.push(tx('The open part ends at a moment nobody knows, at most {t} after the time on the clock.', { t: span(r.random_s ?? 600) }), tx('Then the firm with the best price and the firms within {p} of it, {n} firms at least, give one last closed price. They have {t} for it.', { p: pctText(fmtNum(r.near ?? 10)), n: r.keep ?? 3, t: span(r.final_s ?? 300) }));
+  } else if (a.engine === 'turns') {
+    out.push(tx('There are {n} rounds. In each one the firms bid one after the other, each within {t}.', { n: r.rounds, t }), tx('The firm with the highest price goes first, the one with the lowest price last.'), r.step > 0 ? tx('A new price must be at least {p} lower than your last one.', { p: step }) : tx('A new price must be lower than your last one.'),
+      tx('You may let a turn pass. Your last price stays valid.'), tx('At the same price, whoever came first is ahead.'));
   } else if (a.engine === 'sealed') {
     out.push(tx('Nobody sees your price before the end, not even the buyer.'), tx('Until the end you can replace your price. The last one counts.'), r.rounds > 1 ? tx('It may not be higher than your price of the round before.') : tx('It may not be higher than your price from the RFQ.'));
     if (r.rounds > 1) out.push(tx('There are {n} rounds. Your last price stays valid if you give no new one.', { n: r.rounds }));
@@ -121,6 +126,7 @@ export function refusal(r: BidAnswer, cur: string): string {
     case 'price': return tx('The price has changed to {m}. Look again and accept it if you want.', { m: money(r.price, cur) });
     case 'round': return tx('This round is over. The price is now {m}.', { m: money(r.price, cur) });
     case 'left': return tx('You did not confirm an earlier round, so you are out.');
+    case 'turn': return tx('It is not your turn now.');
     default: return tx('Enter your price.');
   }
 }

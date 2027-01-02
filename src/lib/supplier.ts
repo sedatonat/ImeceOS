@@ -7,7 +7,7 @@ export type Brief = {
   id: string; number: string; kind: string; engine: Engine; phase: Phase; starts_at: string; ends_at: string | null; accepted: boolean; state: 'in' | 'out'; items: number;
   currency?: string; last?: number; left?: number; place?: number; firms?: number; leads?: number; won?: number; decided?: boolean; given_up?: boolean;
 };
-export type Engine = 'english' | 'sealed' | 'dutch' | 'japanese';
+export type Engine = 'english' | 'sealed' | 'dutch' | 'japanese' | 'turns';
 export type Phase = 'soon' | 'live' | 'paused' | 'closing' | 'between' | 'ended' | 'cancelled';
 export type Result = { state: 'won' | 'lost' | 'cancelled'; place?: number; of?: number; reason?: string; at?: string; items?: number; orders?: string[] };
 export type HomeRfq = {
