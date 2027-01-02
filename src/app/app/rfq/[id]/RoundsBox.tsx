@@ -24,7 +24,7 @@ export default async function RoundsBox({ supabase, rfqId, open, names }: { supa
       {stale && <p className="rounded-lg border border-warn/50 px-3 py-2 text-[12px] text-warn">{tx('The requisition {a} was revised (Rev {b}) after round {c} (Rev {d}). Open a new round so vendors quote the revised lines.', { a: stale.mr_number, b: stale.mr_rev, c: stale.round_no, d: stale.round_mr_rev })}</p>}
       {(fx ?? []).length > 0 && (
         <div className="space-y-1 rounded-lg border border-warn/50 px-3 py-2 text-[12px]">
-          <p className="text-warn">{tx('These quotes are older than 14 days and their exchange rate has not been refreshed. Update the rate on the Weighted evaluation tab, or confirm that it is still valid.')}</p>
+          <p className="text-warn">{tx('These quotes are older than 14 days and their exchange rate has not been refreshed. Update the rate in the weighted evaluation above, or confirm that it is still valid.')}</p>
           {(fx ?? []).map((x: any) => <form key={x.vendor_id + x.currency} action={confirmFx} className="flex items-center gap-2"><input type="hidden" name="rfq_id" value={rfqId} /><input type="hidden" name="vendor_id" value={x.vendor_id} /><span className="flex-1">{names[x.vendor_id] ?? '—'} · {x.currency} · {tx('{a} days old', { a: x.age_days })}</span><button className="btn-ghost !py-0.5 text-[12px]">{tx('Rate is still valid')}</button></form>)}
         </div>
       )}

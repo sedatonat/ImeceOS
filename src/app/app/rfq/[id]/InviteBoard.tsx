@@ -15,7 +15,6 @@ import Candidates from './Candidates';
 import FirmPanel from './FirmPanel';
 import InviteHead from './InviteHead';
 import InviteTable from './InviteTable';
-import RfqFiles from './RfqFiles';
 
 const at = (v: string) => `${fmtDay(v)} ${fmtTime(v)}`;
 
@@ -46,7 +45,6 @@ export default async function InviteBoard({ supabase, r, lines: rows, sp }: { su
         <section className="card flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-4"><Flag size={22} aria-hidden className="text-muted" /><div className="min-w-0 flex-1 basis-72"><h2 className="text-[15px]">{r.results_sent_at ? tx('The firms know the result') : tx('The firms do not know the result yet')}</h2><p className="text-muted">{r.results_sent_at ? tx('Told on {when}. Each firm sees its own place and the reason, never another name or price.', { when: at(r.results_sent_at) }) : tx('Each firm will see its own place and the reason, never another name or price.')}</p></div>
           {!r.results_sent_at && write && <form action={sendResults}><input type="hidden" name="rfq_id" value={r.id} /><button className="btn-gold">{tx('Tell {n} firms the result', { n: told })}</button></form>}</section>)}
       <InviteTable rfq={r.id} start={board} lines={lines} offers={offers.map((o) => [o.vendor_id, o.lines])} candidates={open && scope !== 'approved' ? candidates : []} view={kept('rfq.invite_view') === 'item' ? 'item' : 'table'} open={open} may={write} base={base} least={(policy as any)?.min_quotes ?? 3} prices={`/app/rfq/${r.id}?sekme=teklif`} />
-      <RfqFiles supabase={supabase} rfq={r.id} may={write} back={`/app/rfq/${r.id}`} />
       {open && write && candidates.length > 0 && scope !== 'approved' && <Candidates rfq={r.id} list={candidates} lines={lines} all={scope === 'all'} />}
       {open && write && (
         <Details title={tx('Add a firm that is not on the list')} open={!!search}>

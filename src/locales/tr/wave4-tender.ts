@@ -15,7 +15,7 @@ export const wave4Tender: Record<string, string> = {
   'Quote rounds': 'Teklif turları',
   'Round {a}': '{a}. tur',
   'The requisition {a} was revised (Rev {b}) after round {c} (Rev {d}). Open a new round so vendors quote the revised lines.': '{a} talebi {c}. turdan (Rev {d}) sonra revize edildi (Rev {b}). Tedarikçiler revize satırlara teklif versin diye yeni tur açın.',
-  'These quotes are older than 14 days and their exchange rate has not been refreshed. Update the rate on the Weighted evaluation tab, or confirm that it is still valid.': 'Bu teklifler 14 günden eski ve kurları güncellenmedi. Kuru Ağırlıklı değerlendirme sekmesinde güncelleyin ya da hâlâ geçerli olduğunu onaylayın.',
+  'These quotes are older than 14 days and their exchange rate has not been refreshed. Update the rate in the weighted evaluation above, or confirm that it is still valid.': 'Bu teklifler 14 günden eski ve kurları güncellenmedi. Kuru yukarıdaki ağırlıklı değerlendirmede güncelleyin ya da hâlâ geçerli olduğunu onaylayın.',
   '{a} days old': '{a} günlük',
   'Rate is still valid': 'Kur hâlâ geçerli',
   'Requisition rev.': 'Talep rev.',

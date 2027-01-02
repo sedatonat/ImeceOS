@@ -713,4 +713,12 @@ export const rfqAuction: Record<string, string> = {
   'We take it': 'Alıyoruz',
   'The auction {no} is a sale: the highest price wins and no order is written.': '{no} bir satış ihalesi: en yüksek fiyatı veren alır, sipariş açılmaz.',
   'Order {no}': 'Sipariş {no}',
+  'Main and items ({n})': 'Ana bilgiler ve kalemler ({n})',
+  'Invitation ({n})': 'Davet ({n})',
+  'Communications ({n})': 'İletişim ({n})',
+  'Commercial evaluation': 'Ticari değerlendirme',
+  'Back to the invitation': 'Davete dön',
+  'Enter the quote of a firm': 'Firmanın teklifini gir',
+  'Enter its quote': 'Teklifini gir',
+  'For quotes that came by e-mail, by phone or on paper. A firm that signs in types its own quote, and nothing has to be entered here.': 'E-posta, telefon ya da kâğıtla gelen teklifler içindir. Siteye giren firma teklifini kendisi yazar, burada bir şey girmek gerekmez.',
 };
