@@ -60,6 +60,9 @@ export function moves(b: Pick<AuctionBoard, 'bids' | 'log'>): Move[] {
     for (const [v, list] of item) { const y = list[list.length - 1]; if (v !== x.vendor && !out.has(v) && y?.score != null && (y.score < x.score || (y.score === x.score && y.id < x.id))) place++; }
     done.push({ ...x, place, before });
   }
+  // The RFQ prices were all there before the first bid: their places count among each other.
+  const begin = done.filter((x) => x.by === 'start' && x.score != null);
+  for (const x of begin) x.place = 1 + begin.filter((y) => y.item === x.item && (y.score! < x.score! || (y.score === x.score && y.id < x.id))).length;
   return done;
 }
 
@@ -90,7 +93,7 @@ export const leader = (b: Pick<AuctionBoard, 'firms'>, item: string) => b.firms.
 /** Firms in the order of an item; those without a price and those that are out come last. */
 export const order = (b: Pick<AuctionBoard, 'firms'>, item: string) => [...b.firms].sort((x, y) => (x.state === 'out' ? 1 : 0) - (y.state === 'out' ? 1 : 0) || (x.items?.[item]?.place ?? 999) - (y.items?.[item]?.place ?? 999) || x.name.localeCompare(y.name));
 
-export type Happened = { key: string; at: string; text: string; vendor?: string; tone?: 'bid' | 'warn' };
+export type Happened = { key: string; at: string; text: string; vendor?: string; tone?: 'bid' | 'warn'; /** the kind of a row of the log */ what?: string };
 /** What happened, newest first. */
 export function happened(b: AuctionBoard, list: Move[]): Happened[] {
   const name = new Map(b.firms.map((f) => [f.vendor, f.name])), item = new Map(b.items.map((i) => [i.id, i.name])), cur = b.auction.currency, many = b.items.length > 1;
@@ -99,7 +102,7 @@ export function happened(b: AuctionBoard, list: Move[]): Happened[] {
     const text = x.score == null ? tx('{firm} put in a closed price', v) : b.engine === 'dutch' ? tx('{firm} took it for {m}', v) : b.engine === 'japanese' ? tx('{firm} stays in at {m}', v) : tx('{firm} gave {m}, place {n}', v);
     return { key: `b${x.id}`, at: x.at, vendor: x.vendor, tone: 'bid', text: [many ? `${text} (${v.item})` : text, x.by === 'auto' ? tx('by the system') : x.by === 'buyer' ? tx('entered by the buyer') : ''].filter(Boolean).join(' · ') };
   });
-  const rows = b.log.map((g): Happened | null => { const text = logText(g, b.auction.kind, name.get(g.vendor ?? '') ?? '', cur, list); return text ? { key: `l${g.id}`, at: g.at, vendor: g.vendor, text, tone: ['paused', 'out', 'strike_asked', 'cancelled', 'give_up_asked', 'given_up', 'refused'].includes(g.what) ? 'warn' : undefined } : null; });
+  const rows = b.log.map((g): Happened | null => { const text = logText(g, b.auction.kind, name.get(g.vendor ?? '') ?? '', cur, list); return text ? { key: `l${g.id}`, at: g.at, vendor: g.vendor, text, what: g.what, tone: ['paused', 'out', 'strike_asked', 'cancelled', 'give_up_asked', 'given_up', 'refused'].includes(g.what) ? 'warn' : undefined } : null; });
   return [...bids, ...rows.filter((x): x is Happened => !!x)].sort((x, y) => Date.parse(y.at) - Date.parse(x.at) || (y.key[0] === x.key[0] ? +y.key.slice(1) - +x.key.slice(1) : 0));
 }
 function logText(g: LogRow, kind: Kind, firm: string, cur: string, list: Move[]): string | null {
@@ -158,4 +161,25 @@ export function advise(firms: Offered[], tech: boolean): { kind: Kind; why: stri
   if (t.length < 3) return { kind: 'sealed', why: t.length === 2 ? tx('Only two firms have quoted. A closed price lets neither of them guess what the other does.') : tx('There are not enough quotes for a race yet. A closed price works with few firms too.') };
   if (gap > 8) return { kind: 'sealed', why: tx('One firm is {p} ahead. If it saw its place it would stop going down; with a closed price it has to give its best.', { p: lower(t[1], t[0]) }) };
   return { kind: 'english_rank', why: tx('At least three firms with prices close to each other: they will push each other down.') };
+}
+
+/** Where somebody of the company stepped in while the auction ran, oldest first. The clock and the firms themselves are left out. */
+const HAND = new Set(['level', 'manager', 'paused', 'resumed', 'longer', 'out', 'back', 'struck', 'strike_refused', 'bid_for', 'cancelled', 'give_up_asked', 'give_up_refused', 'given_up']);
+export const steppedIn = (list: Happened[]): Happened[] => list.filter((x) => x.what && HAND.has(x.what)).reverse();
+
+export type FirmSum = { firm: AuctionFirm; bids: number; first: number | null; last: number | null; place: number | null; won: number };
+/** One row for each firm: from its first to its last price over all items it has priced, and what it won. */
+export function firmSums(b: AuctionBoard): FirmSum[] {
+  const gone = new Set(b.strikes.filter((s) => s.accepted).map((s) => s.bid)), one = b.items.length === 1;
+  return [...b.firms].map((firm) => {
+    const own = b.bids.filter((x) => x.vendor === firm.vendor && x.score != null && !gone.has(x.id)), ends = b.items.flatMap((i) => { const l = own.filter((x) => x.item === i.id); return l.length ? [[l[0].score!, l[l.length - 1].score!]] : []; });
+    return { firm, bids: b.bids.filter((x) => x.vendor === firm.vendor && x.by !== 'start').length, first: ends.length ? ends.reduce((t, x) => t + x[0], 0) : null, last: ends.length ? ends.reduce((t, x) => t + x[1], 0) : null, place: one ? firm.items?.[b.items[0].id]?.place ?? null : null, won: b.items.filter((i) => i.winner === firm.vendor).length };
+  }).sort((x, y) => y.won - x.won || (x.firm.state === 'out' ? 1 : 0) - (y.firm.state === 'out' ? 1 : 0) || (x.place ?? 999) - (y.place ?? 999) || (x.last ?? Infinity) - (y.last ?? Infinity) || x.firm.name.localeCompare(y.firm.name));
+}
+
+/** All prices of an auction as rows of a sheet, oldest first. */
+export function sheet(b: AuctionBoard, at: (t: string) => string): (string | number)[][] {
+  const name = new Map(b.firms.map((f) => [f.vendor, f.name])), item = new Map(b.items.map((i) => [i.id, i.name])), gone = new Map(b.strikes.map((s) => [s.bid, s.accepted])), cur = b.auction.currency;
+  return [[tx('Time'), tx('Item'), tx('Firm'), tx('Round'), `${tx('Price')} (${cur})`, tx('Rank'), tx('Entered by'), tx('Note')],
+    ...moves(b).map((x) => [x.by === 'start' ? 'RFQ' : at(x.at), item.get(x.item) ?? '', name.get(x.vendor) ?? '', x.stage, x.score ?? '', x.place ?? '', x.by === 'start' ? 'RFQ' : x.by === 'auto' ? tx('The system') : x.by === 'buyer' ? tx('The buyer') : tx('The firm'), [gone.get(x.id) ? tx('Struck out') : '', x.note].filter(Boolean).join(': ')])];
 }

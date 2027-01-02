@@ -1240,6 +1240,7 @@ export const database: Record<string, string> = {
   'There is no further round': 'Başka tur yok',
   'The prices are opened after the end of the auction': 'Fiyatlar ihale bittikten sonra açılır',
   'There is no result to give up': 'Vazgeçilecek bir sonuç yok',
+  'No auction of this RFQ has a result': 'Bu RFQ için sonuçlanmış bir ihale yok',
   'An order already exists for this result: %': 'Bu sonuç için zaten bir sipariş var: %',
   'Write the reason in at least 10 letters': 'Nedeni en az 10 harfle yazın',
   '% asks to take a bid back': '% verdiği bir teklifi geri almak istiyor',

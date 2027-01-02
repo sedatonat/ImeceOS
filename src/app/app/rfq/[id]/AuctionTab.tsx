@@ -29,8 +29,8 @@ export default async function AuctionTab({ supabase, r, user, lines: rows, bidde
   supabase: SupabaseClient; r: any; user: string; lines: { id: string; item_no: number; description: string; qty: number; unit: string; category_code: string | null }[]; bidders: any[]; quotes: any[]; sealed: boolean; sp: Record<string, string | undefined>;
 }) {
   const base = `/app/rfq/${r.id}?sekme=ihale`, can = (k: string) => supabase.rpc('has_perm', { p_org: r.org_id, p_key: `procurement.auctions.${k}`, p_project: r.project_id });
-  const [{ data: list }, { data: change }, { data: start }, { data: giveUp }, { data: prices }] = await Promise.all([
-    supabase.from('rfq_auctions').select('id, no, number, kind, status, starts_at, ended_at, given_up_at, end_note').eq('rfq_id', r.id).order('no', { ascending: false }), can('change'), can('start'), can('give_up'), supabase.rpc('can_see_price'),
+  const [{ data: list }, { data: change }, { data: start }, { data: giveUp }, { data: award }, { data: prices }] = await Promise.all([
+    supabase.from('rfq_auctions').select('id, no, number, kind, status, starts_at, ended_at, given_up_at, end_note').eq('rfq_id', r.id).order('no', { ascending: false }), can('change'), can('start'), can('give_up'), supabase.rpc('has_perm', { p_org: r.org_id, p_key: 'procurement.rfq.change', p_project: r.project_id }), supabase.rpc('can_see_price'),
   ]);
   const all = (list ?? []) as Head[], a = all.find((x) => x.id === sp.ihale) ?? all[0], live = all.find((x) => !['ended', 'cancelled'].includes(x.status));
   if (!prices) return <p className="p-6 text-muted">{tx('The auction shows the prices of the firms. You do not have the right to see prices.')}</p>;
@@ -71,5 +71,5 @@ export default async function AuctionTab({ supabase, r, user, lines: rows, bidde
         </section></div>{others}</div>);
   }
   return (
-    <><AuctionConsole key={a.id} first={board} rfq={r.id} lines={rows.map((l) => ({ id: l.id, name: l.description, qty: Number(l.qty), unit: l.unit }))} may={{ change: !!change, giveUp: !!giveUp }} base={base} again={fresh && !!change} />{others}</>);
+    <><AuctionConsole key={a.id} first={board} rfq={r.id} lines={rows.map((l) => ({ id: l.id, name: l.description, qty: Number(l.qty), unit: l.unit }))} may={{ change: !!change, giveUp: !!giveUp, award: !!award }} base={base} again={fresh && !!change} />{others}</>);
 }

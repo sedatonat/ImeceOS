@@ -24,7 +24,7 @@ const rpc = async <T,>(f: string, p: Record<string, unknown>): Promise<{ data?: 
 
 /** The running auction for its manager. The page asks the database for what is new; every button acts at once, and the clock of the database decides. */
 export default function AuctionConsole({ first, rfq, lines, may, base, again }: {
-  first: AuctionBoard; rfq: string; lines: { id: string; name: string; qty: number; unit: string }[]; may: { change: boolean; giveUp: boolean }; base: string; /** another auction may be prepared now */ again: boolean;
+  first: AuctionBoard; rfq: string; lines: { id: string; name: string; qty: number; unit: string }[]; may: { change: boolean; giveUp: boolean; award: boolean }; base: string; /** another auction may be prepared now */ again: boolean;
 }) {
   const [{ b, at }, set] = useState({ b: first, at: 0 }), [lost, setLost] = useState(false), [say, setSay] = useState<{ ok: boolean; text: string } | null>(null), [ask, setAsk] = useState<Ask>(null), [busy, setBusy] = useState(false), router = useRouter(), now = useRef(first), id = first.auction.id;
   const [firm, setFirm] = useState<string | null>(null), [itemId, setItem] = useState(first.items[0]?.id ?? ''), [table, setTable] = useState(false), [to, setTo] = useState<string | null>(null), talk = useRef<HTMLDivElement>(null), root = useRef<HTMLDivElement>(null);
@@ -86,7 +86,7 @@ export default function AuctionConsole({ first, rfq, lines, may, base, again }: 
       {say && <p role={say.ok ? 'status' : 'alert'} className={`rounded-lg px-4 py-2.5 ${say.ok ? 'bg-ok/15' : 'bg-danger/15'}`}>{say.ok && <Check size={15} aria-hidden className="me-1.5 inline" />}{say.text}</p>}
       {open.map((s) => <section key={s.bid} className="card flex flex-wrap items-center gap-3 border-s-4 border-warn px-4 py-3"><RotateCcw size={18} aria-hidden className="text-warn" /><p className="min-w-0 flex-1 basis-64"><b className="font-medium">{tx('{name} wants to take back {m}', { name: names[s.vendor] ?? '—', m: money(b.bids.find((x) => x.id === s.bid)?.score, cur) })}</b><span className="block text-muted">{s.reason}</span></p>{act && <span className="flex gap-2"><button className="btn-gold" disabled={busy} onClick={() => void go('strike', { bid: s.bid, ok: true }, tx('The bid is struck out.'))}>{tx('Strike it out')}</button><button className="btn-ghost" disabled={busy} onClick={() => void go('strike', { bid: s.bid, ok: false })}>{tx('It stays')}</button></span>}</section>)}
 
-      {over && <Result b={b} base={base}>{again && <Link href={`${base}&yeni=1`} className="btn-gold min-h-[46px]">{tx('Prepare a new auction')}</Link>}</Result>}
+      {over && <Result b={b} rfq={rfq} award={may.award} base={base}>{again && <Link href={`${base}&yeni=1`} className="btn-gold min-h-[46px]">{tx('Prepare a new auction')}</Link>}</Result>}
       {b.phase === 'closing' && <section className="card ink px-5 py-4"><h2 className="text-[20px]">{tx('The time is up')}</h2><p className="text-muted">{tx('The result is being worked out.')}</p></section>}
       {b.phase === 'between' && <Between b={b} busy={busy} act={act} go={go} base={base} />}
 

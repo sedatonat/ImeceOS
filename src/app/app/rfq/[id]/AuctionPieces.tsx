@@ -10,6 +10,7 @@ import { ago, fmtDateTimeS, fmtTime } from '@/lib/format';
 import { createClient } from '@/lib/supabase/client';
 import { lower, money } from '@/lib/supplier';
 import { tx } from '@/lib/tx';
+import { awardAuction } from '../auction-actions';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 /** The time of day with its seconds: in the last minute they decide. */
@@ -63,10 +64,10 @@ export function Items({ b, at, picked, pick, colour }: { b: AuctionBoard; at: nu
 }
 
 /** Every bid of an item, newest first: the same as the chart in figures. */
-export function BidTable({ b, list, item, colour }: { b: AuctionBoard; list: Move[]; item: string; colour: Map<string, string> }) {
-  const name = new Map(b.firms.map((f) => [f.vendor, f.name])), rows = list.filter((x) => x.item === item).reverse(), gone = new Map(b.strikes.map((s) => [s.bid, s.accepted])), closed = b.engine === 'sealed';
+export function BidTable({ b, list, item, colour, full }: { b: AuctionBoard; list: Move[]; item: string; colour: Map<string, string>; /** on paper: every row, oldest first */ full?: boolean }) {
+  const name = new Map(b.firms.map((f) => [f.vendor, f.name])), own = list.filter((x) => x.item === item), rows = full ? own : own.reverse(), gone = new Map(b.strikes.map((s) => [s.bid, s.accepted])), closed = b.engine === 'sealed';
   return (
-    <div className="max-h-[330px] overflow-auto"><table className="tbl"><thead><tr><th>{tx('Time')}</th><th>{tx('Firm')}</th>{closed && <th className="text-end">{tx('Round')}</th>}<th className="text-end">{tx('Price')}</th><th className="text-end">{tx('Lower by')}</th><th className="text-end">{tx('Rank')}</th></tr></thead>
+    <div className={full ? 'overflow-x-auto print:overflow-visible' : 'max-h-[330px] overflow-auto'}><table className="tbl"><thead><tr><th>{tx('Time')}</th><th>{tx('Firm')}</th>{closed && <th className="text-end">{tx('Round')}</th>}<th className="text-end">{tx('Price')}</th><th className="text-end">{tx('Lower by')}</th><th className="text-end">{tx('Rank')}</th></tr></thead>
       <tbody>{rows.map((x) => <tr key={x.id}><td className="tabular-nums" suppressHydrationWarning>{x.by === 'start' ? 'RFQ' : secondsOf(x.at)}</td><td><span className="inline-flex items-center gap-1.5"><Dot color={colour.get(x.vendor)} />{name.get(x.vendor)}</span>{x.by === 'buyer' && <span className="block text-[12px] text-muted">{tx('entered by the buyer')}{x.note ? `: ${x.note}` : ''}</span>}{x.by === 'auto' && <span className="block text-[12px] text-muted">{tx('by the system')}</span>}</td>{closed && <td className="text-end tabular-nums">{x.by === 'start' ? '—' : x.stage}</td>}
         <td className={`text-end font-semibold tabular-nums ${gone.get(x.id) ? 'line-through opacity-60' : ''}`}>{x.score == null ? tx('Closed') : money(x.score, b.auction.currency)}</td><td className="text-end tabular-nums text-muted">{x.before && x.score && x.score < x.before ? lower(x.before, x.score) : '—'}</td><td className="text-end tabular-nums">{x.place ?? '—'}</td></tr>)}{!rows.length && <tr><td colSpan={6} className="text-muted">{tx('No price yet')}</td></tr>}</tbody></table></div>);
 }
@@ -76,14 +77,14 @@ export const Events = ({ list, colour }: { list: Happened[]; colour: Map<string,
     <ul className="max-h-[360px] flex-1 divide-y divide-border/60 overflow-y-auto border-t border-border/60">{list.slice(0, 400).map((x) => <li key={x.key} className="flex gap-3 px-4 py-1.5"><span className="w-[58px] shrink-0 tabular-nums text-muted" suppressHydrationWarning title={fmtDateTimeS(x.at)}>{secondsOf(x.at)}</span><span className={`flex min-w-0 gap-1.5 ${x.tone === 'warn' ? 'font-medium text-warn' : x.tone === 'bid' ? '' : 'text-muted'}`}>{x.tone === 'bid' && <span className="flex h-5 items-center"><Dot color={colour.get(x.vendor ?? '')} /></span>}<span className="min-w-0 break-words">{x.text}</span></span></li>)}</ul></section>);
 
 /** The end in one black card: who won, at what price, and the one step that follows. */
-export function Result({ b, base, children }: { b: AuctionBoard; base: string; children?: ReactNode }) {
+export function Result({ b, rfq, award, base, children }: { b: AuctionBoard; rfq: string; /** may write the award */ award: boolean; base: string; children?: ReactNode }) {
   const a = b.auction, cur = a.currency, won = b.items.filter((i) => i.winner), s = sums(b, won), name = new Map(b.firms.map((f) => [f.vendor, f.name])), winners = [...new Set(won.map((i) => i.winner!))], one = b.items.length === 1, off = a.status === 'cancelled', given = !!a.given_up_at, Icon = won.length && !off && !given ? Trophy : Flag;
   const title = off ? tx('The auction was cancelled') : given ? tx('The result was given up') : !won.length ? tx('The auction ended without a price') : one ? tx('Winner: {name}, {m}', { name: name.get(won[0].winner!) ?? '—', m: money(s.best, cur) }) : winners.length === 1 ? tx('{name} won all {n} prices, {m} in total', { name: name.get(winners[0]) ?? '—', n: won.length, m: money(s.best, cur) }) : tx('{n} firms won, {m} in total', { n: winners.length, m: money(s.best, cur) });
   const text = off ? a.end_note : given ? a.give_up_note : !won.length ? tx('The RFQ goes on as before; the quotes did not change.') : [s.first && s.best != null && s.best < s.first ? tx('{p} below the best first price ({m} less).', { p: lower(s.first, s.best), m: money(s.saved, cur) }) : '', tx('The result is binding. The last prices are in the bid tabulation as round {n}.', { n: a.result_round ?? 0 })].filter(Boolean).join(' ');
   return (
     <section className="card ink flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4"><Icon size={32} aria-hidden className="shrink-0" /><div className="min-w-0 flex-1 basis-64"><h2 className="text-[20px]">{title}</h2>{text && <p className="text-muted">{text}</p>}{a.status === 'ended' && a.end_note && <p className="text-muted">{tx('Ended early:')} {a.end_note}</p>}
       {!one && !off && winners.length > 1 && <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1">{winners.map((v) => { const own = won.filter((i) => i.winner === v); return <li key={v}><b className="font-medium">{name.get(v)}</b> <span className="text-muted">{tx('{n} prices', { n: own.length })} · {money(own.reduce((t, i) => t + (i.win_score ?? 0), 0), cur)}</span></li>; })}</ul>}</div>
-      <div className="flex flex-wrap gap-2.5">{children}{won.length > 0 && a.status === 'ended' && !given && b.rfq.status === 'open' && <Link href={base.replace('sekme=ihale', 'sekme=odul')} className="btn-gold min-h-[46px]">{tx('Go to the award')}</Link>}</div></section>);
+      <div className="flex flex-wrap gap-2.5"><Link href={base.replace('?sekme=ihale', `/report?ihale=${a.id}`)} className="btn-ghost min-h-[46px]">{tx('Auction report')}</Link>{children}{won.length > 0 && a.status === 'ended' && !given && (award && b.rfq.status === 'open' ? <form action={awardAuction}><input type="hidden" name="rfq_id" value={rfq} /><button className="btn-gold min-h-[46px]">{tx('Write the award from this result')}</button></form> : <Link href={base.replace('sekme=ihale', 'sekme=odul')} className="btn-ghost min-h-[46px]">{tx('Go to the award')}</Link>)}</div></section>);
 }
 
 export const SeeScreen = ({ rfq, vendor }: { rfq: string; vendor: string }) => <Link href={`/supplier/rfq/${rfq}?as=${vendor}&view=auction`} target="_blank" className="btn-ghost text-[12px]"><ExternalLink size={14} aria-hidden />{tx('Open its screen')}</Link>;

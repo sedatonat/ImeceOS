@@ -148,12 +148,14 @@ export async function saveAwards(f: FormData) {
   // Vendors with a live order keep their award lines as they are (the database refuses changes: 0092 rfq_award_lock).
   const { data: livePo } = await supabase.from('po').select('vendor_id').eq('rfq_id', rfq_id).not('status', 'in', '(cancelled,declined)');
   const lockedV = new Set((livePo ?? []).map((p) => p.vendor_id));
-  const lineIds = (lines ?? []).map((l) => l.id);
+  const lineIds = (lines ?? []).map((l) => l.id), { data: decided } = await supabase.rpc('rfq_auction_won', { p_rfq: rfq_id }), won = new Map(((decided ?? []) as { rfq_line_id: string; vendor_id: string }[]).map((w) => [w.rfq_line_id, w.vendor_id]));
   const { data: before } = lineIds.length ? await supabase.from('rfq_awards').select('rfq_line_id, vendor_id, qty').in('rfq_line_id', lineIds) : { data: [] as any[] };
   const kept = (before ?? []).filter((a) => lockedV.has(a.vendor_id));
   const rows: any[] = [];
   for (const l of lines ?? []) {
     const keptHere = kept.filter((a) => a.rfq_line_id === l.id);
+    // A line an auction has decided goes to its winner, whatever the form says.
+    if (won.has(l.id)) { if (!keptHere.length && !lockedV.has(won.get(l.id)!)) rows.push({ rfq_line_id: l.id, vendor_id: won.get(l.id), qty: l.qty }); continue; }
     if (str(f, 'mode') === 'lowest') {
       if (keptHere.length) continue;
       const best = (quotes ?? []).filter((q) => q.rfq_line_id === l.id && q.compliant && okV.has(q.vendor_id) && q.unit_price !== null).sort((a, b) => Number(a.unit_price) - Number(b.unit_price))[0];
@@ -187,11 +189,12 @@ export async function createPoFromAward(f: FormData) {
   if (dec?.outcome !== 'selected') fail(tx('Record the award decision and its reason before creating the order (Award decision table).'));
   const { data: qs } = await supabase.from('rfq_quotes').select('rfq_line_id, unit_price, currency, round').eq('rfq_id', rfq_id).eq('vendor_id', vendor_id).order('round', { ascending: false });
   const price = (lid: string) => qs?.find((q) => q.rfq_line_id === lid);
+  const { data: won } = await supabase.rpc('rfq_auction_won', { p_rfq: rfq_id }), auctioned = ((won ?? []) as { vendor_id: string }[]).some((w) => w.vendor_id === vendor_id);
   const { data: mls } = await supabase.from('mr_lines_r').select('*').in('id', aw.map((a: any) => a.rfq_lines.mr_line_id).filter(Boolean));
   const { data: mrs } = mls?.length ? await supabase.from('mr').select('id, project_id, division, commodity, budget_item').in('id', [...new Set(mls.map((m) => m.mr_id))]) : { data: [] as any[] };
   // A request can carry the lines of several sites (0167): every site gets its own order.
   const line = (a: any) => mls?.find((m) => m.id === a.rfq_lines.mr_line_id), asker = (a: any) => mrs?.find((m) => m.id === line(a)?.mr_id), site = (a: any): string => asker(a)?.project_id ?? rfq.project_id ?? rfq.mr?.project_id, sites = [...new Set(aw.map(site))];
-  const head = (id: string) => { const own = aw.filter((a) => site(a) === id), m = rfq.mr ?? asker(own[0]); return { project_id: id, vendor_id, title: rfq.title, currency: price((own[0] as any).rfq_lines.id)?.currency ?? 'TRY', division: m?.division ?? '200', commodity: m?.commodity ?? 'GEN', budget_item: m?.budget_item ?? null, rfq_id, bidding_type: rfq.rfq_type === 'sole_source' ? 'sole_source' : rfq.rfq_type === 'e_auction' ? 'e_auction' : 'competitive' }; };
+  const head = (id: string) => { const own = aw.filter((a) => site(a) === id), m = rfq.mr ?? asker(own[0]); return { project_id: id, vendor_id, title: rfq.title, currency: price((own[0] as any).rfq_lines.id)?.currency ?? 'TRY', division: m?.division ?? '200', commodity: m?.commodity ?? 'GEN', budget_item: m?.budget_item ?? null, rfq_id, bidding_type: auctioned ? 'e_auction' : rfq.rfq_type === 'sole_source' ? 'sole_source' : rfq.rfq_type === 'e_auction' ? 'e_auction' : 'competitive' }; };
   const { data: pos, error } = await supabase.from('po').insert(sites.map(head)).select('id, number, project_id');
   if (error) fail(error.message);
   const rows = sites.flatMap((id) => aw.filter((a) => site(a) === id).map((a: any, i: number) => { const ml = line(a); return { po_id: pos!.find((p) => p.project_id === id)!.id, mr_line_id: a.rfq_lines.mr_line_id, item_no: i + 1, description: a.rfq_lines.description, qty: a.qty, unit: a.rfq_lines.unit, unit_price: price(a.rfq_lines.id)?.unit_price ?? 0, cost_code: ml?.cost_code, wps_code: ml?.wps_code, ros_date: ml?.ros_date, tag_no: ml?.tag_no, drawing_no: ml?.drawing_no, stock_code: a.rfq_lines.stock_code ?? ml?.stock_code, material_type: a.rfq_lines.material_type ?? ml?.material_type, buyer: ml?.buyer, category_code: a.rfq_lines.category_code ?? ml?.category_code, third_party_code: a.rfq_lines.third_party_code ?? ml?.third_party_code, brand: a.rfq_lines.brand ?? ml?.brand, model: a.rfq_lines.model ?? ml?.model, classification_1: ml?.classification_1, classification_2: ml?.classification_2 }; }));

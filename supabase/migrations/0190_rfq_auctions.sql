@@ -971,14 +971,52 @@ create trigger w6_auction before insert on public.rfq_rounds for each row execut
 create trigger w6_auction before insert or update or delete on public.rfq_quotes for each row execute function public.rfq_auction_guard();
 create trigger w6_auction before update of status, bid_close_at, due_date, sealed_bid on public.rfq for each row execute function public.rfq_auction_guard();
 
+-- The winner of every line an auction of this RFQ has decided, with the number of the auction. Nothing from a result that was given up.
+create or replace function public.rfq_auction_won(p_rfq uuid) returns table(rfq_line_id uuid, vendor_id uuid, auction_id uuid, number text) language sql stable security definer set search_path = public as $$
+  select distinct on (l.rfq_line_id) l.rfq_line_id, i.winner_id, a.id, a.number
+    from rfq_auctions a join rfq_auction_items i on i.auction_id = a.id and i.winner_id is not null join rfq_auction_lines l on l.item_id = i.id
+   where a.rfq_id = p_rfq and a.status = 'ended' and a.given_up_at is null and a.org_id = current_org() and is_active() and not core_is_external() order by l.rfq_line_id, a.no desc
+$$;
+
+-- From the result to the award in one step: every line goes to the winner of its auction, lines without an auction keep their award, and every firm that quoted gets its decision with the reason.
+-- p_text: the reasons in the language of the buyer {won, lost, left, rejected}. Firms with an order stay as they are.
+create or replace function public.rfq_award_auction(p_rfq uuid, p_text jsonb) returns int language plpgsql set search_path = public as $$
+declare rows jsonb; n int;
+begin
+  if not has_perm(current_org(), 'procurement.rfq.change') then raise exception 'You are not authorized for this action' using errcode = '42501'; end if;
+  if not exists (select 1 from rfq_auction_won(p_rfq)) then raise exception 'No auction of this RFQ has a result'; end if;
+  select jsonb_agg(to_jsonb(z)) into rows from (
+    select w.rfq_line_id, w.vendor_id, l.qty from rfq_auction_won(p_rfq) w join rfq_lines l on l.id = w.rfq_line_id where rfq_live_po(p_rfq, w.vendor_id) is null
+    union all
+    select x.rfq_line_id, x.vendor_id, x.qty from rfq_awards x join rfq_lines l on l.id = x.rfq_line_id and l.rfq_id = p_rfq
+     where rfq_live_po(p_rfq, x.vendor_id) is null and not exists (select 1 from rfq_auction_won(p_rfq) w where w.rfq_line_id = x.rfq_line_id)) z;
+  n := rfq_save_awards(p_rfq, coalesce(rows, '[]'));
+  insert into rfq_award_decisions as d (rfq_id, vendor_id, outcome, reason_code, reason_text)
+    select p_rfq, v.vendor_id, x.outcome, x.code, left(p_text->>x.say, 500)
+      from rfq_vendors v cross join lateral (select
+        case when exists (select 1 from rfq_auction_won(p_rfq) w where w.vendor_id = v.vendor_id) then 'won' when v.tech_result = 'rejected' then 'rejected'
+             when exists (select 1 from rfq_quotes q join rfq_auctions a on a.rfq_id = q.rfq_id and a.result_round = q.round where q.rfq_id = p_rfq and q.vendor_id = v.vendor_id) then 'lost' else 'left' end as say) s
+      cross join lateral (select s.say, case s.say when 'won' then 'selected' when 'rejected' then 'eliminated' else 'not_selected' end as outcome, case s.say when 'won' then 'lowest_compliant' when 'rejected' then 'tech_rejected' when 'lost' then 'higher_price' else 'other' end as code) x
+     where v.rfq_id = p_rfq and v.status = 'quoted' and rfq_live_po(p_rfq, v.vendor_id) is null
+       and (s.say = 'won' or not exists (select 1 from rfq_awards w join rfq_lines l on l.id = w.rfq_line_id where l.rfq_id = p_rfq and w.vendor_id = v.vendor_id))
+    on conflict (rfq_id, vendor_id) do update set outcome = excluded.outcome, reason_code = excluded.reason_code, reason_text = excluded.reason_text;
+  return n;
+end $$;
+
+-- The RFQ report had an empty column for the number of the auction (0111).
+do $do$ declare v text := pg_get_viewdef('public.rp_rfq'::regclass); k text := 'NULL::text AS eauction_no'; begin
+  if position(k in v) = 0 then raise exception 'rp_rfq has changed: the number of the auction has no place'; end if;
+  execute 'create or replace view public.rp_rfq with (security_invoker = true) as ' || replace(v, k, '(select string_agg(e.number, '', '' order by e.no) from public.rfq_auctions e where e.rfq_id = r.id and e.status = ''ended'') as eauction_no');
+end $do$;
+
 -- ───────────── Who may call what ─────────────
 revoke all on function public.rfq_bid_keep(), public.core_people_who(uuid, text, uuid), public.rfq_auction_engine(text), public.rfq_auction_run(public.rfq_auctions), public.rfq_auction_steps(text, public.rfq_auction_items), public.rfq_auction_clock(public.rfq_auctions), public.rfq_auction_phase(public.rfq_auctions),
   public.rfq_standing(uuid, int), public.rfq_auction_upto(public.rfq_auctions), public.rfq_start_price(uuid, uuid), public.rfq_units(uuid, uuid, numeric), public.rfq_next_top(public.rfq_auctions, public.rfq_auction_items, public.rfq_auction_firms), public.rfq_auction_note(uuid, text, jsonb, uuid, uuid, timestamptz), public.rfq_auction_lock(uuid), public.rfq_auction_wake(uuid),
   public.rfq_auction_settle(uuid, text), public.rfq_auction_due(), public.rfq_auction_duel(uuid, uuid), public.rfq_bid_put(uuid, uuid, numeric, jsonb, boolean, numeric, text, text), public.rfq_auction_after(uuid, uuid, boolean), public.sp_bidder(uuid), public.rfq_auction_schedule(uuid), public.rfq_auction_mails(uuid, text), public.rfq_auction_remind_due(), public.sp_auction_brief(uuid, uuid), public.rfq_hold(uuid), public.rfq_auction_guard() from public, anon, authenticated;
 revoke all on function public.rfq_auction_tick(uuid), public.sp_bid(uuid, numeric, jsonb, boolean, numeric), public.sp_auction_accept(uuid, boolean), public.sp_auto(uuid, numeric), public.sp_take_back(bigint, text), public.sp_leave(uuid), public.rfq_auction_save(uuid, jsonb), public.rfq_auction_ask(uuid), public.rfq_auction_approve(uuid, boolean, text),
-  public.rfq_auction_act(uuid, text, jsonb), public.rfq_bid_for(uuid, uuid, numeric, jsonb, text, boolean, numeric), public.rfq_auction_give_up(uuid, text, boolean), public.rfq_auction_people(uuid), public.rfq_auction_remind(uuid), public.sp_auction(uuid, uuid), public.rfq_auction_board(uuid, bigint, bigint) from public, anon;
+  public.rfq_auction_act(uuid, text, jsonb), public.rfq_bid_for(uuid, uuid, numeric, jsonb, text, boolean, numeric), public.rfq_auction_give_up(uuid, text, boolean), public.rfq_auction_people(uuid), public.rfq_auction_remind(uuid), public.sp_auction(uuid, uuid), public.rfq_auction_board(uuid, bigint, bigint), public.rfq_auction_won(uuid), public.rfq_award_auction(uuid, jsonb) from public, anon;
 grant execute on function public.rfq_auction_tick(uuid), public.sp_bid(uuid, numeric, jsonb, boolean, numeric), public.sp_auction_accept(uuid, boolean), public.sp_auto(uuid, numeric), public.sp_take_back(bigint, text), public.sp_leave(uuid), public.rfq_auction_save(uuid, jsonb), public.rfq_auction_ask(uuid), public.rfq_auction_approve(uuid, boolean, text),
-  public.rfq_auction_act(uuid, text, jsonb), public.rfq_bid_for(uuid, uuid, numeric, jsonb, text, boolean, numeric), public.rfq_auction_give_up(uuid, text, boolean), public.rfq_auction_people(uuid), public.rfq_auction_remind(uuid), public.sp_auction(uuid, uuid), public.rfq_auction_board(uuid, bigint, bigint) to authenticated;
+  public.rfq_auction_act(uuid, text, jsonb), public.rfq_bid_for(uuid, uuid, numeric, jsonb, text, boolean, numeric), public.rfq_auction_give_up(uuid, text, boolean), public.rfq_auction_people(uuid), public.rfq_auction_remind(uuid), public.sp_auction(uuid, uuid), public.rfq_auction_board(uuid, bigint, bigint), public.rfq_auction_won(uuid), public.rfq_award_auction(uuid, jsonb) to authenticated;
 grant execute on function public.rfq_auction_remind_due() to service_role;
 
 do $do$ begin

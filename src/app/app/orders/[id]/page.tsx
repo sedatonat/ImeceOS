@@ -78,6 +78,7 @@ export default async function PoDetail(props: { params: Promise<{ id: string }>;
   ]);
   const who = (id?: string | null) => { const p = (people ?? []).find((x) => x.id === id); return p ? displayName(p) : '—'; };
   const live = (lines ?? []).filter((l) => !l.deleted);
+  const { data: won } = po.rfq_id && po.bidding_type === 'e_auction' ? await supabase.rpc('rfq_auction_won', { p_rfq: po.rfq_id }) : { data: null }, auctionNo = [...new Set(((won ?? []) as { vendor_id: string; number: string }[]).filter((w) => w.vendor_id === po.vendor_id).map((w) => w.number))].join(', ');
   const net = live.reduce((s, l) => s + Number(l.qty) * Number(l.unit_price), 0);
   const gross = live.reduce((s, l) => s + Number(l.qty) * Number(l.unit_price) * (1 + Number(l.vat_pct) / 100), 0);
   const planned = (plan ?? []).reduce((s, p) => s + Number(p.amount), 0);
@@ -217,6 +218,7 @@ export default async function PoDetail(props: { params: Promise<{ id: string }>;
           [tx('Item type'), PO_TYPE.find(([k]) => k === po.po_type)?.[1] ?? po.po_type],
           [tx('Structure'), po.is_blanket ? tx('Blanket order') : po.blanket_id ? tx('Release order') : tx('Standard')],
           [tx('Procurement method'), BIDDING.find(([k]) => k === po.bidding_type)?.[1] ?? '—'],
+          ...(auctionNo ? [[tx('E-auction no.'), <Link key="a" href={`/app/rfq/${po.rfq_id}?sekme=ihale`} className="code text-gold hover:underline">{auctionNo}</Link>] as [string, React.ReactNode]] : []),
           ['Net', <span key="n" className="tabular-nums">{fmtMoney(net)} {po.currency}</span>],
           [tx('Incl. VAT'), <span key="g" className="font-semibold tabular-nums">{fmtMoney(gross)} {po.currency}</span>],
           [tx('Delivery'), [po.delivery_place, fmtDate(po.delivery_date)].filter((x) => x && x !== '—').join(' · ') || '—'],

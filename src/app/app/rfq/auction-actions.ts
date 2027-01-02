@@ -1,6 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
+import { audit } from '@/lib/audit';
 import { fail, humanError, ok } from '@/lib/fail';
 import { str } from '@/lib/form';
 import { mailReady, sendFirmMails, type FirmMail, type MailMore } from '@/lib/supplier-mail';
@@ -60,6 +61,16 @@ export async function remindAuction(rfq: string, id: string): Promise<{ error?: 
   if (error) return { error: humanError(error) };
   const r = data as { firms: number; starts: string; mails: FirmMail[] }, said = await tell(supabase, rfq, r.mails, { starts: r.starts, auction: 'soon' });
   return { said: [tx('{n} firms reminded.', { n: r.firms }), said].filter(Boolean).join(' ') };
+}
+
+/** The award as the auction has decided it, with a reason for every firm. The order is written from the same page. */
+export async function awardAuction(f: FormData) {
+  const { supabase, user } = await requireActive(), rfq = str(f, 'rfq_id')!, { data: won } = await supabase.rpc('rfq_auction_won', { p_rfq: rfq }), no = [...new Set(((won ?? []) as { number: string }[]).map((w) => w.number))].join(', ');
+  const { error } = await supabase.rpc('rfq_award_auction', { p_rfq: rfq, p_text: { won: tx('Won the e-auction {no}', { no }), lost: tx('Another firm was lower in the e-auction {no}', { no }), left: tx('Was not in the e-auction {no}', { no }), rejected: tx('Technically rejected') } });
+  if (error) fail(error);
+  await audit(supabase, user, 'rfq_award', rfq, { auction: no });
+  revalidatePath(`/app/rfq/${rfq}`);
+  ok(tx('The award is written as the auction decided. Next comes the order.'), `/app/rfq/${rfq}?sekme=odul`);
 }
 
 /** Giving up a binding result: asked by the buyer, decided by somebody who may. The winner hears that its price binds no longer. */

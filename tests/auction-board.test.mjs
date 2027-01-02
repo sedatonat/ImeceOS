@@ -27,6 +27,7 @@ test('every bid carries the place it brought; struck bids and firms that are out
   const g = [log(1, 'struck', 25, { vendor: 'b', item: 'i', data: { bid: 4 } }), log(2, 'out', 35, { vendor: 'a' }), log(3, 'back', 45, { vendor: 'a' })];
   const m = B.moves({ bids: [...board().bids, bid(4, 'b', 90, 10), bid(5, 'c', 95, 20), bid(6, 'c', 92, 30), bid(7, 'b', 100, 40), bid(8, 'b', 100, 50, { score: 100 }), bid(9, 'c', undefined, 60)], log: g });
   assert.deepEqual(m.map((x) => x.place), [1, 2, 3, 1, 2, 1, 2, 3, undefined]);
+  assert.deepEqual(B.moves({ bids: [bid(1, 'a', 120, 0), bid(2, 'b', 100, 0), bid(3, 'c', 110, 0)], log: [] }).map((x) => x.place), [3, 1, 2], 'the RFQ prices are placed among each other');
   assert.equal(m[6].before, 110, 'after a strike the price before counts again'); assert.equal(m[7].place, 3, 'of two equal prices the earlier one is ahead');
 });
 
@@ -49,6 +50,14 @@ test('the list of events names the firm, the price and the place, newest first',
   assert.deepEqual(h.map((x) => x.key), ['l4', 'b6', 'b5', 'l2', 'b4', 'l1']); assert.match(h[1].text, /^Firm a gave 85(\.00)? €, place 1 · by the system$/); assert.equal(h[2].text, 'Firm c put in a closed price'); assert.equal(h[3].text, 'Ada paused the auction: Line cut'); assert.equal(h[3].tone, 'warn');
   const of = (kind, what, data) => B.happened(board({ auction: { kind }, bids: [], log: [log(1, what, 1, { vendor: 'a', who: 'Ada', data })] }), [])[0].text;
   assert.equal(of('two_envelope', 'round_over', { round: 1 }), 'The time for closed prices is over'); assert.equal(of('sealed_rounds', 'round_over', { round: 1 }), 'Round 1 is over'); assert.equal(of('english_rank', 'out', { why: 'round' }), 'Firm a does not go on to the next round');
+});
+
+test('the report sums up each firm and tells where the company stepped in', () => {
+  const b = board({ items: [{ id: 'i', no: 1, name: 'Valves', lines: [], winner: 'b' }, { id: 'j', no: 2, name: 'Pipes', lines: [] }], firms: [firm('a', { state: 'out' }), firm('b'), firm('c')], bids: [bid(1, 'a', 100, 0), bid(2, 'b', 110, 0), bid(3, 'b', 50, 0, { item: 'j' }), bid(4, 'b', 90, 10), bid(5, 'b', 9, 20), bid(6, 'b', 40, 30, { item: 'j', by: 'buyer', note: 'By phone' })], strikes: [{ bid: 5, accepted: true }],
+    log: [log(1, 'started', 0), log(2, 'level', 5, { who: 'Ada', data: { to: 3 } }), log(3, 'extended', 6, { data: { seconds: 180 } }), log(4, 'out', 9, { vendor: 'a', who: 'Ada', data: { note: 'Late' } })] });
+  assert.deepEqual(B.firmSums(b).map((x) => [x.firm.vendor, x.bids, x.first, x.last, x.won]), [['b', 3, 160, 130, 1], ['c', 0, null, null, 0], ['a', 0, 100, 100, 0]], 'a struck bid does not count as the last price');
+  assert.deepEqual(B.steppedIn(B.happened(b, B.moves(b))).map((x) => x.what), ['level', 'out'], 'oldest first, without what the clock did');
+  const rows = B.sheet(b, () => 'T'); assert.equal(rows.length, 7); assert.deepEqual(rows[1].slice(0, 5), ['RFQ', 'Valves', 'Firm a', 1, 100]); assert.deepEqual([rows[5][7], rows[6][6], rows[6][7]], ['Struck out', 'The buyer', 'By phone']);
 });
 
 test('a struck bid is not drawn, and a firm that is out is faint', () => {

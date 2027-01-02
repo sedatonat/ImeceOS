@@ -16,6 +16,7 @@ import { RFQ_LINE_EXTRA } from '@/lib/line-fields';
 import { procLookups } from '@/lib/lookups';
 import CoiBox from './CoiBox';
 import AwardDecisions from './AwardDecisions';
+import AuctionAward, { type Won } from './AuctionAward';
 import { rankBids, SPREAD_WARN_PCT } from '@/lib/bid-eval';
 import { tx, L, sys } from '@/lib/tx';
 import BidEval from './BidEval';
@@ -89,6 +90,8 @@ export default async function RfqDetail(props: { params: Promise<{ id: string }>
   const ranked = rankBids(quoted.filter((b: any) => b.tech_result !== 'rejected').map((b: any) => ({ vendor_id: b.vendor_id, total: tryTotal(b.vendor_id) })));
   const rankOf = (vid: string) => ranked.rows.find((x) => x.vendor_id === vid);
   // W3-05 criteria lock: who may unlock.
+  // What an auction has decided is not awarded by hand.
+  const won = (tab === 'odul' ? (await supabase.rpc('rfq_auction_won', { p_rfq: r.id })).data ?? [] : []) as Won[], decided = new Map(won.map((w) => [w.rfq_line_id, w.vendor_id])), byHand = (lines ?? []).filter((l) => !decided.has(l.id));
   const { data: org } = tab === 'ana' && r.criteria_locked_at ? await supabase.rpc('current_org') : { data: null };
   const { data: canUnlock } = org ? await supabase.rpc('has_perm', { p_org: org, p_key: 'procurement.bid_eval.unlock' }) : { data: false };
 
@@ -247,14 +250,15 @@ export default async function RfqDetail(props: { params: Promise<{ id: string }>
 
       {tab === 'odul' && (
         <div className="space-y-4 p-4 sm:p-6">
-          <form action={saveAwards} className="card overflow-x-auto p-4">
+          {won.length > 0 && <AuctionAward rfq={r.id} won={won} lines={lines ?? []} name={(v) => B.find((b: any) => b.vendor_id === v)?.vendors?.name ?? '—'} awards={aw} price={latest} />}
+          {byHand.length > 0 && <form action={saveAwards} className="card overflow-x-auto p-4">
             <input type="hidden" name="rfq_id" value={r.id} />
             <div className="flex items-center gap-2"><p className="kicker flex-1">{tx('Award by item (split awards are possible)')}</p><button name="mode" value="lowest" className="btn-ghost">{tx('Give each item to the lowest acceptable quote')}</button></div>
             <table className="tbl mt-2"><thead><tr><th>#</th><th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th>{quoted.map((b: any) => <th key={b.vendor_id}>{b.vendors?.name}</th>)}</tr></thead>
-              <tbody>{(lines ?? []).map((l) => <tr key={l.id}><td className="font-mono">{fmtNum(l.item_no)}</td><td>{l.description}</td><td className="text-end">{fmtNum(l.qty, 3)}</td>
+              <tbody>{byHand.map((l) => <tr key={l.id}><td className="font-mono">{fmtNum(l.item_no)}</td><td>{l.description}</td><td className="text-end">{fmtNum(l.qty, 3)}</td>
                 {quoted.map((b: any) => { const a = aw.find((x) => x.rfq_line_id === l.id && x.vendor_id === b.vendor_id); return <td key={b.vendor_id}><input name={`a_${l.id}_${b.vendor_id}`} defaultValue={numberInput(a?.qty)} placeholder={latest(l.id, b.vendor_id)?.unit_price != null ? fmtMoney(latest(l.id, b.vendor_id)!.unit_price) : ''} disabled={b.tech_result === 'rejected'} className="input !w-24 !py-1" /></td>; })}</tr>)}</tbody></table>
             <button name="mode" value="manual" className="btn-gold mt-2">{tx('Save award')}</button>
-          </form>
+          </form>}
           <AwardDecisions supabase={supabase} rfqId={r.id} bidders={B.filter((b: any) => b.status === 'quoted' || aw.some((a) => a.vendor_id === b.vendor_id)).map((b: any) => ({ vendor_id: b.vendor_id, name: b.vendors?.name ?? '—', tech_result: b.tech_result, status: b.status, rank: rankOf(b.vendor_id)?.rank ?? null, diffPct: rankOf(b.vendor_id)?.diffPct ?? null, awarded: aw.some((a) => a.vendor_id === b.vendor_id) }))} />
           <section className="card p-4">
             <p className="kicker">{tx('Winners → draft PO')}</p>

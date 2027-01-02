@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { fmtTime } from '@/lib/format';
+import { money as inMoney } from '@/lib/supplier';
 
 export type RaceLine = { key: string; name: string; color: string; points: [number, number][]; bold?: boolean; faint?: boolean };
 const steps = (a: number, b: number, n: number) => { const r = Math.max((b - a) / n, 1e-9), m = 10 ** Math.floor(Math.log10(r)), s = [1, 2, 5, 10].find((k) => k * m >= r * (1 - 1e-9))! * m, out: number[] = []; for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + s * 1e-6; v += s) out.push(v); return out; };
@@ -9,8 +10,8 @@ const HALO = { paintOrder: 'stroke', strokeWidth: 4, strokeLinejoin: 'round' } a
 const clockAt = (t: number, s = false) => fmtTime(new Date(t * 1000)) + (s ? `:${String(Math.floor(t % 60)).padStart(2, '0')}` : '');
 
 /** Prices over time. A price holds until the next one, so every line goes in steps. Times in seconds. `band`: from here on a bid extends the auction. */
-export default function RaceChart({ lines, from, to, now, money, refs = [], band, height = 300, pick, picked }: {
-  lines: RaceLine[]; from: number; to: number; now: number; money: (v: number) => string; refs?: { name: string; value: number }[]; band?: number | null; height?: number; pick?: (key: string) => void; picked?: string | null;
+export default function RaceChart({ lines, from, to, now, currency, money = (v) => inMoney(v, currency, 0), refs = [], band, height = 300, pick, picked }: {
+  lines: RaceLine[]; from: number; to: number; now: number; /** or `money`, when the labels need more than the currency */ currency?: string; money?: (v: number) => string; refs?: { name: string; value: number }[]; band?: number | null; height?: number; pick?: (key: string) => void; picked?: string | null;
 }) {
   const box = useRef<HTMLDivElement>(null), [W, setW] = useState(0), [px, setPx] = useState<number | null>(null);
   useEffect(() => { const el = box.current!, o = new ResizeObserver(() => setW(el.clientWidth)); o.observe(el); setW(el.clientWidth); return () => o.disconnect(); }, []);

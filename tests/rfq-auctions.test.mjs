@@ -354,3 +354,20 @@ test('the firms hear of a new plan, a reminder, a cancellation; each reads the r
   await act(a, 'resume'); assert.equal((await said()).what, 'longer');
   const off = await act(a, 'cancel', { note: 'Kapsam değişti' }); assert.deepEqual([off.status, off.mails.length], ['cancelled', 3]);
 });
+
+test('one step from the result to the award: each line to its winner, and a reason for every firm', async () => {
+  const text = JSON.stringify({ won: 'Won the auction', lost: 'Another firm was lower', left: 'Was not in the auction', rejected: 'Technically rejected' });
+  const a = await auction({ scope: 'line' }, { prices: [[Alfa, [1000, 1000]], [Beta, [1100, 900]], [Gama, [1200, 1000]]] }), won = (u) => as(u, 'select * from rfq_auction_won($1)', [a.r.id]), award = (u) => call(u, 'rfq_award_auction', a.r.id, text);
+  await assert.rejects(award(buyer), /No auction of this RFQ has a result/); assert.equal((await won(buyer)).length, 0);
+  await bid(Gama, a.items[0], 9000, { sure: true }); await finish(a);
+  assert.deepEqual((await won(buyer)).map((w) => [a.r.lines.indexOf(w.rfq_line_id), w.vendor_id]).sort(), [[0, Gama.v], [1, Beta.v]]); assert.equal((await won(foreign)).length, 0);
+  await raw(`insert into member_overrides(member_id, org_id, permission, effect, reason) select id, org_id, 'procurement.rfq.change', 'deny', 'test' from org_members where user_id = $1 returning id`, [colleague]);
+  await assert.rejects(award(colleague), /not authorized/);
+  assert.equal(await award(buyer), 2); assert.equal(await award(buyer), 2, 'a second press changes nothing');
+  assert.deepEqual((await db.query('select l.item_no::int i, a.vendor_id v, a.qty::int q from rfq_awards a join rfq_lines l on l.id = a.rfq_line_id where l.rfq_id = $1 order by 1', [a.r.id])).rows, [{ i: 1, v: Gama.v, q: 10 }, { i: 2, v: Beta.v, q: 20 }]);
+  const said = Object.fromEntries((await db.query('select vendor_id v, outcome o, reason_code c, reason_text t from rfq_award_decisions where rfq_id = $1', [a.r.id])).rows.map((d) => [d.v, `${d.o} ${d.c}: ${d.t}`]));
+  assert.deepEqual(said, { [Alfa.v]: 'not_selected higher_price: Another firm was lower', [Beta.v]: 'selected lowest_compliant: Won the auction', [Gama.v]: 'selected lowest_compliant: Won the auction' });
+  assert.equal((await raw('select status from rfq where id = $1', [a.r.id])).status, 'awarded');
+  assert.match((await as(buyer, 'select eauction_no n from rp_rfq where id = $1', [a.r.id]))[0].n, /-A1$/, 'the RFQ report names the auction');
+  await call(boss, 'rfq_auction_give_up', a.id, 'Kazanan firmalar vazgeçti', null); assert.equal((await won(buyer)).length, 0); await assert.rejects(award(buyer), /No auction of this RFQ has a result/);
+});
