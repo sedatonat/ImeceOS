@@ -13,6 +13,7 @@ import { loadBoxes } from '@/lib/supply-gaps-server';
 import { addConsignment, updateConsignmentDates, saveCustoms, addContainer, attachShipment, addCost, distributeVoyageCost, updateVoyage, updateConsignment } from '../../actions';
 import VoyageFields from '../../VoyageFields';
 import CostForm from '../../CostForm';
+import FreightAsk from '../../FreightAsk';
 import RouteStrip from '@/components/RouteStrip';
 
 const IMP: [string, string][] = L([['submitted_to_site', 'Delivered to site'], ['granted_by_government', 'Official approval obtained'], ['sds', 'SDS']]);
@@ -156,6 +157,7 @@ export default async function VoyageDetail(props: { params: Promise<{ id: string
       {tab === 'maliyet' && (
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
           <div className="space-y-3 lg:col-span-2">
+            <FreightAsk supabase={supabase} voyage={v.id} n={sh?.length ?? 0} title={tx('Transport {name}', { name: [v.name, [v.origin_city, v.dest_city].filter(Boolean).join(' – ')].filter(Boolean).join(' · ') })} />
             {(costs ?? []).map((c: any) => {
               const dist = (c.cost_allocations ?? []).reduce((a: number, x: any) => a + Number(x.amount), 0);
               return (

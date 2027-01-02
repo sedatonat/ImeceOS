@@ -14,6 +14,7 @@ import { saveVendor, changeVendorStatus } from '../actions';
 import { SOURCE, directoryConnected, firmPage, readDirectory } from '@/lib/tradeartery';
 import FirmSearch from './FirmSearch';
 import Reminders from '@/components/Reminders';
+import Bidding from './Bidding';
 import Performance from './Performance';
 import { tx, uiLocale, L } from '@/lib/tx';
 import { todayIst } from '@/lib/day';
@@ -93,6 +94,7 @@ export default async function Vendor(props: { params: Promise<{ id: string }>; s
             <section className="card overflow-x-auto p-3"><p className="mb-2 font-semibold">{tx('RFQ history · {a} invitations · {length} quotes · {length2} wins', { a: rv?.length ?? 0, length: quoted.length, length2: (rv ?? []).filter((x: any) => won.has(x.rfq_id)).length })}</p>
               <table className="tbl"><thead><tr><th>RFQ</th><th>{tx('Title')}</th><th>{tx('Invitation')}</th><th>{tx('Quote')}</th><th>{tx('Technical')}</th><th>{tx('Deactivated on')}</th><th>{tx('Result')}</th></tr></thead>
                 <tbody>{cut<any>(rv, 'rfq').map((x) => <tr key={x.rfq_id}><td><Link href={`/app/rfq/${x.rfq_id}`} className="font-mono text-[12px] text-gold">{x.rfq?.number}</Link></td><td className="text-[12px]">{x.rfq?.title}</td><td className="text-[12px]">{fmtDate(x.invited_at)}</td><td className="text-end font-mono">{x.quote_total !== null ? `${fmtMoney(x.quote_total)} ${x.currency ?? ''}` : '—'}</td><td className="text-[12px]">{x.tech_result ? TECH_RESULT.find(([k]) => k === x.tech_result)?.[1] ?? x.tech_result : <span className="text-warn">{tx('none')}</span>}</td><td className="text-[12px]">{fmtDate(x.passive_at)}</td><td className="text-[12px]">{won.has(x.rfq_id) ? <span className="text-ok">{tx('won')}</span> : x.rfq?.status === 'awarded' ? tx('another company won') : RFQ_STATUS.find(([k]) => k === x.rfq?.status)?.[1] ?? x.rfq?.status}</td></tr>)}</tbody></table>{more(rv, 'rfq')}</section>
+            <Bidding supabase={supabase} vendor={v.id} demo={v.scored === false || v.sample === true} />
             <section className="card overflow-x-auto p-3"><p className="mb-2 font-semibold">{tx('Orders · {a}', { a: pos?.length ?? 0 })}</p>
               <table className="tbl"><tbody>{cut<any>(pos, 'po').map((p) => <tr key={p.id}><td><Link href={`/app/orders/${p.id}`} className="font-mono text-[12px] text-gold">{p.number}</Link></td><td>{p.title}</td><td className="text-[12px] text-muted">{BIDDING.find(([k]) => k === p.bidding_type)?.[1] ?? p.bidding_type}</td><td className="text-end font-mono">{fmtMoney(p.gross_total)} {p.currency}</td><td className="text-[12px]">{PO_STATUS.find(([k]) => k === p.status)?.[1] ?? p.status}</td><td className="text-[12px]">{fmtDate(p.created_at)}</td></tr>)}</tbody></table>{more(pos, 'po')}</section>
             <VendorDocuments supabase={supabase} vendorId={v.id} today={today} />

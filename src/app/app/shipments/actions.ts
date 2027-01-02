@@ -97,6 +97,14 @@ export async function addCost(f: FormData) {
   revalidatePath(voyage ? `/app/shipments/voyages/${voyage}` : `/app/shipments/${shipment}`);
   ok(tx('Saved'));
 }
+/** One RFQ for the transport of a shipment, or of all shipments of a voyage. */
+export async function askFreight(f: FormData) {
+  const { supabase, user } = await requireActive();
+  const { data, error } = await supabase.rpc('rfq_for_freight', { p_voyage: str(f, 'voyage_id') || null, p_shipment: str(f, 'shipment_id') || null, p_title: str(f, 'title') ?? '', p_due: str(f, 'due') || null });
+  if (error) fail(error);
+  await audit(supabase, user, 'create_rfq', str(f, 'title') ?? '');
+  ok(tx('The price request is open. Invite the carriers now.'), `/app/rfq/${data}?sekme=teklifci`);
+}
 /** Distribute a voyage cost over its shipments: pro rata by gross weight (equally if none). */
 export async function distributeVoyageCost(f: FormData) {
   const { supabase } = await requireActive();

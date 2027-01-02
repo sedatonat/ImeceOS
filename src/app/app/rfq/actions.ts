@@ -43,6 +43,15 @@ export async function createRfq(f: FormData) {
   redirect(path(data.id));
 }
 
+/** A draft blanket agreement with the lines and prices this firm won. */
+export async function agreementFromAward(f: FormData) {
+  const { supabase, user } = await requireActive();
+  const { data, error } = await supabase.rpc('ba_from_award', { p_rfq: str(f, 'rfq_id'), p_vendor: str(f, 'vendor_id') });
+  if (error) fail(error);
+  await audit(supabase, user, 'create_ba', String(data));
+  ok(tx('The draft agreement holds the awarded lines and prices. Enter until when it is valid, then send it for approval.'), `/app/agreements/${data}`);
+}
+
 /** Delivery, payment, instruction, contact and closing terms of an open RFQ. */
 export async function saveRfqTerms(f: FormData) {
   const { supabase, user } = await requireActive();

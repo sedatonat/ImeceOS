@@ -14,6 +14,7 @@ import { shellCounts } from '@/lib/counts';
 import { ActionRow, Empty, More, QuickAction, Section, Stat, StatGrid, StatusPill, type Tone } from '@/components/ui';
 import { STATUS, ago, fmtNum } from '@/lib/format';
 import RecordPeek from '@/components/RecordPeek';
+import SupplierPulse from './SupplierPulse';
 import { SH_STATUS } from '../../shipments/meta';
 import { DOC } from '../../warehouse/meta';
 import { tx } from '@/lib/tx';
@@ -129,6 +130,7 @@ export default async function ModHome(props: { params: Promise<{ app: string }> 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0 space-y-5">
             {extra.length > 0 && <StatGrid cols={extra.length === 3 ? 3 : 4}>{extra.map((x) => <Stat key={x.l} label={x.l} value={x.v} sub={x.s} tone={x.tone} icon={x.icon} href={x.href} ring={x.ring} />)}</StatGrid>}
+            {app.key === 'procurement' && <Suspense fallback={<div className="h-44 animate-pulse rounded-xl bg-surface-2" />}><SupplierPulse /></Suspense>}
             {quick.length > 0 && (
               <div>
                 <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{tx('Quick actions')}</p>

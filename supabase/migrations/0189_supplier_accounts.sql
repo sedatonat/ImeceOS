@@ -28,9 +28,15 @@ comment on column public.profiles.kind is 'supplier: signs in for a firm at /sup
 
 alter table public.rfq add column if not exists open_to_all boolean not null default false;   -- every firm with an account sees it
 alter table public.rfq add column if not exists results_sent_at timestamptz;                  -- from then on each firm sees its own result
-grant select (open_to_all, results_sent_at) on public.rfq to authenticated;
+-- An RFQ for the price of a transport belongs to a shipment, or to all shipments of a voyage.
+alter table public.rfq add column if not exists voyage_id uuid references public.voyages(id) on delete set null, add column if not exists shipment_id uuid references public.shipments(id) on delete set null;
+create index if not exists rfq_voyage on public.rfq(voyage_id) where voyage_id is not null;
+create index if not exists rfq_shipment on public.rfq(shipment_id) where shipment_id is not null;
+drop trigger if exists aa_fill_org on public.rfq;
+create trigger aa_fill_org before insert or update on public.rfq for each row execute function public.core_fill_org('project_id:projects', 'mr_id:mr', 'voyage_id:voyages', 'shipment_id:shipments');
+grant select (open_to_all, results_sent_at, voyage_id, shipment_id) on public.rfq to authenticated;
 do $do$ declare d text := rtrim(btrim(pg_get_viewdef('public.rfq_r'::regclass)), ';'); n text; begin
-  n := regexp_replace(d, '\sFROM (public\.)?rfq t$', E',\n    t.open_to_all,\n    t.results_sent_at\n   FROM public.rfq t');
+  n := regexp_replace(d, '\sFROM (public\.)?rfq t$', E',\n    t.open_to_all,\n    t.results_sent_at,\n    t.voyage_id,\n    t.shipment_id\n   FROM public.rfq t');
   if n = d then raise exception '0189: rfq_r not changed'; end if;
   execute 'create or replace view public.rfq_r with (security_invoker = true) as ' || n;
 end $do$;
@@ -335,13 +341,13 @@ do $do$ declare d text := pg_get_functiondef('public.vendor_usable_guard'::regpr
   execute replace(d, a, E'  if tg_table_name = \'rfq_vendors\' and current_setting(\'ime.candidates\', true) = \'yes\' and exists (select 1 from vendors where id = new.vendor_id and status = \'candidate\') then return new; end if;\n' || a);
 end $do$;
 
--- Firms that sell what is asked for: by the category of the lines, and by what was bought from them in the last three years.
+-- Firms that sell what is asked for: by the category of the lines, and by what was bought from them in the last three years. For a transport: firms of a transport category, and those that gave a price for one before.
 create or replace function public.rfq_firm_list(p_rfq uuid) returns table(vendor_id uuid, name text, city text, standing text, lines int[], bought_on date, people int, has_mail boolean, sample boolean, invited boolean)
 language plpgsql stable security definer set search_path = public as $$
 #variable_conflict use_column
 declare r record; cats text[];
 begin
-  select q.id, q.org_id, q.category_code into r from rfq q where q.id = p_rfq;
+  select q.id, q.org_id, q.category_code, q.voyage_id is not null or q.shipment_id is not null as freight into r from rfq q where q.id = p_rfq;
   if r.id is null or not coalesce(r.org_id = current_org(), false) or not is_active() or core_is_external() then raise exception 'RFQ not found' using errcode = 'P0002'; end if;
   select coalesce(array_agg(distinct c), '{}') into cats from (select coalesce(l.category_code, r.category_code) from rfq_lines l where l.rfq_id = p_rfq union select r.category_code) x(c) where c is not null;
   return query
@@ -351,7 +357,10 @@ begin
      where o.org_id = r.org_id and o.status = 'approved' and o.created_at > now() - interval '3 years' group by 1, 2),
   hit as materialized (
     select v.id, n.item_no, null::date as day from vendors v join ln n on n.cat = any(v.category_codes) where v.org_id = r.org_id and v.category_codes && cats
-    union all select p.v, p.item_no, p.day from past p)
+    union all select p.v, p.item_no, p.day from past p
+    union all select c.id, n.item_no, null from ln n cross join (
+      select v.id from vendors v where v.org_id = r.org_id and exists (select 1 from unnest(v.category_codes) k(code) left join category_codes t on t.code = k.code where concat_ws(' ', k.code, t.name) ~* '(nakliy|lojisti|taşıma|freight|transport|logisti)')
+      union select x.vendor_id from rfq_vendors x join rfq q on q.id = x.rfq_id where q.org_id = r.org_id and q.id <> p_rfq and x.status = 'quoted' and (q.voyage_id is not null or q.shipment_id is not null)) c where r.freight)
   select v.id, v.name, v.city, case when v.status = 'candidate' then 'candidate' else 'approved' end,
          array_agg(distinct h.item_no::int order by h.item_no::int), max(h.day), coalesce(a.n, 0)::int, coalesce(a.n, 0) > 0 or coalesce(v.email, '') like '%@%', v.sample,
          exists (select 1 from rfq_invites i where i.rfq_id = p_rfq and i.vendor_id = v.id and i.sent_at is not null)

@@ -371,3 +371,62 @@ test('one step from the result to the award: each line to its winner, and a reas
   assert.match((await as(buyer, 'select eauction_no n from rp_rfq where id = $1', [a.r.id]))[0].n, /-A1$/, 'the RFQ report names the auction');
   await call(boss, 'rfq_auction_give_up', a.id, 'Kazanan firmalar vazgeçti', null); assert.equal((await won(buyer)).length, 0); await assert.rejects(award(buyer), /No auction of this RFQ has a result/);
 });
+
+test('the other screens: what an auction brought, how the firms answer, what waits on a desk, what the market asked', async () => {
+  for (const [c, x] of [['USD', 40], ['EUR', 44]]) await raw(`insert into exchange_rates(currency, rate_date, rate_try) values ($1, current_date - 3, $2) returning id`, [c, x]);
+  const usd = Number((await raw(`select rate_try r from exchange_rates where currency = 'USD' and rate_date <= current_date order by rate_date desc limit 1`)).r), near = (x, y) => assert.ok(Math.abs(Number(x) - y) < 0.01, `${x} is not ${y}`);
+  const a = await auction({}, { prices: PRICES }), row = async (u, ...p) => (await as(u, 'select * from rfq_auction_facts($1, $2, $3)', [p[0] ?? null, p[1] ?? [a.r.id], p[2] ?? null]))[0], num = (x) => (x == null ? x : Number(x));
+  let f = await row(buyer); assert.deepEqual([f.phase, f.firms, f.accepted, f.bidding, f.decided, f.first_price, f.value, f.manager], ['live', 3, 3, 0, false, null, null, buyer], 'a running auction tells no price');
+  await bid(Beta, a.items[0], 24000, { sure: true }); await bid(Alfa, a.items[0], 27000); await finish(a);
+  f = await row(buyer, null, null, Beta.v);
+  assert.deepEqual([f.phase, f.bidding, f.decided, f.winners, num(f.first_price), num(f.last_price), num(f.value), f.place, f.won], ['ended', 2, true, [Beta.v], 30000, 24000, 24000, 1, 1]); near(num(f.usd) * 24000, 24000 / usd);
+  f = await row(buyer, null, null, Gama.v); assert.deepEqual([f.place, f.won], [3, 0]);
+  assert.equal(await row(foreign), undefined); assert.equal(await row(Alfa.u), undefined, 'a firm reads nothing here'); assert.equal(await row(buyer, new Date(Date.now() + 864e5)), undefined, 'older than asked');
+  await raw(`insert into member_overrides(member_id, org_id, permission, effect, reason) select id, org_id, 'procurement.po_line.unit_price.view', 'deny', 'test' from org_members where user_id = $1 returning id`, [colleague]);
+  f = await row(colleague, null, null, Beta.v); assert.deepEqual([f.decided, f.first_price, f.value, f.usd, f.place, f.won], [true, null, null, null, null, 1], 'without the price right: who won, but not for how much');
+  assert.equal((await as(colleague, `select * from rfq_auction_prices('2020-01-01')`)).length, 0);
+
+  const since = new Date(Date.now() - 365 * 864e5), facts = async (u, v) => (await as(u, 'select * from rfq_invite_facts($1, $2)', [since, v]))[0], solo = await vendor('Solo Vana');
+  const quiet = await rfq({ sealed: false }); await call(buyer, 'rfq_invite', quiet.id, [solo, Delta.v], 'list'); await call(Delta.u, 'sp_answer', quiet.id, 'no', false, 'no_capacity', null);
+  assert.equal(await facts(buyer, solo), undefined, 'there is still time to answer'); let d = await facts(buyer, Delta.v); assert.deepEqual([d.asked, d.answered, d.quoted, num(d.hours)], [1, 1, 0, 0]);
+  await quietly([`update rfq set bid_close_at = now() - interval '1 day' where id = $1`, [quiet.id]], [`update rfq_invites set sent_at = sent_at - interval '30 hours' where rfq_id = $1`, [quiet.id]]);
+  d = await facts(buyer, solo); assert.deepEqual([d.asked, d.answered, d.hours, d.auctions], [1, 0, null, 0]); assert.equal(num((await facts(buyer, Delta.v)).hours), 30); assert.equal(await facts(foreign, solo), undefined);
+  const beta = await facts(buyer, Beta.v); assert.ok(beta.auctions >= beta.joined && beta.joined >= beta.won && beta.won > 0); assert.ok((await as(buyer, 'select * from rfq_invite_facts($1)', [since])).some((x) => x.vendor_id === Beta.v && x.won === beta.won));
+
+  const open = await rfq({ sealed: false }); await call(buyer, 'rfq_invite', open.id, [Alfa.v, solo], 'list'); await call(Alfa.u, 'sp_answer', open.id, 'yes', true, null, null); await call(Alfa.u, 'sp_say', open.id, 'Teslim yeri neresi?', 'chat');
+  const work = async (u, id) => (await as(u, 'select * from rfq_work()')).find((x) => x.rfq_id === id);
+  let w = await work(colleague, open.id); assert.deepEqual([w.buyer, w.asked, w.inside, w.quoted, w.silent, w.unread], [buyer, 2, 1, 0, 1, 1], 'the buyer has not read it, whoever looks');
+  await call(buyer, 'rfq_read', open.id, Alfa.v); w = await work(buyer, open.id); assert.equal(w.unread, 0); assert.equal(await work(foreign, open.id), undefined); assert.equal((await as(Alfa.u, 'select * from rfq_work()')).length, 0);
+
+  const paid = (await as(buyer, `select * from rfq_auction_prices('2020-01-01')`)).filter((x) => x.rfq_id === a.r.id);
+  assert.deepEqual(paid.map((x) => [x.key, x.firms]), [['boru 1|EA', 3], ['boru 2|EA', 3]]); near(paid.reduce((t, x, i) => t + Number(x.price) * (i + 1) * 10, 0), 24000 / usd); near(paid[0].before, 1000 / usd);
+  assert.deepEqual((await as(buyer, 'select auction, auction_at from v_rfq_list where id = $1', [a.r.id])).map((x) => [x.auction, !!x.auction_at]), [['ended', true]]); assert.equal((await as(buyer, 'select auction from v_rfq_list where id = $1', [open.id]))[0].auction, null);
+  const soon = await auction({}, { begin: false }); assert.equal((await as(buyer, 'select auction from v_rfq_list where id = $1', [soon.r.id]))[0].auction, 'soon');
+
+  const share = await call(buyer, 'rfq_auction_share', since); assert.deepEqual([share.n, share.auctions, share.large], [0, 0, []]); assert.equal((await call(foreign, 'rfq_auction_share', since)).n, 0);
+});
+
+test('a result goes on as a blanket agreement; the price of a transport is asked with an RFQ', async () => {
+  const a = await auction({}, { prices: PRICES }); await bid(Beta, a.items[0], 27900); await finish(a);
+  await assert.rejects(call(buyer, 'ba_from_award', a.r.id, Beta.v), /Record the award first/);
+  await call(buyer, 'rfq_award_auction', a.r.id, '{"won":"Won the auction","lost":"Another firm was lower"}');
+  await assert.rejects(call(buyer, 'ba_from_award', a.r.id, Alfa.v), /Record the award first/); await assert.rejects(call(foreign, 'ba_from_award', a.r.id, Beta.v), /not found|not authorized/); await assert.rejects(call(Beta.u, 'ba_from_award', a.r.id, Beta.v), /not authorized/);
+  const id = await call(buyer, 'ba_from_award', a.r.id, Beta.v), ba = await raw('select number, status, vendor_id v, currency c, rfq_id r from ba where id = $1', [id]);
+  assert.deepEqual([ba.status, ba.v, ba.c, ba.r], ['draft', Beta.v, 'TRY', a.r.id]); assert.ok(ba.number);
+  const items = (await db.query('select description d, qty::float q, unit_price::float p from ba_items where ba_id = $1 order by item_no', [id])).rows;
+  assert.deepEqual(items.map((i) => [i.d, i.q]), [['Boru 1', 10], ['Boru 2', 20]]); assert.ok(Math.abs(items.reduce((t, i) => t + i.p * i.q, 0) - 27900) < 0.01);
+  await assert.rejects(call(buyer, 'ba_from_award', a.r.id, Beta.v), /was already opened/);
+
+  const prj = (await raw('select project_id p from rfq where id = $1', [a.r.id])).p, voyage = (await raw(`insert into voyages(org_id, description, origin_city, origin_country, dest_city, dest_country) values ($1, 'Vana sevkiyatı', 'Ankara', 'Türkiye', 'Bakü', 'Azerbaycan') returning id`, [org])).id;
+  const ship = async (text, kg, v = null) => (await raw(`insert into shipments(org_id, project_id, description, gross_weight, voyage_id) values ($1, $2, $3, $4, $5) returning id`, [org, prj, text, kg, v])).id, s1 = await ship('Vana kasası', 1200, voyage), s2 = await ship('Boru demeti', 800, voyage), s3 = await ship('Pompa', null);
+  for (const [n, kg, m3] of [['1', 500, 2.5], ['2', 650, 3]]) await raw(`insert into packs(org_id, shipment_id, pack_no, gross_weight, volume_m3) values ($1, $2, $3, $4, $5) returning id`, [org, s1, n, kg, m3]);
+  const due = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), ask = (u, v, s, t = 'Nakliye') => call(u, 'rfq_for_freight', v, s, t, due);
+  await assert.rejects(ask(buyer, voyage, s1), /Choose a voyage or a shipment/); await assert.rejects(ask(buyer, null, s1, ' '), /Enter a title/); await assert.rejects(ask(foreign, voyage, null), /no shipment|not authorized/);
+  const q = await call(buyer, 'rfq_for_freight', voyage, null, 'Ankara – Bakü nakliye', due), lines = (await db.query('select description d, size_info z, qty::float q, unit u from rfq_lines where rfq_id = $1 order by item_no', [q])).rows;
+  assert.equal(lines.length, 2); assert.match(lines[0].d, /Vana kasası · Ankara, Türkiye → Bakü, Azerbaycan$/); assert.deepEqual(lines.map((l) => [l.z, l.q, l.u]), [['2 pcs · 1150 kg · 5.5 m³', 1, 'LOT'], ['800 kg', 1, 'LOT']]);
+  assert.deepEqual(await raw('select tbe_required t, voyage_id v, buyer b, status s from rfq where id = $1', [q]), { t: false, v: voyage, b: buyer, s: 'open' });
+  const carrier = (await raw(`insert into vendors(org_id, name, status, category_codes, email) values ($1, 'Kervan Taşıma', 'active', '{LOJISTIK}', 'satis@kervan.example') returning id`, [org])).id, firms = (r) => as(buyer, 'select vendor_id v, lines from rfq_firm_list($1)', [r]);
+  assert.deepEqual(await firms(q), [{ v: carrier, lines: [1, 2] }], 'a transport finds the carriers'); assert.ok(!(await firms(a.r.id)).some((x) => x.v === carrier), 'and nothing else does');
+  const abroad = (await raw(`insert into voyages(org_id, description) values ((select org_id from org_members where user_id = $1), 'Başka kurum') returning id`, [foreign])).id; await assert.rejects(raw('update rfq set voyage_id = $2 where id = $1 returning id', [q, abroad]), /another organisation/);
+  await assert.rejects(ask(buyer, voyage, null), /already asked in RFQ/); assert.ok(await ask(buyer, null, s3)); assert.ok(s2);
+});

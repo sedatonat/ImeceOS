@@ -1257,4 +1257,9 @@ export const database: Record<string, string> = {
   'The result of the auction % has been given up': '% numaralı ihalenin sonucundan vazgeçildi',
   'The result of the auction % stands': '% numaralı ihalenin sonucu geçerli kalıyor',
   'You manage the auction %': '% numaralı ihaleyi siz yönetiyorsunuz',
+  'Record the award first': 'Önce ödülü kaydedin',
+  'The agreement % was already opened from this award': 'Bu ödülden % numaralı anlaşma zaten açıldı',
+  'Choose a voyage or a shipment': 'Bir sefer ya da sevkiyat seçin',
+  'There is no shipment to ask a price for': 'Fiyat istenecek sevkiyat yok',
+  'The price of this transport is already asked in %': 'Bu nakliyenin fiyatı % ile zaten isteniyor',
 };

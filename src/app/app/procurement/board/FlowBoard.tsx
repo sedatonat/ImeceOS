@@ -1,9 +1,11 @@
 'use client';
 import Link from 'next/link';
 import { useMemo, useState, type DragEvent } from 'react';
+import { Pill } from '@/components/ui';
+import { auctionHref, auctionState, awaitsAward, type AuctionFact } from '@/lib/auction-links';
 import { fmtNum } from '@/lib/format';
-import { BOARD, buyersOf, known, requests, type Buyer, type Request } from '@/lib/procurement';
-import { shortDay, shortUsd, STATION, type ProjectName, type Station, type SupplyLine } from '@/lib/supply-chain';
+import { BOARD, buyersOf, FLOW, known, requests, stageName, type Buyer, type Request, type Stage } from '@/lib/procurement';
+import { shortDay, shortUsd, type ProjectName, type SupplyLine } from '@/lib/supply-chain';
 import { tx } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { Drawer, DueBadge, ProjectSelect, useUrlState } from '../../supply-chain/parts';
@@ -12,10 +14,10 @@ import { AssignNote, BuyerSelect, useAssign } from '../assign';
 const PAGE = 20;
 
 /** Requisitions from approval to order, one column per stage; a card dropped on a buyer goes to that buyer. */
-export default function FlowBoard({ lines, projects, canAssign }: { lines: SupplyLine[]; projects: ProjectName[]; canAssign: boolean }) {
+export default function FlowBoard({ lines, projects, canAssign, today, auctions }: { lines: SupplyLine[]; projects: ProjectName[]; canAssign: boolean; today: string; auctions: AuctionFact[] }) {
   const [project, setProject] = useUrlState('project');
   const [who, setWho] = useUrlState('buyer');
-  const [more, setMore] = useState<Partial<Record<Station, number>>>({});
+  const [more, setMore] = useState<Partial<Record<Stage, number>>>({});
   const [openId, setOpenId] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const { assign, busy, note } = useAssign();
@@ -23,8 +25,9 @@ export default function FlowBoard({ lines, projects, canAssign }: { lines: Suppl
   const names = useMemo(() => new Map(projects.map((p) => [p.job, p.name])), [projects]);
   const inProject = useMemo(() => lines.filter((l) => BOARD.includes(l.station) && (!project || l.job === project)), [lines, project]);
   const shown = useMemo(() => inProject.filter((l) => !who || (who === 'none' ? !l.buyer_id : l.buyer_id === who)), [inProject, who]);
-  const cards = useMemo(() => requests(shown), [shown]);
-  const open = cards.find((c) => c.id === openId);
+  const auctionOf = useMemo(() => new Map([...auctions].reverse().map((a) => [a.rfq, a])), [auctions]);
+  const cards = useMemo(() => requests(shown, auctionOf), [shown, auctionOf]);
+  const open = cards.find((c) => c.id === openId), auction = (c?: Request) => (c?.station === 'auction' ? auctionOf.get(c.first.rfq ?? '') : undefined), held = auction(open);
   const holder = (c: Request) => (c.buyers.length ? c.buyers.join(', ') : tx('Unassigned'));
   const drop = (b: Buyer) => canAssign ? {
     onDragOver: (e: DragEvent) => { e.preventDefault(); setOver(b.id); },
@@ -49,18 +52,19 @@ export default function FlowBoard({ lines, projects, canAssign }: { lines: Suppl
           <AssignNote note={note} busy={busy} />
         </div>
         <div className="overflow-x-auto pb-4">
-          <div className="grid min-w-[1080px] grid-cols-5 gap-3">
-            {BOARD.map((s) => {
+          <div className="grid min-w-[1290px] grid-cols-6 gap-3">
+            {FLOW.map((s) => {
               const col = cards.filter((c) => c.station === s), n = more[s] ?? PAGE;
               return (
-                <section key={s} aria-label={STATION[s]} className="pressed rounded-xl p-2.5">
-                  <h2 className="flex items-baseline justify-between px-1 pb-2.5 text-[14px] font-semibold">{STATION[s]}<span className="text-[12px] font-normal text-muted">{tx('{n} requisitions', { n: fmtNum(col.length) })}</span></h2>
+                <section key={s} aria-label={stageName(s)} className="pressed rounded-xl p-2.5">
+                  <h2 className="flex items-baseline justify-between px-1 pb-2.5 text-[14px] font-semibold">{stageName(s)}<span className="text-[12px] font-normal text-muted">{tx('{n} requisitions', { n: fmtNum(col.length) })}</span></h2>
                   <ul className="max-h-[640px] space-y-2.5 overflow-y-auto px-0.5 pb-3">
                     {col.slice(0, n).map((c) => (
                       <li key={c.id}>
                         <button type="button" draggable={canAssign} onDragStart={(e) => { e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; }} onClick={() => setOpenId(c.id)} className={`card block w-full p-3 text-start text-[13px] ${canAssign ? 'cursor-grab active:cursor-grabbing' : ''}`}>
                           <span className="block font-medium leading-snug">{c.first.description}{c.lines.length > 1 && <span className="text-muted"> +{c.lines.length - 1}</span>}</span>
                           <span className="mt-0.5 block truncate text-[12px] text-muted">{names.get(c.first.job ?? '') ?? c.first.job}</span>
+                          {auction(c) && <span className="mt-2 block"><Pill tone={auctionState(auction(c)!, today).tone}>{auctionState(auction(c)!, today).text}</Pill></span>}
                           <span className="mt-2 flex items-center justify-between gap-2"><DueBadge l={c.first} /><b className="whitespace-nowrap font-medium tabular-nums">{shortUsd(c.usd)}</b></span>
                           <span className="mt-2 block text-[12px] text-muted">{holder(c)}</span>
                         </button>
@@ -74,7 +78,8 @@ export default function FlowBoard({ lines, projects, canAssign }: { lines: Suppl
         </div>
       </div>
       {open && (
-        <Drawer title={open.first.mr} sub={`${STATION[open.station]} · ${names.get(open.first.job ?? '') ?? ''}`} onClose={() => setOpenId(null)}>
+        <Drawer title={open.first.mr} sub={`${stageName(open.station)} · ${names.get(open.first.job ?? '') ?? ''}`} onClose={() => setOpenId(null)}>
+          {held && <p className="mb-4 text-[13px] text-muted">{[held.number, held.manager_name, tx('{n} of {m} firms accepted the rules', { n: held.accepted, m: held.firms })].filter(Boolean).join(' · ')}</p>}
           {canAssign && <div className="mb-5"><p className="label">{tx('Specialist')}</p><BuyerSelect buyers={buyers} value={open.lines.every((l) => l.buyer_id === open.lines[0].buyer_id) ? open.lines[0].buyer_id : ''} disabled={busy} onPick={(b) => assign(open.lines.filter((l) => l.buyer_id !== b.id), b)} /><div className="mt-2"><AssignNote note={note} busy={busy} /></div></div>}
           <ul className="divide-y divide-border">
             {open.lines.map((l) => (
@@ -83,7 +88,7 @@ export default function FlowBoard({ lines, projects, canAssign }: { lines: Suppl
                 <span className="flex shrink-0 flex-col items-end gap-1"><DueBadge l={l} /><span className="tabular-nums">{shortUsd(l.usd)}</span></span>
               </li>))}
           </ul>
-          <Link href={`/app/requisitions/${open.first.mr_id}`} className="btn-gold mt-5 inline-flex">{tx('Open requisition')}</Link>
+          <p className="mt-5 flex flex-wrap gap-2">{held && <Link href={auctionHref(held, awaitsAward(held) ? 'odul' : 'ihale')} className="btn-gold">{awaitsAward(held) ? tx('Write the award') : tx('Open the auction')}</Link>}<Link href={`/app/requisitions/${open.first.mr_id}`} className={held ? 'btn-ghost' : 'btn-gold'}>{tx('Open requisition')}</Link></p>
         </Drawer>)}
     </div>
   );

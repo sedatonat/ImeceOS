@@ -1009,15 +1009,144 @@ do $do$ declare v text := pg_get_viewdef('public.rp_rfq'::regclass); k text := '
   execute 'create or replace view public.rp_rfq with (security_invoker = true) as ' || replace(v, k, '(select string_agg(e.number, '', '' order by e.no) from public.rfq_auctions e where e.rfq_id = r.id and e.status = ''ended'') as eauction_no');
 end $do$;
 
+-- ───────────── What the other Supply Chain screens read ─────────────
+-- What one unit of a currency was worth in USD on a day.
+create or replace function public.rfq_usd(p_currency text, p_day date) returns numeric language sql stable security definer set search_path = public as $$
+  select case p_currency when 'USD' then 1 else
+    (case p_currency when 'TRY' then 1 else (select e.rate_try from exchange_rates e where e.currency = p_currency and e.rate_date <= p_day and (e.org_id is null or e.org_id = current_org()) order by e.rate_date desc, e.org_id nulls last limit 1) end)
+    / nullif((select e.rate_try from exchange_rates e where e.currency = 'USD' and e.rate_date <= p_day and (e.org_id is null or e.org_id = current_org()) order by e.rate_date desc, e.org_id nulls last limit 1), 0) end
+$$;
+-- One row per auction of the own company, newest first. Money only for people who may see prices, and only of a result: what is still closed stays closed.
+--   value        what the winners asked for            first_price, last_price  best price before and after, of the items that have both
+--   usd          worth of one unit of the currency     place, won               of the firm in p_vendor; without it empty
+create or replace function public.rfq_auction_facts(p_since timestamptz default null, p_rfqs uuid[] default null, p_vendor uuid default null)
+returns table(id uuid, rfq_id uuid, rfq text, title text, rfq_status text, project_id uuid, category text, number text, kind text, phase text, starts_at timestamptz, ended_at timestamptz, given_up boolean, decided boolean, manager uuid, manager_name text,
+  firms int, accepted int, bidding int, winners uuid[], currency text, usd numeric, value numeric, first_price numeric, last_price numeric, place int, won int)
+language sql stable security definer set search_path = public as $$
+  select a.id, r.id, r.number, r.title, r.status, r.project_id, r.category_code, a.number, a.kind, rfq_auction_phase(a), a.starts_at, a.ended_at, a.given_up_at is not null, w.n > 0, a.manager, (select btrim(concat_ws(' ', p.first_name, p.last_name)) from profiles p where p.id = a.manager),
+         f.n, f.ok, (select count(distinct b.vendor_id)::int from rfq_bids b where b.auction_id = a.id and b.made_by <> 'start'), w.who, a.currency,
+         case when s.money then rfq_usd(a.currency, coalesce(a.ended_at, now())::date) end, case when s.money then w.value end, case when s.money then w.before end, case when s.money then w.after end,
+         case when s.money and p_vendor is not null and a.status = 'ended' then (select min(x.place) from rfq_standing(a.id) x where x.vendor_id = p_vendor) end, case when p_vendor is not null then w.own end
+    from (select current_org() as org, can_see_price() as money where is_active() and not core_is_external()) s
+    join rfq_auctions a on a.org_id = s.org join rfq r on r.id = a.rfq_id
+    cross join lateral (select count(*)::int as n, count(*) filter (where x.accepted_at is not null and x.state = 'in')::int as ok from rfq_auction_firms x where x.auction_id = a.id) f
+    cross join lateral (select count(*)::int as n, sum(i.win_score) as value, sum(b.best) filter (where b.best is not null) as before, sum(i.win_score) filter (where b.best is not null) as after, array_agg(distinct i.winner_id) as who, count(*) filter (where i.winner_id = p_vendor)::int as own
+                          from rfq_auction_items i cross join lateral (select min(x.score) as best from rfq_bids x where x.auction_id = a.id and x.item_id = i.id and x.made_by = 'start') b where i.auction_id = a.id and a.status = 'ended' and i.winner_id is not null) w
+   where (p_rfqs is null or a.rfq_id = any(p_rfqs)) and (p_vendor is null or exists (select 1 from rfq_auction_firms x where x.auction_id = a.id and x.vendor_id = p_vendor))
+     and (p_since is null or a.status not in ('ended', 'cancelled') or coalesce(a.ended_at, a.starts_at, a.created_at) >= p_since)
+   order by coalesce(a.starts_at, a.created_at) desc, a.id
+$$;
+-- How the firms answer, one row per firm: asked, answered, quoted, the middle value of the hours until the first answer, and the auctions. An invitation counts once it is answered or its time is over.
+create or replace function public.rfq_invite_facts(p_since timestamptz, p_vendor uuid default null) returns table(vendor_id uuid, asked int, answered int, quoted int, hours numeric, auctions int, joined int, won int)
+language sql stable security definer set search_path = public as $$
+  with s as (select current_org() as org where is_active() and not core_is_external()),
+  asked as (
+    select v.vendor_id, count(*)::int as n, count(*) filter (where x.said)::int as said, count(*) filter (where x.priced)::int as priced, round((percentile_cont(0.5) within group (order by extract(epoch from least(i.answered_at, i.quoted_at) - i.sent_at) / 3600))::numeric, 1) as hours
+      from s join rfq_vendors v on v.org_id = s.org join rfq r on r.id = v.rfq_id left join rfq_invites i on i.rfq_id = v.rfq_id and i.vendor_id = v.vendor_id
+      cross join lateral (select v.status = 'quoted' or i.quoted_at is not null as priced, v.status = 'quoted' or i.quoted_at is not null or i.answer is not null or (v.status = 'declined' and v.no_bid_reason is distinct from 'no_response') as said) x
+     where coalesce(i.sent_at, v.invited_at) >= p_since and (p_vendor is null or v.vendor_id = p_vendor) and r.status <> 'cancelled' and i.source is distinct from 'open'
+       and (x.said or r.status <> 'open' or coalesce(r.bid_close_at, (r.due_date + 1)::timestamptz) < now())
+     group by 1),
+  ran as (
+    select f.vendor_id, count(*)::int as n, count(*) filter (where f.accepted_at is not null)::int as joined, count(*) filter (where exists (select 1 from rfq_auction_items i where i.auction_id = a.id and i.winner_id = f.vendor_id))::int as won
+      from s join rfq_auctions a on a.org_id = s.org join rfq_auction_firms f on f.auction_id = a.id where a.status = 'ended' and a.given_up_at is null and a.ended_at >= p_since and (p_vendor is null or f.vendor_id = p_vendor) group by 1)
+  select coalesce(q.vendor_id, n.vendor_id), coalesce(q.n, 0), coalesce(q.said, 0), coalesce(q.priced, 0), q.hours, coalesce(n.n, 0), coalesce(n.joined, 0), coalesce(n.won, 0) from asked q full join ran n on n.vendor_id = q.vendor_id order by 1
+$$;
+-- Open RFQs with what is still to do: firms asked, inside, with a price, silent since the invitation, and messages of firms the buyer has not read.
+create or replace function public.rfq_work() returns table(rfq_id uuid, number text, title text, status text, project_id uuid, buyer uuid, closes_at timestamptz, asked int, inside int, quoted int, silent int, unread int)
+language sql stable security definer set search_path = public as $$
+  select r.id, r.number, r.title, r.status, r.project_id, o.buyer, rfq_closes(r.id), f.n, f.inside, f.quoted, f.silent, m.n
+    from (select current_org() as org where is_active() and not core_is_external()) s join rfq r on r.org_id = s.org cross join lateral (select coalesce(r.buyer, r.originator, r.created_by) as buyer) o
+    cross join lateral (select count(*)::int as n, count(*) filter (where v.status = 'quoted' or i.entered_at is not null or i.answer = 'yes')::int as inside, count(*) filter (where v.status = 'quoted')::int as quoted, count(*) filter (where v.status = 'invited' and i.sent_at is not null and i.answer is null and i.quoted_at is null)::int as silent
+                          from rfq_vendors v left join rfq_invites i on i.rfq_id = v.rfq_id and i.vendor_id = v.vendor_id where v.rfq_id = r.id) f
+    cross join lateral (select count(*)::int as n from rfq_messages g join sp_accounts x on x.user_id = g.author and x.org_id = g.org_id left join rfq_reads k on k.rfq_id = g.rfq_id and k.vendor_id = g.vendor_id and k.user_id = o.buyer where g.rfq_id = r.id and g.kind in ('chat', 'question') and g.created_at > coalesce(k.read_at, '-infinity')) m
+   where r.status = 'open' or (r.status = 'awarded' and r.status_changed_at > now() - interval '60 days' and m.n > 0) order by rfq_closes(r.id) nulls last, r.id
+$$;
+-- What the market asked: the unit price an auction ended with and the best one before it, per material (named as in procurement_prices), in USD.
+create or replace function public.rfq_auction_prices(p_since timestamptz) returns table(key text, rfq_id uuid, number text, on_day date, price numeric, before numeric, firms int)
+language sql stable security definer set search_path = public as $$
+  select coalesce(nullif(btrim(l.stock_code), ''), nullif(btrim(ml.stock_code), ''), lower(btrim(l.description))) || '|' || coalesce(l.unit, ''), a.rfq_id, a.number, d.day, round(q.unit_price * rfq_usd(q.currency, d.day), 4), round(b.price, 4), n.firms
+    from (select current_org() as org where is_active() and not core_is_external() and can_see_price()) s join rfq_auctions a on a.org_id = s.org and a.status = 'ended' and a.given_up_at is null and a.ended_at >= p_since
+    cross join lateral (select (a.ended_at at time zone 'Europe/Istanbul')::date as day) d
+    join rfq_auction_items i on i.auction_id = a.id and i.winner_id is not null join rfq_auction_lines x on x.item_id = i.id join rfq_lines l on l.id = x.rfq_line_id left join mr_lines ml on ml.id = l.mr_line_id
+    join rfq_quotes q on q.rfq_line_id = l.id and q.vendor_id = i.winner_id and q.round = a.result_round and q.unit_price > 0
+    cross join lateral (select min(y.unit_price * rfq_usd(y.currency, d.day)) as price from (select distinct on (z.vendor_id) z.unit_price, z.currency from rfq_quotes z where z.rfq_line_id = l.id and z.round < a.result_round and z.unit_price > 0 order by z.vendor_id, z.round desc) y) b
+    cross join lateral (select count(*)::int as firms from rfq_quotes z where z.rfq_line_id = l.id and z.round = a.result_round and z.unit_price > 0) n
+   order by a.ended_at desc, l.item_no
+$$;
+-- Orders since a day: how much of the money was given through an auction, and the largest orders that were not.
+create or replace function public.rfq_auction_share(p_since timestamptz) returns jsonb language sql stable security definer set search_path = public as $$
+  with o as (
+    select o.id, o.number, o.title, o.bidding_type = 'e_auction' as won, sum(p.qty * p.unit_price) * rfq_usd(coalesce(o.currency, 'USD'), o.created_at::date) as usd
+      from (select current_org() as org where is_active() and not core_is_external() and can_see_price()) s join po o on o.org_id = s.org and o.status in ('approved', 'closed') and o.created_at >= p_since join po_lines_r p on p.po_id = o.id and not p.deleted group by o.id)
+  select jsonb_build_object('n', count(*), 'auctions', count(*) filter (where o.won), 'usd', round(sum(o.usd)), 'auction_usd', round(coalesce(sum(o.usd) filter (where o.won), 0)),
+    'large', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'number', x.number, 'title', x.title, 'usd', round(x.usd)) order by x.usd desc), '[]') from (select * from o where not o.won and o.usd > 0 order by o.usd desc limit 8) x)) from o
+$$;
+
+-- The list of the RFQs tells how far the auction is.
+do $do$ declare v text := pg_get_viewdef('public.v_rfq_list'::regclass); k text := 'r.price_validity'; begin
+  if position(k in v) = 0 then raise exception 'v_rfq_list has changed: the auction has no place'; end if;
+  execute 'create or replace view public.v_rfq_list with (security_invoker = true) as ' || replace(v, k, k || ',
+    (select case when a.status in (''scheduled'', ''live'') then case when a.starts_at > now() then ''soon'' when a.ends_at <= now() and a.paused_at is null then ''closing'' else ''live'' end when a.given_up_at is not null then ''given_up'' else a.status end from public.rfq_auctions a where a.rfq_id = r.id and a.status <> ''cancelled'' order by a.no desc limit 1) as auction,
+    (select a.starts_at from public.rfq_auctions a where a.rfq_id = r.id and a.status <> ''cancelled'' order by a.no desc limit 1) as auction_at');
+end $do$;
+
+-- From the award to a blanket agreement: a draft with the lines and the last prices of one winner.
+alter table public.ba add column rfq_id uuid references public.rfq(id) on delete set null;
+create index ba_rfq on public.ba(rfq_id) where rfq_id is not null;
+drop trigger aa_fill_org on public.ba;
+create trigger aa_fill_org before insert or update on public.ba for each row execute function public.core_fill_wall('org_id', 'project_id:projects:id', 'vendor_id:vendors:id', 'rfq_id:rfq:id');
+create or replace function public.ba_from_award(p_rfq uuid, p_vendor uuid) returns uuid language plpgsql security definer set search_path = public as $$
+declare o uuid := core_may('procurement.ba.create'); r record; b record; v uuid;
+begin
+  if not has_perm(o, 'procurement.ba_items.create') or not can_see_price() then raise exception 'You are not authorized for this action' using errcode = '42501'; end if;
+  select * into r from rfq q where q.id = p_rfq and q.org_id = o for update;
+  if r.id is null then raise exception 'RFQ not found' using errcode = 'P0002'; end if;
+  if not exists (select 1 from rfq_awards w join rfq_lines l on l.id = w.rfq_line_id where l.rfq_id = p_rfq and w.vendor_id = p_vendor) then raise exception 'Record the award first'; end if;
+  select a.number into b from ba a where a.rfq_id = p_rfq and a.vendor_id = p_vendor and a.status <> 'declined' limit 1;
+  if b.number is not null then raise exception 'The agreement % was already opened from this award', b.number; end if;
+  select x.currency, x.payment_terms into b from rfq_vendors x where x.rfq_id = p_rfq and x.vendor_id = p_vendor;
+  insert into ba(org_id, project_id, vendor_id, rfq_id, title, commodity, originator, incoterm_code, country, city, delivery_address, start_date, currency, payment_terms, created_by)
+    values (o, r.project_id, p_vendor, p_rfq, r.title, r.commodity, auth.uid(), r.incoterm_code, r.country, r.city, r.delivery_address, core_today(), coalesce(b.currency, r.currency, 'TRY'), coalesce(b.payment_terms, r.payment_terms), auth.uid()) returning id into v;
+  insert into ba_items(org_id, ba_id, item_no, description, qty, unit, unit_price, category_code, material_type, stock_code, third_party_code, brand, model)
+    select o, v, row_number() over (order by l.item_no, l.id), l.description, w.qty, l.unit, q.unit_price, l.category_code, l.material_type, coalesce(l.stock_code, m.stock_code), l.third_party_code, l.brand, l.model
+      from rfq_awards w join rfq_lines l on l.id = w.rfq_line_id left join mr_lines m on m.id = l.mr_line_id
+      left join lateral (select x.unit_price from rfq_quotes x where x.rfq_line_id = l.id and x.vendor_id = p_vendor and x.unit_price is not null order by x.round desc limit 1) q on true where l.rfq_id = p_rfq and w.vendor_id = p_vendor;
+  return v;
+end $$;
+
+-- The price of a transport is asked like any other: one RFQ for a shipment, or for all shipments of a voyage.
+create or replace function public.rfq_for_freight(p_voyage uuid, p_shipment uuid, p_title text, p_due date) returns uuid language plpgsql security definer set search_path = public as $$
+declare o uuid := core_may('procurement.rfq.create'); s uuid[]; prj uuid; was text; v uuid; g record;
+begin
+  if nullif(btrim(p_title), '') is null then raise exception 'Enter a title'; end if;
+  if p_due is not null and p_due < core_today() then raise exception 'The closing day lies in the past'; end if;
+  if num_nonnulls(p_voyage, p_shipment) <> 1 then raise exception 'Choose a voyage or a shipment'; end if;
+  select array_agg(x.id) into s from shipments x where x.org_id = o and (x.id = p_shipment or x.voyage_id = p_voyage);
+  if s is null then raise exception 'There is no shipment to ask a price for'; end if;
+  select q.number into was from rfq q where q.org_id = o and q.status = 'open' and (q.voyage_id = p_voyage or q.shipment_id = p_shipment) limit 1;
+  if was is not null then raise exception 'The price of this transport is already asked in %', was; end if;
+  select x.origin_city, x.origin_country, x.dest_city, x.dest_country, x.name into g from voyages x where x.org_id = o and x.id = coalesce(p_voyage, (select y.voyage_id from shipments y where y.id = p_shipment));
+  select x.project_id into prj from shipments x where x.id = any(s) group by 1 order by count(*) desc, 1 limit 1;
+  insert into rfq(org_id, title, project_id, buyer, originator, due_date, created_by, tbe_required, voyage_id, shipment_id) values (o, left(btrim(p_title), 200), prj, auth.uid(), auth.uid(), p_due, auth.uid(), false, p_voyage, p_shipment) returning id into v;
+  insert into rfq_lines(org_id, rfq_id, item_no, description, qty, unit, size_info)
+    select o, v, row_number() over (order by x.scn, x.id), left(x.scn || ' · ' || x.description || coalesce(' · ' || nullif(concat_ws(' → ', nullif(concat_ws(', ', g.origin_city, g.origin_country), ''), nullif(concat_ws(', ', g.dest_city, g.dest_country), '')), ''), ''), 500), 1, 'LOT',
+           nullif(concat_ws(' · ', case when p.n > 0 then p.n || ' pcs' end, case when coalesce(nullif(p.kg, 0), x.gross_weight) > 0 then trim_scale(coalesce(nullif(p.kg, 0), x.gross_weight)) || ' kg' end, case when p.m3 > 0 then trim_scale(p.m3) || ' m³' end), '')
+      from shipments x cross join lateral (select count(*) as n, sum(k.gross_weight) as kg, sum(k.volume_m3) as m3 from packs k where k.shipment_id = x.id) p where x.id = any(s);
+  return v;
+end $$;
+
 -- ───────────── Who may call what ─────────────
 revoke all on function public.rfq_bid_keep(), public.core_people_who(uuid, text, uuid), public.rfq_auction_engine(text), public.rfq_auction_run(public.rfq_auctions), public.rfq_auction_steps(text, public.rfq_auction_items), public.rfq_auction_clock(public.rfq_auctions), public.rfq_auction_phase(public.rfq_auctions),
   public.rfq_standing(uuid, int), public.rfq_auction_upto(public.rfq_auctions), public.rfq_start_price(uuid, uuid), public.rfq_units(uuid, uuid, numeric), public.rfq_next_top(public.rfq_auctions, public.rfq_auction_items, public.rfq_auction_firms), public.rfq_auction_note(uuid, text, jsonb, uuid, uuid, timestamptz), public.rfq_auction_lock(uuid), public.rfq_auction_wake(uuid),
-  public.rfq_auction_settle(uuid, text), public.rfq_auction_due(), public.rfq_auction_duel(uuid, uuid), public.rfq_bid_put(uuid, uuid, numeric, jsonb, boolean, numeric, text, text), public.rfq_auction_after(uuid, uuid, boolean), public.sp_bidder(uuid), public.rfq_auction_schedule(uuid), public.rfq_auction_mails(uuid, text), public.rfq_auction_remind_due(), public.sp_auction_brief(uuid, uuid), public.rfq_hold(uuid), public.rfq_auction_guard() from public, anon, authenticated;
+  public.rfq_auction_settle(uuid, text), public.rfq_auction_due(), public.rfq_auction_duel(uuid, uuid), public.rfq_bid_put(uuid, uuid, numeric, jsonb, boolean, numeric, text, text), public.rfq_auction_after(uuid, uuid, boolean), public.sp_bidder(uuid), public.rfq_auction_schedule(uuid), public.rfq_auction_mails(uuid, text), public.rfq_auction_remind_due(), public.sp_auction_brief(uuid, uuid), public.rfq_hold(uuid), public.rfq_auction_guard(), public.rfq_usd(text, date) from public, anon, authenticated;
 revoke all on function public.rfq_auction_tick(uuid), public.sp_bid(uuid, numeric, jsonb, boolean, numeric), public.sp_auction_accept(uuid, boolean), public.sp_auto(uuid, numeric), public.sp_take_back(bigint, text), public.sp_leave(uuid), public.rfq_auction_save(uuid, jsonb), public.rfq_auction_ask(uuid), public.rfq_auction_approve(uuid, boolean, text),
   public.rfq_auction_act(uuid, text, jsonb), public.rfq_bid_for(uuid, uuid, numeric, jsonb, text, boolean, numeric), public.rfq_auction_give_up(uuid, text, boolean), public.rfq_auction_people(uuid), public.rfq_auction_remind(uuid), public.sp_auction(uuid, uuid), public.rfq_auction_board(uuid, bigint, bigint), public.rfq_auction_won(uuid), public.rfq_award_auction(uuid, jsonb) from public, anon;
 grant execute on function public.rfq_auction_tick(uuid), public.sp_bid(uuid, numeric, jsonb, boolean, numeric), public.sp_auction_accept(uuid, boolean), public.sp_auto(uuid, numeric), public.sp_take_back(bigint, text), public.sp_leave(uuid), public.rfq_auction_save(uuid, jsonb), public.rfq_auction_ask(uuid), public.rfq_auction_approve(uuid, boolean, text),
   public.rfq_auction_act(uuid, text, jsonb), public.rfq_bid_for(uuid, uuid, numeric, jsonb, text, boolean, numeric), public.rfq_auction_give_up(uuid, text, boolean), public.rfq_auction_people(uuid), public.rfq_auction_remind(uuid), public.sp_auction(uuid, uuid), public.rfq_auction_board(uuid, bigint, bigint), public.rfq_auction_won(uuid), public.rfq_award_auction(uuid, jsonb) to authenticated;
 grant execute on function public.rfq_auction_remind_due() to service_role;
+revoke all on function public.rfq_auction_facts(timestamptz, uuid[], uuid), public.rfq_invite_facts(timestamptz, uuid), public.rfq_work(), public.rfq_auction_prices(timestamptz), public.rfq_auction_share(timestamptz), public.ba_from_award(uuid, uuid), public.rfq_for_freight(uuid, uuid, text, date) from public, anon;
+grant execute on function public.rfq_auction_facts(timestamptz, uuid[], uuid), public.rfq_invite_facts(timestamptz, uuid), public.rfq_work(), public.rfq_auction_prices(timestamptz), public.rfq_auction_share(timestamptz), public.ba_from_award(uuid, uuid), public.rfq_for_freight(uuid, uuid, text, date) to authenticated;
 
 do $do$ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then

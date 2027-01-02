@@ -1,5 +1,6 @@
 // Procurement pages: flow board, buyer desks, quote comparison, vendor league, category strategy, price tracking (server + client, no I/O here).
-import { byUrgency, urgency, type Station, type SupplyLine } from './supply-chain';
+import { byUrgency, STATION, urgency, type Station, type SupplyLine } from './supply-chain';
+import { tx } from './tx';
 
 /** Sum that stays null when nothing is known, so a hidden price never shows as 0. */
 export const known = <T,>(xs: T[], f: (x: T) => number | null | undefined): number | null => {
@@ -10,15 +11,20 @@ export const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b
 
 // ── Flow board and buyer desks ────────────────────────────────────────────────
 export const BOARD: Station[] = ['mr_approval', 'mr_approved', 'rfq', 'po_approval', 'ordered'];
+/** The columns of the flow board. What stands in an auction leaves "Out for quotes" and comes back after the award. */
+export type Stage = Station | 'auction';
+export const FLOW: Stage[] = ['mr_approval', 'mr_approved', 'rfq', 'auction', 'po_approval', 'ordered'];
+export const stageName = (s: Stage) => (s === 'auction' ? tx('In auction') : STATION[s]);
 /** One card: the lines of a requisition that stand at the same stage. `first` is its most urgent line. */
-export type Request = { id: string; station: Station; lines: SupplyLine[]; first: SupplyLine; usd: number | null; buyers: string[] };
+export type Request = { id: string; station: Stage; lines: SupplyLine[]; first: SupplyLine; usd: number | null; buyers: string[] };
 
-export function requests(lines: SupplyLine[]): Request[] {
-  const g = new Map<string, SupplyLine[]>();
-  for (const l of lines) if (BOARD.includes(l.station)) { const k = `${l.station}|${l.mr_id}`; const a = g.get(k); if (a) a.push(l); else g.set(k, [l]); }
+/** `auctioned`: numbers of the RFQs that are in an auction now. */
+export function requests(lines: SupplyLine[], auctioned?: { has: (rfq: string) => boolean }): Request[] {
+  const g = new Map<string, SupplyLine[]>(), at = (l: SupplyLine): Stage => (l.station === 'rfq' && l.rfq && auctioned?.has(l.rfq) ? 'auction' : l.station);
+  for (const l of lines) if (BOARD.includes(l.station)) { const s = at(l), k = s === 'auction' ? `${s}|${l.mr_id}|${l.rfq}` : `${s}|${l.mr_id}`; const a = g.get(k); if (a) a.push(l); else g.set(k, [l]); }
   return [...g].map(([id, ls]) => {
     const s = [...ls].sort(byUrgency);
-    return { id, station: s[0].station, lines: s, first: s[0], usd: known(s, (l) => l.usd), buyers: [...new Set(s.map((l) => l.buyer).filter((b): b is string => !!b))] };
+    return { id, station: at(s[0]), lines: s, first: s[0], usd: known(s, (l) => l.usd), buyers: [...new Set(s.map((l) => l.buyer).filter((b): b is string => !!b))] };
   }).sort((a, b) => urgency(a.first) - urgency(b.first));
 }
 
@@ -48,6 +54,11 @@ export type Quote = { line: string; vendor: string; price: number | null; lead: 
 export type Weights = { price: number; lead: number; record: number };
 export type Bid = BidVendor & { total: number; lead: number | null; full: boolean; usable: boolean; score: number };
 
+/** The first price a firm gave for an item, when a later round changed it. */
+export function firstOf(quotes: Quote[], line: string, vendor: string): number | null {
+  const own = quotes.filter((q) => q.line === line && q.vendor === vendor && q.price !== null).sort((a, b) => a.round - b.round), a = own[0]?.price ?? null, b = own.at(-1)?.price ?? null;
+  return a !== null && b !== null && Math.abs(a - b) > 1e-9 ? a : null;
+}
 /** The last round counts. */
 export const quoteOf = (quotes: Quote[], line: string, vendor: string) => quotes.filter((q) => q.line === line && q.vendor === vendor).sort((a, b) => b.round - a.round)[0] as Quote | undefined;
 

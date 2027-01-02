@@ -2,6 +2,8 @@
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { Empty, Pill } from '@/components/ui';
+import { kindOf } from '@/lib/auction';
+import { FITS, gainByKind, type AuctionFact } from '@/lib/auction-links';
 import { fmtNum } from '@/lib/format';
 import { isWeak, kraljic, type Category, type VendorRow, type Zone } from '@/lib/procurement';
 import { percent, shortUsd } from '@/lib/supply-chain';
@@ -17,12 +19,13 @@ const ADVICE: Record<Zone, string> = L({
 const BOX: [Zone, string][] = [['bottleneck', 'bg-warn/10'], ['strategic', 'bg-gold/15'], ['routine', 'bg-surface-2'], ['leverage', 'bg-ok/10']];
 
 /** Kraljic matrix: purchase amount to the right, supply difficulty upwards; each quarter has its own advice. */
-export default function CategoryStrategy({ vendors, categories, open }: { vendors: VendorRow[]; categories: Category[]; open: Record<string, { n: number; late: number }> }) {
+export default function CategoryStrategy({ vendors, categories, open, auctions }: { vendors: VendorRow[]; categories: Category[]; open: Record<string, { n: number; late: number }>; /** of the last two years */ auctions: AuctionFact[] }) {
   const [code, setCode] = useUrlState('category');
   const rows = useMemo(() => kraljic(vendors, categories), [vendors, categories]);
   const sel = rows.find((r) => r.code === code) ?? [...rows].sort((a, b) => b.x + b.y - a.x - a.y)[0];
   if (!sel) return <div><PageTitle title={tx('Category strategy')} /><Empty title={tx('No category has enough deliveries yet')} text={tx('A category appears once its vendors have delivered at least five lines.')} /></div>;
   const max = Math.max(1, ...rows.map((r) => r.usd)), waiting = sel.vendors.map((v) => open[v.id]).filter(Boolean);
+  const fit = FITS[sel.zone], did = gainByKind(auctions.filter((a) => a.category === sel.code));
   const n = waiting.reduce((a, o) => a + o.n, 0), late = waiting.reduce((a, o) => a + o.late, 0);
   return (
     <div>
@@ -56,6 +59,12 @@ export default function CategoryStrategy({ vendors, categories, open }: { vendor
               [tx('Average lead time'), `${tx('{n} days', { n: fmtNum(sel.lead, 0) })} (± ${fmtNum(sel.spread, 0)})`],
               [tx('Open lines'), tx('{n}, of which {m} overdue', { n, m: late })],
             ]} />
+          </div>
+          <div className="border-t border-border px-5 py-4 text-[13px]">
+            <h3 className="text-[15px] font-semibold">{tx('Which auction fits?')}</h3>
+            <p className="mt-1">{fit.kind && <b className="font-semibold">{kindOf(fit.kind).name}. </b>}{fit.why}</p>
+            {did.length > 0 ? <div className="mt-3 overflow-x-auto"><table className="tbl"><thead><tr><th>{tx('Held so far')}</th><th className="text-end">{tx('Auctions')}</th><th className="text-end">{tx('Firms')}</th><th className="text-end">{tx('Gain')}</th></tr></thead><tbody>{did.map((g) => <tr key={g.kind}><td>{g.name}</td><td className="text-end tabular-nums">{g.n}</td><td className="text-end tabular-nums">{fmtNum(g.firms, 1)}</td><td className="text-end tabular-nums">{percent(g.pct, 1)}</td></tr>)}</tbody></table></div>
+              : <p className="mt-2 text-muted">{tx('No auction was held in this category yet.')}</p>}
           </div>
           <h3 className="border-t border-border px-5 pb-2 pt-4 text-[15px] font-semibold">{tx('Vendors')} <span className="font-normal text-muted">{sel.vendors.length}</span></h3>
           <ul className="max-h-[360px] divide-y divide-border overflow-y-auto">

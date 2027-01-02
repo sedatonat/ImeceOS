@@ -45,7 +45,9 @@ export default async function AuctionTab({ supabase, r, user, lines: rows, bidde
     const rate = await rateFn(supabase), zone = r.time_zone ?? 'Europe/Istanbul', { data: closes } = sealed ? await supabase.rpc('rfq_mail_facts', { p_rfq: r.id }) : { data: null }, opens = (closes as { closes_at: string | null } | null)?.closes_at ?? null;
     const [{ data: people }, { data: cats }, { data: accounts }] = await Promise.all([supabase.rpc('rfq_auction_people', { p_rfq: r.id }), supabase.from('category_codes').select('code, name'), supabase.from('sp_accounts').select('vendor_id').neq('status', 'blocked').in('vendor_id', bidders.map((b) => b.vendor_id))]);
     const group = new Map((cats ?? []).map((c: any) => [c.code, sys(c.name) as string])), plan = edit ? board : null;
-    const lines: SetupLine[] = rows.map((l) => ({ id: l.id, no: Number(l.item_no), name: l.description, qty: Number(l.qty), unit: l.unit, group: group.get(l.category_code ?? '') ?? null }));
+    // The same material for several sites makes one lot; otherwise the lots start from the product groups.
+    const same = (name: string) => rows.filter((x) => x.description === name).length > 1;
+    const lines: SetupLine[] = rows.map((l) => ({ id: l.id, no: Number(l.item_no), name: l.description, qty: Number(l.qty), unit: l.unit, group: same(l.description) ? l.description : group.get(l.category_code ?? '') ?? null }));
     const firms: SetupFirm[] = bidders.filter((b) => b.status !== 'declined' && b.tech_result !== 'rejected').map((b) => {
       const own = quotes.filter((q) => q.vendor_id === b.vendor_id && q.unit_price !== null), last = new Map<string, any>(); for (const q of own) if (q.round > (last.get(q.rfq_line_id)?.round ?? 0)) last.set(q.rfq_line_id, q);
       return { vendor: b.vendor_id, name: b.vendors?.name ?? '—', currency: [...last.values()].sort((x, y) => y.round - x.round)[0]?.currency ?? null, prices: Object.fromEntries([...last].map(([l, q]) => [l, Number(q.unit_price)])), tech: b.tech_result, quoted: b.status === 'quoted', people: (accounts ?? []).filter((x) => x.vendor_id === b.vendor_id).length };

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import Status from '@/components/Status';
@@ -25,6 +26,7 @@ export default async function Agreement(props: { params: Promise<{ id: string }>
     supabase.from('ba_projects').select('project_id').eq('ba_id', a.id),
     supabase.from('ba_items_r').select('*').eq('ba_id', a.id).order('item_no'),
   ]);
+  const { data: from } = a.rfq_id ? await supabase.from('rfq').select('id, number, rfq_auctions(number, status, given_up_at)').eq('id', a.rfq_id).maybeSingle() : { data: null }, auction = (from?.rfq_auctions ?? []).find((x: any) => x.status === 'ended' && !x.given_up_at);
   const draft = a.status === 'draft';
   const registered = (regs ?? []).map((x) => x.project_id);
   const free = (projects ?? []).filter((p) => p.id !== a.project_id && !registered.includes(p.id));
@@ -44,7 +46,7 @@ export default async function Agreement(props: { params: Promise<{ id: string }>
   return (
     <div>
       <PageHead title={a.title} back={{ href: '/app/agreements', label: tx('Blanket agreements') }} status={<Status s={a.status} mark />}
-        meta={<span className="code text-ink">{tx('{number} · Rev {rev}', { number: a.number, rev: a.rev })}</span>}>
+        meta={<><span className="code text-ink">{tx('{number} · Rev {rev}', { number: a.number, rev: a.rev })}</span>{from && <span>{tx('Prices from')} <Link href={`/app/rfq/${from.id}?sekme=${auction ? 'ihale' : 'odul'}`} className="text-gold hover:underline">{auction ? `${tx('E-auction')} ${auction.number}` : from.number}</Link></span>}</>}>
         {draft && move('waiting', tx('Send for approval'), 'btn-gold')}
         {a.status === 'waiting' && (rights.has('procurement.ba.decide') ? <>{move('approved', tx('Approve'), 'btn-gold')}{move('declined', tx('Reject'))}</> : <span className="text-[12px] text-muted">{tx('Waiting for the person who runs purchasing')}</span>)}
         {a.status === 'waiting' && move('draft', tx('Recall for editing'))}

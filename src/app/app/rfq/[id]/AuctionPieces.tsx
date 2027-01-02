@@ -15,7 +15,7 @@ import { awardAuction } from '../auction-actions';
 const pad = (n: number) => String(n).padStart(2, '0');
 /** The time of day with its seconds: in the last minute they decide. */
 export const secondsOf = (v: string) => `${fmtTime(v)}:${pad(new Date(v).getSeconds())}`;
-export const Dot = ({ color }: { color?: string }) => <i aria-hidden className="inline-block h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: color }} />;
+export const Dot = ({ color }: { color?: string }) => <i aria-hidden className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: color }} />;
 export const Cell = ({ label, children, text, tone }: { label: ReactNode; children: ReactNode; text?: ReactNode; tone?: 'ok' | 'hot' }) => (
   <div className="grid min-w-0 content-start gap-0.5 px-4 text-[12px] odd:border-0 max-md:[&:nth-child(even)]:border-s md:px-5 md:[&:not(:first-child)]:border-s border-white/20"><span className="text-muted">{label}</span><b className={`truncate text-[21px] font-semibold leading-tight tracking-[-0.035em] tabular-nums md:text-[25px] ${tone === 'ok' ? 'text-[#8fdbab]' : tone === 'hot' ? 'text-[#ffb39a]' : ''}`}>{children}</b><span className="truncate text-muted">{text}</span></div>);
 

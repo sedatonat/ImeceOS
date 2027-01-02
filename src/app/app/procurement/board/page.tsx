@@ -1,8 +1,11 @@
+import { inAuction } from '@/lib/auction-links';
+import { loadAuctions } from '@/lib/auction-links-server';
 import { loadBuyerWork } from '@/lib/procurement-server';
+import { requireActive } from '@/lib/session';
 import { NotReady } from '../../supply-chain/parts';
 import FlowBoard from './FlowBoard';
 
 export default async function Page() {
-  const d = await loadBuyerWork();
-  return d.ready ? <FlowBoard {...d} /> : <NotReady />;
+  const { supabase } = await requireActive(), [d, auctions] = await Promise.all([loadBuyerWork(), loadAuctions(supabase, 90)]);
+  return d.ready ? <FlowBoard {...d} auctions={auctions.filter(inAuction)} /> : <NotReady />;
 }
