@@ -1,5 +1,6 @@
 'use client';
 import { useState, useTransition, type ReactNode } from 'react';
+import Link from 'next/link';
 import { unstable_rethrow } from 'next/navigation';
 import { Flag, Plus } from 'lucide-react';
 import DateField from '@/components/DateField';
@@ -14,7 +15,7 @@ import { zonedToUtc } from '@/lib/tz';
 import { saveAuction } from '../auction-actions';
 
 export type SetupLine = { id: string; no: number; name: string; qty: number; unit: string; group: string | null };
-export type SetupFirm = { vendor: string; name: string; currency: string | null; /** last unit price of each line, in its own currency */ prices: Record<string, number>; tech: string | null; quoted: boolean; people: number };
+export type SetupFirm = { vendor: string; name: string; currency: string | null; /** last unit price of each line, in its own currency */ prices: Record<string, number>; tech: string | null; quoted: boolean; /** its quote is still in a closed envelope */ shut: boolean; people: number };
 type Row = { start: string; step: string; limit: string; target: string };
 type Plan = {
   kind: Kind; scope: Scope; currency: string; manager: string; note: string; day: string; time: string; duration: number; ext: string; step: string; amount: string; interval: number; rounds: number; untilNone: boolean; level: number; open: string; yellow: string; drop: string; proxies: boolean;
@@ -32,8 +33,10 @@ export default function AuctionSetup({ rfq, title, zone, lines, firms, rates, pe
 }) {
   const a = plan?.auction, used = [...new Set(firms.map((f) => f.currency).filter((c): c is string => !!c))], common = used.sort((x, y) => firms.filter((f) => f.currency === y).length - firms.filter((f) => f.currency === x).length)[0] ?? 'TRY';
   const sum = (f: SetupFirm, ids: string[], cur: string) => { let t = 0; for (const id of ids) { const u = f.prices[id], l = lines.find((x) => x.id === id); if (u == null || !l) return null; t += u * l.qty; } const r = (rates[f.currency ?? 'TRY'] ?? 0) / (rates[cur] || 1); return ids.length && r > 0 ? t * r : null; };
-  const all = lines.map((l) => l.id), fits = (f: SetupFirm) => !tech || f.tech === 'accepted' || f.tech === 'conditional', some = firms.some((f) => f.quoted), groups = [...new Set(lines.map((l) => l.group ?? ''))];
-  const advice = advise(firms.filter((f) => f.quoted).map((f) => ({ vendor: f.vendor, total: sum(f, all, common) })), tech && !firms.every(fits));
+  const all = lines.map((l) => l.id), fits = (f: SetupFirm) => !tech || f.tech === 'accepted' || f.tech === 'conditional', some = firms.some((f) => f.quoted || f.shut), groups = [...new Set(lines.map((l) => l.group ?? ''))];
+  const quotedN = firms.filter((f) => f.quoted).length, shutN = firms.filter((f) => f.shut).length;
+  // Closed envelopes already wait for the technical result: once it is there the prices are open, and the number of firms decides.
+  const advice = shutN && !quotedN ? { kind: (shutN > 2 ? 'english_rank' : 'sealed') as Kind, why: '' } : advise(firms.filter((f) => f.quoted).map((f) => ({ vendor: f.vendor, total: sum(f, all, common) })), tech && !shutN && !firms.filter((f) => f.quoted || !quotedN).every(fits));
   const [p, change] = useState<Plan>(() => {
     const k = kindOf(a?.kind ?? advice.kind), rows: Record<string, Partial<Row>> = {}, lot: Record<string, number> = {}, names: Record<number, string> = {}, n = (v?: number) => (v == null ? undefined : numberInput(v));
     for (const i of plan?.items ?? []) {
@@ -45,7 +48,7 @@ export default function AuctionSetup({ rfq, title, zone, lines, firms, rates, pe
       kind: k.key, scope: a?.scope ?? 'total', currency: a?.currency ?? common, manager: a?.manager ?? (people.some((x) => x.id === me) ? me : people[0]?.id ?? ''), note: a?.note ?? '', ...start, duration: a?.duration_s ?? (k.engine === 'sealed' ? DAY : 30 * MIN),
       ext: a ? `${a.ext_window_s}/${a.ext_s}/${a.ext_max}` : EXT[0], step: a ? (a.step_kind === 'pct' ? String(a.step) : 'amount') : '1', amount: a?.step_kind === 'amount' ? numberInput(a.step) : '', interval: a?.interval_s ?? MIN, rounds: Math.max(2, a?.rounds ?? 2), untilNone: a?.until_none ?? false,
       level: a?.level ?? k.level, open: a?.target_level == null ? '' : String(a.target_level), yellow: numberInput(a?.yellow ?? 3), drop: numberInput(a?.big_drop ?? 20), proxies: a?.proxies ?? true, lot, names, rows,
-      off: plan ? firms.filter((f) => !plan.firms.some((x) => x.vendor === f.vendor)).map((f) => f.vendor) : firms.filter((f) => some && !f.quoted).map((f) => f.vendor),
+      off: plan ? firms.filter((f) => !plan.firms.some((x) => x.vendor === f.vendor)).map((f) => f.vendor) : firms.filter((f) => some && !f.quoted && !f.shut).map((f) => f.vendor),
       weight: Object.fromEntries((plan?.firms ?? []).filter((f) => f.weight !== 1).map((f) => [f.vendor, numberInput(f.weight)])),
     };
   });
@@ -75,12 +78,13 @@ export default function AuctionSetup({ rfq, title, zone, lines, firms, rates, pe
     } catch (e) { unstable_rethrow(e); setBad(tx('The server could not be reached. Check your connection and try again; what you entered is kept.')); }
   });
 
-  const quotedN = firms.filter((f) => f.quoted).length, columns = clocked ? (['start', 'step', 'limit', 'target'] as const) : unpriced ? (['start', 'target'] as const) : (['target'] as const);
+  const columns = clocked ? (['start', 'step', 'limit', 'target'] as const) : unpriced ? (['start', 'target'] as const) : (['target'] as const);
   const NAME: Record<keyof Row, string> = { start: clocked ? tx('First price') : tx('Highest first price'), step: k.engine === 'dutch' ? tx('Rises by') : tx('Falls by'), limit: k.engine === 'dutch' ? tx('Upper limit (budget)') : tx('Lowest price'), target: tx('Target price') };
   return (
     <div className="space-y-4 p-4 text-[13px] sm:p-6">
-      <section className="card ink flex items-center gap-4 px-5 py-4"><Flag size={26} aria-hidden className="shrink-0 max-sm:hidden" /><div className="min-w-0"><h2 className="text-[18px]">{known ? tx('Change the plan of the auction') : quotedN ? tx('{n} firms have quoted, you can go on with an auction', { n: quotedN }) : opens ? tx('The closed quotes open on {when}', { when: `${fmtDay(opens)} ${fmtTime(opens)}` }) : tx('No firm has quoted yet')}</h2>
-        <p className="text-muted">{[known ? tx('The firms have to accept the new rules, and they get a mail about it.') : '', low != null && high != null && !known ? (low === high ? tx('The first price is {m}.', { m: money(low, p.currency, 0) }) : tx('The first prices lie between {a} and {b}.', { a: money(low, p.currency, 0), b: money(high, p.currency, 0) })) : '', !known && quotedN ? advice.why : '', !quotedN ? (opens ? tx('You can prepare the auction now. It starts after the opening at the earliest.') : tx('You can start without quotes too: every firm then gives its first price in the auction.')) : ''].filter(Boolean).join(' ')}</p></div></section>
+      <section className="card ink flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4"><Flag size={26} aria-hidden className="shrink-0 max-sm:hidden" /><div className="min-w-0 flex-1 basis-60"><h2 className="text-[18px]">{known ? tx('Change the plan of the auction') : quotedN ? tx('{n} firms have quoted, you can go on with an auction', { n: quotedN }) : opens ? tx('The closed quotes open on {when}', { when: `${fmtDay(opens)} ${fmtTime(opens)}` }) : shutN ? tx('The prices of {n} firms are in closed envelopes', { n: shutN }) : tx('No firm has quoted yet')}</h2>
+        <p className="text-muted">{[known ? tx('The firms have to accept the new rules, and they get a mail about it.') : '', low != null && high != null && !known ? (low === high ? tx('The first price is {m}.', { m: money(low, p.currency, 0) }) : tx('The first prices lie between {a} and {b}.', { a: money(low, p.currency, 0), b: money(high, p.currency, 0) })) : '', !known && quotedN ? advice.why : '', !quotedN ? (opens ? tx('You can prepare the auction now. It starts after the opening at the earliest.') : shutN ? tx('They open with the technical evaluation. Then the firms and their first prices stand here.') : tx('You can start without quotes too: every firm then gives its first price in the auction.')) : shutN ? tx('{n} more envelopes wait for the technical evaluation.', { n: shutN }) : ''].filter(Boolean).join(' ')}</p></div>
+        {shutN > 0 && !opens && <Link href={`/app/rfq/${rfq}?sekme=teknik`} className="btn-ghost shrink-0">{tx('To the technical evaluation')}</Link>}</section>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className="space-y-4">
@@ -93,7 +97,7 @@ export default function AuctionSetup({ rfq, title, zone, lines, firms, rates, pe
             {weighted && <p className="px-4 pb-2 text-[12px] text-muted">{tx('The price times the factor is compared, for example to level out a longer delivery or other payment terms. 1,05 counts a price as 5 percent dearer. A firm sees only its own factor.')}</p>}
             <ul className="divide-y divide-border/60 border-t border-border/60">{firms.map((f) => { const v = sum(f, all, p.currency), no = needTech && !fits(f), own = f.currency && f.currency !== p.currency ? sum(f, all, f.currency) : null; return (
               <li key={f.vendor} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2"><label className={`flex min-w-0 flex-1 basis-44 items-center gap-2.5 ${no ? 'opacity-60' : ''}`}><input type="checkbox" disabled={no} checked={!no && !p.off.includes(f.vendor)} onChange={(e) => set({ off: e.target.checked ? p.off.filter((x) => x !== f.vendor) : [...p.off, f.vendor] })} /><span className="min-w-0 truncate font-medium">{f.name}</span></label>
-                <span className="text-end tabular-nums">{v != null ? <>{money(v, p.currency, 0)}{own != null && <span className="block text-[12px] text-muted">{money(own, f.currency, 0)}</span>}</> : <span className="text-muted">{f.quoted ? tx('not every item priced') : tx('no quote')}</span>}</span>
+                <span className="text-end tabular-nums">{v != null ? <>{money(v, p.currency, 0)}{own != null && <span className="block text-[12px] text-muted">{money(own, f.currency, 0)}</span>}</> : <span className="text-muted">{f.quoted ? tx('not every item priced') : f.shut ? tx('closed envelope') : tx('no quote')}</span>}</span>
                 {weighted && <input inputMode="decimal" aria-label={tx('Factor of {name}', { name: f.name })} value={p.weight[f.vendor] ?? ''} placeholder="1" onChange={(e) => set({ weight: { ...p.weight, [f.vendor]: e.target.value } })} className="input w-20 text-end tabular-nums" />}
                 {(no || !f.people) && <span className="basis-full ps-7 text-[12px] text-warn">{no ? tx('The technical evaluation is not finished') : tx('Nobody can sign in for this firm yet. You can enter its prices for it.')}</span>}</li>); })}{!firms.length && <li className="px-4 py-3 text-muted">{tx('Invite firms first.')}</li>}</ul></section>
         </div>

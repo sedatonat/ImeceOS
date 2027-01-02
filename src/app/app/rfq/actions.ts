@@ -146,6 +146,19 @@ export async function saveTech(f: FormData) {
   revalidatePath(path(rfq_id, 'teknik'));
 }
 
+/** Every firm that still waits for its technical result passes at once; the closed envelopes of these firms open with it (0189). */
+export async function saveTechAll(f: FormData) {
+  const { supabase, user } = await requireActive();
+  const rfq_id = str(f, 'rfq_id')!;
+  // Somebody may have given a result since the page was opened: that one stays.
+  const { data: now } = await supabase.from('rfq_vendors_r').select('vendor_id, tech_result').eq('rfq_id', rfq_id).in('vendor_id', f.getAll('vendor_id').map(String));
+  const { data, error } = await supabase.from('rfq_vendors').update({ tech_result: 'accepted' }).eq('rfq_id', rfq_id).in('vendor_id', (now ?? []).filter((v) => !v.tech_result || v.tech_result === 'pending').map((v) => v.vendor_id)).select('vendor_id');
+  if (error) fail(error.message);
+  await audit(supabase, user, 'rfq_tech', rfq_id, { vendors: data?.length ?? 0, r: 'accepted' });
+  revalidatePath(path(rfq_id, 'teknik'));
+  ok(tx('{n} firms are technically acceptable.', { n: data?.length ?? 0 }), path(rfq_id, 'teknik'));
+}
+
 /** Award: per item (split awards supported). The "lowest" shortcut gives each item to the lowest acceptable quote. */
 export async function saveAwards(f: FormData) {
   const { supabase, user } = await requireActive();

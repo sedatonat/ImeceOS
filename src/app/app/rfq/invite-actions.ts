@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { fail, humanError, ok } from '@/lib/fail';
+import { todayIst } from '@/lib/day';
 import { bool, str } from '@/lib/form';
 import { audit } from '@/lib/audit';
 import { orgPath } from '@/lib/storage-path';
@@ -23,7 +24,13 @@ export async function keepChoice(key: 'rfq.invite_scope' | 'rfq.invite_view', va
 }
 
 export async function inviteAll(f: FormData) {
-  const { supabase } = await requireActive(), rfq = str(f, 'rfq_id')!;
+  const { supabase } = await requireActive(), rfq = str(f, 'rfq_id')!, due = str(f, 'due');
+  // A request without a last day gets it here, before the invitations name it.
+  if (due) {
+    if (due < todayIst()) fail(tx('The last day for quotes is in the past.'));
+    const { error } = await supabase.from('rfq').update({ due_date: due }).eq('id', rfq).is('due_date', null);
+    if (error) fail(error);
+  }
   const { data, error } = await supabase.rpc('rfq_invite_all', { p_rfq: rfq, p_scope: str(f, 'scope') === 'all' ? 'all' : 'approved' });
   if (error) fail(error);
   const r = data as Invited, m = await sendFirmMails(supabase, r.mails, 'invite', rfq);

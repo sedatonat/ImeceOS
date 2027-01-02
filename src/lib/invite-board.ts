@@ -35,6 +35,11 @@ export const COUNTS: { key: 'asked' | 'opened' | 'joined' | 'quoted'; label: str
   { key: 'joined', label: 'Take part', is: (f) => !gone(f) && reached(f) >= 5 },
   { key: 'quoted', label: 'Have quoted', is: (f) => !gone(f) && reached(f) >= 6 },
 ];
+/** The last day offered when a request has none yet: a week from today, never at a weekend. */
+export function lastDayFor(today: string): string {
+  const d = new Date(Date.parse(`${today}T12:00:00Z`) + 7 * 864e5), week = d.getUTCDay();
+  return new Date(d.getTime() + (week === 6 ? 2 : week === 0 ? 1 : 0) * 864e5).toISOString().slice(0, 10);
+}
 /** Firms a reminder would reach: they are asked, have not said no and owe the running round a price. Nobody twice within an hour. */
 export const waiting = (b: Board, now: number) => b.firms.filter((f) => !b.hold && f.sent_at && !gone(f) && f.owes && Math.max(Date.parse(f.sent_at), f.reminded_at ? Date.parse(f.reminded_at) : 0) < now - 36e5);
 

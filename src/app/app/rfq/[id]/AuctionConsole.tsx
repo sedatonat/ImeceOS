@@ -163,7 +163,7 @@ function Race({ b, at, item, colour, pick, picked }: { b: AuctionBoard; at: numb
   // A Dutch or Japanese auction ends long before its latest possible end: the chart shows a little more than what has passed.
   const to = clocked ? Math.min(end, now + Math.max(a.interval_s * 3, (now - from) * 0.35)) : b.phase === 'ended' ? now : end;
   return (
-    <><RaceChart height={320} from={from} to={to} now={now} money={(v) => money(v, cur, 0)} refs={refs} band={b.engine === 'english' && b.phase !== 'ended' && a.ext_max > a.ext_count ? end - a.ext_window_s : null} lines={list} pick={clocked ? undefined : pick} picked={clocked ? null : picked} />
+    <><RaceChart height={Math.min(520, Math.max(320, list.length * 26))} from={from} to={to} now={now} money={(v) => money(v, cur, 0)} refs={refs} band={b.engine === 'english' && b.phase !== 'ended' && a.ext_max > a.ext_count ? end - a.ext_window_s : null} lines={list} pick={clocked ? undefined : pick} picked={clocked ? null : picked} />
       {b.engine === 'english' && b.phase !== 'ended' && a.ext_max > a.ext_count && <p className="mt-1 flex items-center gap-1.5 text-[12px] text-muted"><i aria-hidden className="h-2.5 w-4 rounded-sm bg-warn/30" />{tx('A bid in this time adds {t}', { t: span(a.ext_s) })}</p>}
       {b.hidden && <p className="mt-1 text-[12px] text-muted">{tx('The chart shows the prices known so far. Closed ones come in when they are opened.')}</p>}</>);
 }

@@ -8,6 +8,7 @@ import { requireActive, displayName } from '@/lib/session';
 import { lower, money, type Said } from '@/lib/supplier';
 import { tx } from '@/lib/tx';
 import RaceChart from '@/components/RaceChart';
+import SampleMark from '@/components/SampleMark';
 import PrintButton from '../../../reports/vendor-suggest/PrintButton';
 import { OUTCOME, REASON } from '../AwardDecisions';
 import { BidTable } from '../AuctionPieces';
@@ -31,7 +32,7 @@ export default async function AuctionReport(props: { params: Promise<{ id: strin
     <div className="mx-auto max-w-[1000px] p-4 text-[13px] sm:p-8 print:max-w-none print:p-0">
       <div className="mb-6 flex flex-wrap gap-2 print:hidden"><Link href={`/app/rfq/${id}?sekme=ihale&ihale=${a.id}`} className="btn-ghost">← {tx('Back to the auction')}</Link><PrintButton label={tx('Print or save as PDF')} /><a href={`/app/rfq/${id}/report/excel?ihale=${a.id}`} className="btn-ghost">{tx('All prices as Excel')}</a></div>
       <p className="text-muted">{[rfq.projects && `${rfq.projects.job_no} · ${rfq.projects.name}`, rfq.number].filter(Boolean).join(' · ')}</p>
-      <h1 className="mt-1 text-[24px] font-semibold leading-tight">{tx('Auction report: {title}', { title: rfq.title })}</h1><p className="code mt-1">{a.number}</p>
+      <h1 className="mt-1 text-[24px] font-semibold leading-tight">{tx('Auction report: {title}', { title: rfq.title })}</h1><p className="mt-1 flex flex-wrap items-center gap-2"><span className="code">{a.number}</span>{b.firms.some((f) => f.sample) && <><SampleMark /><span className="text-muted">{tx('The figures of these firms are made up.')}</span></>}</p>
       <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 md:grid-cols-5">{facts.filter(([, v]) => v).map(([t, v]) => <div key={t}><dt className="text-[12px] text-muted">{t}</dt><dd className="font-medium">{v}</dd></div>)}</dl>
       {(a.end_note || a.give_up_note) && <p className="mt-3">{[a.end_note && `${a.status === 'cancelled' ? tx('Cancelled') : tx('Ended early:')} ${a.end_note}`, a.given_up_at && a.give_up_note && `${tx('Result given up')}: ${a.give_up_note}`].filter(Boolean).join(' · ')}</p>}
 

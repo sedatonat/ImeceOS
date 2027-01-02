@@ -88,7 +88,7 @@ test('the trial auction behaves like a real one and shows no more than the real 
 });
 
 // ───────────── the board of the buyer and the mails ─────────────
-const { COUNTS, gone, groups, lastMove, reached, standingOf, waiting } = await import('../src/lib/invite-board.ts');
+const { COUNTS, gone, groups, lastDayFor, lastMove, reached, standingOf, waiting } = await import('../src/lib/invite-board.ts');
 const { firmMail } = await import('../src/lib/supplier-mail.ts');
 const firm = (x = {}) => ({ vendor: 'v', name: 'Alfa', city: null, standing: 'approved', sample: false, source: 'list', status: 'invited', tech: null, people: 1, mail: 'sent', mail_at: at(-3), mail_error: null, sent_at: at(-3), opened_at: null, entered_at: null, seen_at: null, inside: false,
   answer: null, answered_at: null, reason: null, note: null, terms_at: null, quoted_at: null, quoted_round: null, closed: false, total: null, currency: null, owes: true, out: false, called_at: null, reminders: 0, reminded_at: null, unread: 0, ...x });
@@ -147,4 +147,11 @@ test('sending: one bad address does not stop the others, sample addresses get no
     calls.length = 0; await mailAll(db, 'r', 'notice', { about: 'answer' }); await mailAll(db, 'r', 'notice', { about: 'moved' });
     assert.deepEqual(calls.filter(([n]) => n === 'rfq_mail_all').map(([, p]) => p.p_at_once), [false, true]);
   } finally { globalThis.fetch = was; if (key === undefined) delete process.env.RESEND_API_KEY; else process.env.RESEND_API_KEY = key; }
+});
+
+test('the last day offered for a request without one is a week ahead and never at a weekend', () => {
+  assert.equal(lastDayFor('2027-01-04'), '2027-01-11'); // Monday
+  assert.equal(lastDayFor('2027-01-02'), '2027-01-11'); // Saturday: the Monday after
+  assert.equal(lastDayFor('2027-01-03'), '2027-01-11'); // Sunday
+  assert.equal(lastDayFor('2027-02-24'), '2027-03-03'); // over the end of a month
 });

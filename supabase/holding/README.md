@@ -62,3 +62,7 @@ More than 10,000 approved stock codes in the demo. `materials/lines.txt` holds d
 
 ## 107_no_demo_scores.sql (2026-12-30)
 After 104 and migration 0188. The demo vendors with real firm names are not scored; their invented ratings are kept in `demo_feed.*_before_107`.
+
+## 108_auctions.sql (2027-01-02)
+After migrations 0189 and 0190 and after running `../demo_daily_feed.sql` again. The demo vendors are marked as sample records (`vendors.sample`: no e-mail ever goes to them) and get a desk nobody can sign in with. Invitations, talks and results of the half year are filled in, five past requests a week become auctions whose winner and price are those of the order (the first prices are raised by 4 to 12 per cent for that), and up to five requests that wait for a decision become auctions of the next working day. The file holds no firm names and can be run again.
+From then on the sample firms play by themselves: `demo_feed.bidding()` runs every minute, bids in running auctions, and answers a request that a person opened by hand within about an hour.

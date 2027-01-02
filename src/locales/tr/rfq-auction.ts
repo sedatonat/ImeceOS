@@ -414,6 +414,9 @@ export const rfqAuction: Record<string, string> = {
   'Its place': 'Sırası',
   'The firm won': 'Firma kazandı',
   'Another firm won': 'Başka firma kazandı',
+  'They open with the technical evaluation. Then the firms and their first prices stand here.': 'Teknik değerlendirmeyle açılırlar. Sonra firmalar ve ilk fiyatları burada durur.',
+  '{n} more envelopes wait for the technical evaluation.': '{n} zarf daha teknik değerlendirmeyi bekliyor.',
+  'closed envelope': 'kapalı zarf',
   'These records are demo data and say nothing about the real firm.': 'Bu kayıtlar örnek veridir, gerçek firma hakkında bir şey söylemez.',
   'If several firms answer, the request can go on as an auction. The sites then count as one quantity.': 'Birden çok firma yanıt verirse talep e-ihaleyle sürdürülebilir. O zaman şantiyelerin miktarı tek kalem sayılır.',
   // An agreement from the award, and the price of a transport

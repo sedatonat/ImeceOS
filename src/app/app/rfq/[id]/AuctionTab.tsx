@@ -25,8 +25,8 @@ function firstStart(zone: string, after: number): { day: string; time: string } 
 const stateOf = (a: Head) => (a.given_up_at ? tx('Result given up') : a.status === 'ended' ? tx('The auction is over') : a.status === 'cancelled' ? tx('Cancelled') : a.status === 'draft' ? tx('Draft') : a.status === 'waiting' ? tx('Waits for a permission') : a.status === 'scheduled' ? tx('On the calendar') : tx('Running'));
 
 /** The electronic auction inside the RFQ: from the plan to the running auction and its result. */
-export default async function AuctionTab({ supabase, r, user, lines: rows, bidders, quotes, sealed, sp }: {
-  supabase: SupabaseClient; r: any; user: string; lines: { id: string; item_no: number; description: string; qty: number; unit: string; category_code: string | null }[]; bidders: any[]; quotes: any[]; sealed: boolean; sp: Record<string, string | undefined>;
+export default async function AuctionTab({ supabase, r, user, lines: rows, bidders, quotes, shut, sealed, sp }: {
+  supabase: SupabaseClient; r: any; user: string; lines: { id: string; item_no: number; description: string; qty: number; unit: string; category_code: string | null }[]; bidders: any[]; quotes: any[]; /** firms whose quote is still in a closed envelope */ shut: Set<string>; sealed: boolean; sp: Record<string, string | undefined>;
 }) {
   const base = `/app/rfq/${r.id}?sekme=ihale`, can = (k: string) => supabase.rpc('has_perm', { p_org: r.org_id, p_key: `procurement.auctions.${k}`, p_project: r.project_id });
   const [{ data: list }, { data: change }, { data: start }, { data: giveUp }, { data: award }, { data: prices }] = await Promise.all([
@@ -50,8 +50,8 @@ export default async function AuctionTab({ supabase, r, user, lines: rows, bidde
     const lines: SetupLine[] = rows.map((l) => ({ id: l.id, no: Number(l.item_no), name: l.description, qty: Number(l.qty), unit: l.unit, group: same(l.description) ? l.description : group.get(l.category_code ?? '') ?? null }));
     const firms: SetupFirm[] = bidders.filter((b) => b.status !== 'declined' && b.tech_result !== 'rejected').map((b) => {
       const own = quotes.filter((q) => q.vendor_id === b.vendor_id && q.unit_price !== null), last = new Map<string, any>(); for (const q of own) if (q.round > (last.get(q.rfq_line_id)?.round ?? 0)) last.set(q.rfq_line_id, q);
-      return { vendor: b.vendor_id, name: b.vendors?.name ?? '—', currency: [...last.values()].sort((x, y) => y.round - x.round)[0]?.currency ?? null, prices: Object.fromEntries([...last].map(([l, q]) => [l, Number(q.unit_price)])), tech: b.tech_result, quoted: b.status === 'quoted', people: (accounts ?? []).filter((x) => x.vendor_id === b.vendor_id).length };
-    }).sort((x, y) => Number(y.quoted) - Number(x.quoted) || x.name.localeCompare(y.name));
+      return { vendor: b.vendor_id, name: b.vendors?.name ?? '—', currency: [...last.values()].sort((x, y) => y.round - x.round)[0]?.currency ?? null, prices: Object.fromEntries([...last].map(([l, q]) => [l, Number(q.unit_price)])), tech: b.tech_result, quoted: b.status === 'quoted', shut: shut.has(b.vendor_id), people: (accounts ?? []).filter((x) => x.vendor_id === b.vendor_id).length };
+    }).sort((x, y) => Number(y.quoted) - Number(x.quoted) || Number(y.shut) - Number(x.shut) || x.name.localeCompare(y.name));
     const begin = plan?.auction.starts_at ? utcToZoned(plan.auction.starts_at, zone).split('T') : null;
     return (
       <><AuctionSetup key={plan?.auction.id ?? 'new'} rfq={r.id} title={r.title} zone={zone} lines={lines} firms={firms} rates={Object.fromEntries([...new Set([...firms.map((f) => f.currency ?? 'TRY'), plan?.auction.currency ?? 'TRY', 'TRY', 'EUR', 'USD', 'GBP'])].map((c) => [c, rate(c)]))} people={(people ?? []) as { id: string; name: string }[]} me={user} plan={plan} tech={!!r.tbe_required} opens={opens}

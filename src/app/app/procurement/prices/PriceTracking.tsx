@@ -34,8 +34,9 @@ export default function PriceTracking({ materials, savings, today, market }: { m
   const shown = rows.filter((r) => r.description.toLocaleLowerCase('tr').includes(q.trim().toLocaleLowerCase('tr')));
   const sel = rows.find((r) => r.key === key) ?? rows[0];
   if (!sel) return <div><PageTitle title={tx('Price tracking')} /><Empty title={tx('No prices to compare')} text={tx('A material appears once it was bought in at least five different months. Prices are visible only with the price permission.')} /></div>;
-  const asked = pricesOf(market, sel.key), spot = (p: { on_day: string; price: number }) => ({ left: `${2 + (Math.max(0, months.indexOf(p.on_day.slice(0, 7))) / (months.length - 1)) * 96}%`, top: `${Math.min(97, Math.max(3, 94 - ((p.price - sel.min) / (sel.max - sel.min || 1)) * 88))}%` });
-  const saved = total(savings, (s) => s.est - s.act), estimate = total(savings, (s) => s.est), top = Math.max(1, ...savings.map((s) => Math.abs(s.est - s.act))), span = sel.max - sel.min || 1;
+  const asked = pricesOf(market, sel.key), axis = { ...sel, min: Math.min(sel.min, ...asked.map((p) => p.price)), max: Math.max(sel.max, ...asked.map((p) => p.price)) }, span = axis.max - axis.min || 1;   // the price of an auction can lie outside the monthly averages
+  const spot = (month: string, price: number) => ({ left: `${2 + (Math.max(0, months.indexOf(month)) / (months.length - 1)) * 96}%`, top: `${94 - ((price - axis.min) / span) * 88}%` });
+  const saved = total(savings, (s) => s.est - s.act), estimate = total(savings, (s) => s.est), top = Math.max(1, ...savings.map((s) => Math.abs(s.est - s.act)));
   const cols: Col<PriceRow>[] = [
     { key: 'm', head: tx('Material'), sort: (r) => r.description, cell: (r) => <span className={r === sel ? 'font-semibold text-gold' : 'font-medium'}>{r.description}</span> },
     { key: 'l', head: tx('12 months'), cell: (r) => <span className="relative block h-7 w-[90px] 2xl:w-[130px]"><Line row={r} months={months} className={r.change > ALERT ? 'stroke-danger' : 'stroke-ink'} /></span> },
@@ -55,10 +56,10 @@ export default function PriceTracking({ materials, savings, today, market }: { m
             <p className="mt-1 text-[13px] text-muted">{tx('Average {a}, lowest {b}, highest {c}', { a: money(sel.avg), b: money(sel.min), c: money(sel.max) })}</p>
             <div className="ms-14 mt-5">
               <div className="relative h-[190px]" role="img" aria-label={tx('Unit price by month')}>
-                {[sel.max, (sel.max + sel.min) / 2, sel.min].map((v, i) => <span key={i} aria-hidden className="absolute inset-x-0 border-t border-border" style={{ top: `${6 + ((sel.max - v) / span) * 88}%` }}><span className="absolute -top-2 w-12 text-end text-[12px] text-muted" style={{ insetInlineStart: -56 }}>{money(v)}</span></span>)}
-                <Line row={sel} months={months} className="stroke-gold" w={2.5} />
-                {sel.points.map((p) => <span key={p.month} title={`${monthName(p.month, 'long')}: ${money(p.price)}`} className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-gold" style={{ left: `${2 + (months.indexOf(p.month) / (months.length - 1)) * 96}%`, top: `${94 - ((p.price - sel.min) / span) * 88}%` }} />)}
-                {asked.map((p) => <span key={p.number} title={`${tx('E-auction')} ${fmtDay(p.on_day)}: ${money(p.price)}`} className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 border-2 border-ink bg-surface" style={spot(p)} />)}
+                {[axis.max, (axis.max + axis.min) / 2, axis.min].map((v, i) => <span key={i} aria-hidden className="absolute inset-x-0 border-t border-border" style={{ top: `${6 + ((axis.max - v) / span) * 88}%` }}><span className="absolute -top-2 w-12 text-end text-[12px] text-muted" style={{ insetInlineStart: -56 }}>{money(v)}</span></span>)}
+                <Line row={axis} months={months} className="stroke-gold" w={2.5} />
+                {sel.points.map((p) => <span key={p.month} title={`${monthName(p.month, 'long')}: ${money(p.price)}`} className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-gold" style={spot(p.month, p.price)} />)}
+                {asked.map((p) => <span key={p.number} title={`${tx('E-auction')} ${fmtDay(p.on_day)}: ${money(p.price)}`} className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 border-2 border-ink bg-surface" style={spot(p.on_day.slice(0, 7), p.price)} />)}
               </div>
               <div aria-hidden className="relative mt-1 h-4 text-[11px] text-muted">{months.map((m, i) => <span key={m} className={`absolute -translate-x-1/2 ${i % 2 ? 'max-sm:hidden' : ''}`} style={{ left: `${2 + (i / (months.length - 1)) * 96}%` }}>{monthName(m)}</span>)}</div>
             </div>

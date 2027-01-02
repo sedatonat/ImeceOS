@@ -66,7 +66,7 @@ create table public.sp_accounts (
 create unique index sp_accounts_user on public.sp_accounts(user_id, org_id) where user_id is not null;
 
 create table public.rfq_invites (
-  id          uuid not null default gen_random_uuid() unique,
+  id          uuid primary key default gen_random_uuid(),                                 -- not (rfq_id, vendor_id): the API would then see a second link from rfq_vendors to vendors
   rfq_id      uuid not null,
   vendor_id   uuid not null references public.vendors(id),
   org_id      uuid not null references public.organizations(id),
@@ -84,7 +84,7 @@ create table public.rfq_invites (
   quoted_at   timestamptz,        -- last quote the firm sent by itself
   reminded_at timestamptz,
   reminders   int not null default 0,
-  primary key (rfq_id, vendor_id),
+  unique (rfq_id, vendor_id),
   foreign key (rfq_id, vendor_id) references public.rfq_vendors(rfq_id, vendor_id) on update cascade on delete cascade
 );
 create index rfq_invites_vendor on public.rfq_invites(vendor_id, rfq_id);

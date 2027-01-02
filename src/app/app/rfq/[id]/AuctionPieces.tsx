@@ -36,10 +36,10 @@ export function LevelCard({ b, rfq, firm, may, set }: { b: AuctionBoard; rfq: st
 
 /** The firms in their order for one item. A press shows what the firm sees and what can be done for it. */
 export function Ranking({ b, item, colour, pick, picked, write, children }: { b: AuctionBoard; item: BoardItem; colour: Map<string, string>; pick: (v: string) => void; picked: string | null; write: (v: string) => void; children?: ReactNode }) {
-  const clocked = b.engine === 'dutch' || b.engine === 'japanese', first = new Map(b.bids.filter((x) => x.item === item.id && x.by === 'start' && x.score != null).map((x) => [x.vendor, x.score!])), now = Date.parse(b.now), many = b.items.length > 1;
-  return (
-    <section className="card overflow-hidden"><div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pb-2 pt-3.5"><h2 className="min-w-0 truncate text-[15px]">{clocked ? tx('Firms') : tx('Order of the firms')}{many && <span className="font-normal text-muted"> · {item.name}</span>}</h2><span className="text-[12px] text-muted">{tx('Press a firm to see its screen')}</span></div>
-      <ul className="divide-y divide-border/60 border-t border-border/60">{order(b, item.id).map((f) => {
+  const clocked = b.engine === 'dutch' || b.engine === 'japanese', first = new Map(b.bids.filter((x) => x.item === item.id && x.by === 'start' && x.score != null).map((x) => [x.vendor, x.score!])), now = Date.parse(b.now), many = b.items.length > 1, long = b.firms.length > 9;
+  return ( // a long list is as high as the chart beside it and scrolls
+    <div className={long ? 'min-w-0 lg:relative lg:self-stretch' : 'min-w-0'}><section className={`card overflow-hidden ${long ? 'lg:absolute lg:inset-0 lg:flex lg:flex-col' : ''}`}><div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pb-2 pt-3.5"><h2 className="min-w-0 truncate text-[15px]">{clocked ? tx('Firms') : tx('Order of the firms')}{many && <span className="font-normal text-muted"> · {item.name}</span>}</h2><span className="text-[12px] text-muted">{tx('Press a firm to see its screen')}</span></div>
+      <ul className={`divide-y divide-border/60 border-t border-border/60 ${long ? 'lg:min-h-0 lg:flex-1 lg:overflow-y-auto' : ''}`}>{order(b, item.id).map((f) => {
         const s = f.items?.[item.id], own = f.currency && f.currency !== b.auction.currency, from = first.get(f.vendor), won = item.winner === f.vendor, inRound = b.engine === 'japanese' && !!s && s.stage >= (item.k ?? 1) - 1 && !f.left_at;
         const word = f.state === 'out' ? tx('Out') : b.hidden && f.gave != null ? (f.gave ? tx('Price is in') : tx('No new price yet')) : clocked ? (won ? tx('Winner') : b.engine === 'dutch' ? '' : s && s.stage >= 1 ? (inRound && b.phase !== 'ended' ? tx('Still in') : tx('Out at {m}', { m: money(s.score, b.auction.currency, 0) })) : '') : '';
         return (
@@ -49,7 +49,7 @@ export function Ranking({ b, item, colour, pick, picked, write, children }: { b:
               <span className="min-w-0 flex-1"><b className="block truncate font-medium">{f.name}</b><span className="flex items-center gap-1.5 text-[12px] text-muted"><i aria-hidden title={f.inside ? tx('On the page now') : undefined} className={`h-2 w-2 shrink-0 rounded-full ${f.inside ? 'bg-ok' : 'bg-border'}`} /><span className="truncate" suppressHydrationWarning>{f.inside ? '' : `${tx('Not on the page')}${s && s.by !== 'start' ? ' · ' : ''}`}{s && s.by !== 'start' ? ago(new Date(Date.now() - Math.max(0, now - Date.parse(s.at))).toISOString()) : f.inside ? tx('On the page now') : ''}</span></span></span>
               <span className="shrink-0 text-end tabular-nums">{s && !clocked ? <><b className="block font-semibold">{money(s.score, b.auction.currency, 0)}</b><span className="block text-[12px] text-muted">{own ? money(s.amount, f.currency, 0) : from && s.score < from ? tx('{p} lower', { p: lower(from, s.score) }) : ''}</span></> : null}{word && <span className={`block text-[12px] ${f.state === 'out' ? 'text-danger' : won || f.gave || word === tx('Still in') ? 'text-ok' : 'text-muted'}`}>{word}</span>}</span></button>
               <button type="button" aria-label={tx('Write to {name}', { name: f.name })} onClick={() => write(f.vendor)} className="mx-1.5 rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-ink"><MessageSquare size={16} aria-hidden /></button></div>
-            {picked === f.vendor && children}</li>); })}</ul></section>);
+            {picked === f.vendor && children}</li>); })}</ul></section></div>);
 }
 
 /** All items of an auction line by line: where each stands. */

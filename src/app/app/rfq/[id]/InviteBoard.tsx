@@ -5,7 +5,7 @@ import { Details, SidePanel } from '@/components/ui';
 import { todayIst } from '@/lib/day';
 import { findWords } from '@/lib/find-words';
 import { fmtDay, fmtTime } from '@/lib/format';
-import { asked, scopeOf, waiting, type Board, type BoardLine, type Offer } from '@/lib/invite-board';
+import { asked, lastDayFor, scopeOf, waiting, type Board, type BoardLine, type Offer } from '@/lib/invite-board';
 import { canWrite } from '@/lib/rights';
 import { mailReady } from '@/lib/supplier-mail';
 import { blockText, vendorBlockReason } from '@/lib/vendors';
@@ -38,9 +38,10 @@ export default async function InviteBoard({ supabase, r, lines: rows, sp }: { su
   const { data: notices } = sp.duyuru ? await supabase.from('rfq_messages').select('id, body, created_at').eq('rfq_id', r.id).eq('kind', 'notice').order('created_at', { ascending: false }).order('id').limit(30) : { data: null };
   return (
     <div className="space-y-4 p-4 text-[13px] sm:p-6">
-      {open && <InviteHead rfq={r.id} left={{ approved: fresh.length - candidates.length, known: candidates.filter((c) => c.has_mail).length, unknown: candidates.filter((c) => !c.has_mail).length, noted }} asked={sent} owing={waiting(board, now).length} scope={kept('rfq.invite_scope')} everybody={!!r.open_to_all} may={write} mail={mailReady()} notice={`${base}&duyuru=1`} />}
+      {open && <InviteHead rfq={r.id} left={{ approved: fresh.length - candidates.length, known: candidates.filter((c) => c.has_mail).length, unknown: candidates.filter((c) => !c.has_mail).length, noted }} asked={sent} owing={waiting(board, now).length} scope={kept('rfq.invite_scope')} everybody={!!r.open_to_all} may={write} mail={mailReady()} notice={`${base}&duyuru=1`} suggest={board.closes_at ? null : lastDayFor(todayIst())} />}
       {r.status === 'open' && over && <p className="card px-4 py-3">{tx('The closing time has passed ({when}). To invite more firms, move it first.', { when: at(board.closes_at!) })} <Link href={`/app/rfq/${r.id}`} className="text-gold underline">{tx('To the terms of the RFQ')}</Link></p>}
-      {shut > 0 && <p className="card px-4 py-3">{board.sealed && board.closes_at ? tx('Closed envelopes: {n}. They open by themselves on {when}; until then nobody can read a price.', { n: shut, when: at(board.closes_at) }) : tx('Closed envelopes: {n}. Each waits for the technical evaluation of its firm.', { n: shut })}</p>}
+      {r.status === 'open' && shut > 0 && (board.sealed && board.closes_at ? <p className="card px-4 py-3">{tx('Closed envelopes: {n}. They open by themselves on {when}; until then nobody can read a price.', { n: shut, when: at(board.closes_at) })}</p>
+        : <p className="card flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"><span className="min-w-0 flex-1 basis-72">{tx('Closed envelopes: {n}. Each waits for the technical evaluation of its firm.', { n: shut })}</span><Link href={`/app/rfq/${r.id}?sekme=teknik`} className="btn-ghost">{tx('To the technical evaluation')}</Link></p>)}
       {done && told > 0 && (
         <section className="card flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-4"><Flag size={22} aria-hidden className="text-muted" /><div className="min-w-0 flex-1 basis-72"><h2 className="text-[15px]">{r.results_sent_at ? tx('The firms know the result') : tx('The firms do not know the result yet')}</h2><p className="text-muted">{r.results_sent_at ? tx('Told on {when}. Each firm sees its own place and the reason, never another name or price.', { when: at(r.results_sent_at) }) : tx('Each firm will see its own place and the reason, never another name or price.')}</p></div>
           {!r.results_sent_at && write && <form action={sendResults}><input type="hidden" name="rfq_id" value={r.id} /><button className="btn-gold">{tx('Tell {n} firms the result', { n: told })}</button></form>}</section>)}
