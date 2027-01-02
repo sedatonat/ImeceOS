@@ -701,7 +701,7 @@ declare a rfq_auctions; m jsonb; o jsonb := '[]';
 begin
   for a in select * from rfq_auctions where status = 'scheduled' and starts_at > now() and starts_at <= now() + interval '36 hours' and greatest(approved_at, reminded_at) < now() - interval '12 hours' order by starts_at, id limit 200 for update skip locked loop
     update rfq_auctions set reminded_at = now() where id = a.id; m := rfq_auction_mails(a.id);
-    perform core_tell(a.org_id, a.manager, 'rfq_auction', format('The auction %s starts on %s', a.number, to_char(a.starts_at at time zone coalesce(r.time_zone, 'Europe/Istanbul'), 'DD.MM. HH24:MI')), r.title, '/app/rfq/' || r.id || '?sekme=ihale', 'rfq-auction-soon:' || a.id || ':' || current_date) from rfq r where r.id = a.rfq_id;
+    perform core_tell(a.org_id, a.manager, 'rfq_auction', format('The auction %s starts on %s', a.number, to_char(a.starts_at at time zone coalesce(r.time_zone, 'Europe/Istanbul'), 'DD.MM. HH24:MI')), r.title, '/app/rfq/' || r.id || '?sekme=ihale', 'rfq-auction-soon:' || a.id || ':' || core_today()) from rfq r where r.id = a.rfq_id;
     if jsonb_array_length(m) > 0 then o := o || jsonb_build_object('facts', rfq_facts(a.rfq_id), 'starts', a.starts_at, 'mails', m); end if;
   end loop;
   return o;
@@ -1154,3 +1154,5 @@ do $do$ begin
   end if;
 end $do$;
 select public.core_tune_rules();
+
+insert into ops.schema_versions(version) values ('0190_rfq_auctions') on conflict do nothing;

@@ -1049,3 +1049,5 @@ do $do$ begin
   end if;
 end $do$;
 select public.core_tune_rules();
+
+insert into ops.schema_versions(version) values ('0189_supplier_accounts') on conflict do nothing;
