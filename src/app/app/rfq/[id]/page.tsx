@@ -21,11 +21,13 @@ import { tx, L, sys } from '@/lib/tx';
 import BidEval from './BidEval';
 import RoundsBox from './RoundsBox';
 import InviteBoard from './InviteBoard';
+import AuctionTab from './AuctionTab';
 import QaRoom, { CATS, catLabel } from './QaRoom';
 import TenderBox from './TenderBox';
 import LessonsPanel from '@/components/LessonsPanel';
 import { rateFn } from '@/lib/cost';
 import { numberInput } from '@/lib/number';
+import { Gavel } from 'lucide-react';
 
 const CANCEL: [string, string][] = L([['BA', 'Covered by a blanket agreement'], ['DUP', 'Duplicate'], ['SCOPE', 'Scope changed / need no longer exists'], ['NOBID', 'Not enough quotes received'], ['BUDGET', 'Over budget'], ['OTHER', 'Other']]);
 
@@ -39,7 +41,7 @@ export default async function RfqDetail(props: { params: Promise<{ id: string }>
   const tab = searchParams.sekme ?? 'ana';
   const lk = tab === 'ana' || tab === 'kalem' || tab === 'teklif' ? await procLookups(supabase) : null;
   const [{ data: divs }, { data: coms }] = tab === 'ana' ? await Promise.all([supabase.from('divisions').select('code, name').order('code'), supabase.from('commodity_codes').select('code, name').eq('is_active', true).order('code')]) : [{ data: null }, { data: null }];
-  const { data: sealed } = await supabase.rpc('rfq_is_sealed', { p_rfq: params.id });
+  const [{ data: sealed }, { data: auctions }] = await Promise.all([supabase.rpc('rfq_is_sealed', { p_rfq: params.id }), supabase.from('rfq_auctions').select('id, status').eq('rfq_id', params.id).order('no', { ascending: false })]);
   const [{ data: bidders }, { data: lines }, { data: quotes }, { data: awards }, { data: msgs }, { data: people }, { data: cats }] = await Promise.all([
     supabase.from('rfq_vendors_r').select('*, vendors(id, name, status, category_codes, email)').eq('rfq_id', r.id).order('invited_at').order('vendor_id'),
     supabase.from('rfq_lines').select('*').eq('rfq_id', r.id).order('item_no'),
@@ -96,10 +98,11 @@ export default async function RfqDetail(props: { params: Promise<{ id: string }>
         status={<><StatusMark s={r.status} label={RFQ_STATUS.find(([k]) => k === r.status)?.[1]} /><span title={tx('Live RFQ success score: competition (at least 3 quotes) 60% + technical evaluation completeness 40%')} className="inline-flex items-center gap-1.5 text-[12px] text-muted"><Ring value={score} size={30} stroke={4} tone={score >= 80 ? 'ok' : score >= 50 ? 'warn' : 'danger'} label={score} />{tx('score')}</span></>}
         cells={[['RFQ', <span key="n" className="code">{r.number}</span>], [tx('Type'), RFQ_TYPE.find(([k]) => k === r.rfq_type)?.[1]], [tx('Requisition'), r.mr?.number ?? '—'], [tx('Deadline'), r.due_date ? fmtDate(r.due_date) : '—'], [tx('Budget'), r.budget ? <span key="b" className="num">{fmtMoney(r.budget)} TRY</span> : '—']]}
         meta={<><span className="code text-ink">{r.number}</span><span>{RFQ_TYPE.find(([k]) => k === r.rfq_type)?.[1]}</span>{r.mr && <Link href={`/app/requisitions/${r.mr.id}`} className="text-gold hover:underline">{r.mr.number}</Link>}{r.due_date && <span className={open && dLeft !== null && dLeft < 0 ? 'text-danger' : ''}>{tx('Due date {a}{b}', { a: fmtDate(r.due_date), b: open && dLeft !== null ? ` · ${dLeft < 0 ? tx('{a} days past', { a: -dLeft }) : tx('{dLeft} days left', { dLeft })}` : '' })}</span>}{r.budget ? <span>{tx('Budget {a} TRY', { a: fmtMoney(r.budget) })}</span> : null}</>}>
+        {open && !auctions?.length && quoted.length > 1 && tab !== 'ihale' && <Link href={`/app/rfq/${r.id}?sekme=ihale`} className="btn-ghost"><Gavel size={15} aria-hidden />{tx('Go on as an e-auction')}</Link>}
         {r.status === 'awarded' && <form action={setRfqStatus}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="status" value="closed" /><button className="btn-ghost">{tx('Close')}</button></form>}
       </PageHead>
       <div className="border-b border-border px-4 py-4 sm:px-6"><Stepper steps={life} /></div>
-      <Tabs base={`/app/rfq/${r.id}`} cur={tab} tabs={[['ana', tx('Main')], ['teklifci', tx('Invitation and firms ({n})', { n: active.length })], ['kalem', tx('Items ({a})', { a: lines?.length ?? 0 })], ['teklif', tx('Quote entry')], ['teknik', tx('Technical evaluation')], ['tablo', tx('Bid tabulation')], ['eval', tx('Weighted evaluation · TCO')], ['odul', tx('Award and PO')], ['iletisim', tx('Q&A / communication ({a})', { a: msgs?.length ?? 0 })]]} />
+      <Tabs base={`/app/rfq/${r.id}`} cur={tab} tabs={[['ana', tx('Main')], ['teklifci', tx('Invitation and firms ({n})', { n: active.length })], ['kalem', tx('Items ({a})', { a: lines?.length ?? 0 })], ['teklif', tx('Quote entry')], ...(open || auctions?.length ? [['ihale', auctions?.some((a) => a.status === 'live' || a.status === 'between') ? <span key="on" className="inline-flex items-center gap-1.5"><i aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-gold" />{tx('Live auction')}</span> : tx('E-auction')] as [string, React.ReactNode]] : []), ['teknik', tx('Technical evaluation')], ['tablo', tx('Bid tabulation')], ['eval', tx('Weighted evaluation · TCO')], ['odul', tx('Award and PO')], ['iletisim', tx('Q&A / communication ({a})', { a: msgs?.length ?? 0 })]]} />
       {tab === 'ana' && <div className="px-4 pt-4 empty:hidden sm:px-6"><LessonsPanel kind="rfq" id={r.id} /></div>}
       {tab === 'ana' && <TenderBox supabase={supabase} rfqId={r.id} />}
 
@@ -200,6 +203,7 @@ export default async function RfqDetail(props: { params: Promise<{ id: string }>
       )}
 
       {(tab === 'teknik' || tab === 'eval') && <CoiBox supabase={supabase} rfqId={r.id} userId={user.id} bidders={quoted.map((b: any) => ({ vendor_id: b.vendor_id, name: b.vendors?.name ?? '—' }))} />}
+      {tab === 'ihale' && <AuctionTab supabase={supabase} r={r} user={user.id} lines={(lines ?? []) as any} bidders={B} quotes={quotes ?? []} sealed={!!sealed} sp={searchParams} />}
       {tab === 'teknik' && (
         <section className="card m-4 sm:m-6 p-4">
           <p className="text-[13px] text-muted">{tx('Technical evaluation is mandatory for every vendor who quoted. The price of a technically rejected one is not considered in the award.')}</p>

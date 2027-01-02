@@ -393,7 +393,7 @@ export const supplier: Record<string, string> = {
   // kinds of auctions
   'English, rank only': 'İngiliz, yalnız sıra',
   'Firms lower their price again and again. Each sees its own place, not the prices of the others.': 'Firmalar fiyatını tekrar tekrar indirir. Her firma kendi sırasını görür, başkasının fiyatını görmez.',
-  'The usual choice: at least three firms and a clear specification.': 'En sık kullanılan: en az üç firma ve net bir şartname varsa.',
+  'The usual choice: at least three firms and a clear specification.': 'En az üç firma ve net bir şartname varsa. En sık kullanılan tür budur.',
   'English, best price open': 'İngiliz, en iyi fiyat açık',
   'Firms lower their price again and again and see the best price.': 'Firmalar fiyatını tekrar tekrar indirir ve en iyi fiyatı görür.',
   'Standard goods, where the price is the only difference.': 'Tek farkın fiyat olduğu standart ürünler için.',

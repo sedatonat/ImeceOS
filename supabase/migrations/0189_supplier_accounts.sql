@@ -716,20 +716,23 @@ begin
   insert into rfq_reads(rfq_id, vendor_id, user_id, org_id) values (p_rfq, v, auth.uid(), o) on conflict (rfq_id, vendor_id, user_id) do update set read_at = now();
 end $$;
 
--- The lines of one talk and the notices to all firms. The firm reads the name of the buyer, the company the name of whoever wrote.
+-- The lines of one talk and the notices to all firms. The firm reads the name of the buyer, the company the name of whoever wrote. Without p_vendor the company gets the talks with all firms, each line with its firm.
 create or replace function public.rfq_talk_rows(p_rfq uuid, p_vendor uuid, p_firm boolean, p_after timestamptz default null) returns jsonb language sql stable security definer set search_path = public as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'kind', m.kind, 'mine', (s.id is not null) = p_firm, 'who', case when s.id is not null then coalesce(s.name, s.email) else nullif(btrim(concat_ws(' ', b.first_name, b.last_name)), '') end, 'body', m.body, 'at', m.created_at) order by m.created_at, m.id), '[]')
+  select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'kind', m.kind, 'mine', (s.id is not null) = p_firm, 'who', case when s.id is not null then coalesce(s.name, s.email) else nullif(btrim(concat_ws(' ', b.first_name, b.last_name)), '') end, 'body', m.body, 'at', m.created_at) || case when p_firm then '{}'::jsonb else jsonb_build_object('vendor', m.vendor_id) end order by m.created_at, m.id), '[]')
     from rfq_messages m join rfq q on q.id = m.rfq_id left join sp_accounts s on s.user_id = m.author and s.org_id = m.org_id
     left join profiles b on b.id = case when p_firm then coalesce(q.buyer, q.originator, q.created_by) else m.author end
-   where m.rfq_id = p_rfq and ((m.kind = 'chat' and m.vendor_id = p_vendor) or m.kind = 'notice') and (p_after is null or m.created_at > p_after)
+   where m.rfq_id = p_rfq and ((m.kind = 'chat' and (m.vendor_id = p_vendor or (p_vendor is null and not p_firm and m.vendor_id is not null))) or m.kind = 'notice') and (p_after is null or m.created_at > p_after)
 $$;
--- What an open talk asks every few seconds, from both sides: a firm always gets its own, a member of the company the one with p_vendor. read_at: when the other side last looked.
+-- What an open talk asks every few seconds, from both sides: a firm always gets its own, a member of the company the one with p_vendor, or all. read_at: when the other side last looked.
 create or replace function public.rfq_talk(p_rfq uuid, p_vendor uuid default null, p_after timestamptz default null) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare o uuid; v uuid; firm boolean;
 begin
   select org_id into o from rfq where id = p_rfq;
   v := sp_firm(o); firm := v is not null;
-  if not firm and o = current_org() and is_active() and not core_is_external() then v := p_vendor; end if;
+  if not firm and o = current_org() and is_active() and not core_is_external() then
+    if p_vendor is null then return jsonb_build_object('talk', rfq_talk_rows(p_rfq, null, false, p_after), 'read_at', null); end if;
+    v := p_vendor;
+  end if;
   if v is null or not exists (select 1 from rfq_invites where rfq_id = p_rfq and vendor_id = v and sent_at is not null) then return '{"talk": [], "read_at": null}'; end if;
   return jsonb_build_object('talk', rfq_talk_rows(p_rfq, v, firm, p_after), 'read_at',
     (select max(x.read_at) from rfq_reads x where x.rfq_id = p_rfq and x.vendor_id = v and exists (select 1 from sp_accounts s where s.user_id = x.user_id and s.org_id = x.org_id) <> firm));

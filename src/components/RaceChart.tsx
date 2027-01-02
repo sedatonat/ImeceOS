@@ -4,6 +4,8 @@ import { fmtTime } from '@/lib/format';
 
 export type RaceLine = { key: string; name: string; color: string; points: [number, number][]; bold?: boolean; faint?: boolean };
 const steps = (a: number, b: number, n: number) => { const r = Math.max((b - a) / n, 1e-9), m = 10 ** Math.floor(Math.log10(r)), s = [1, 2, 5, 10].find((k) => k * m >= r * (1 - 1e-9))! * m, out: number[] = []; for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + s * 1e-6; v += s) out.push(v); return out; };
+/** A label stays readable where a line runs behind it. */
+const HALO = { paintOrder: 'stroke', strokeWidth: 4, strokeLinejoin: 'round' } as const;
 const clockAt = (t: number, s = false) => fmtTime(new Date(t * 1000)) + (s ? `:${String(Math.floor(t % 60)).padStart(2, '0')}` : '');
 
 /** Prices over time. A price holds until the next one, so every line goes in steps. Times in seconds. `band`: from here on a bid extends the auction. */
@@ -27,10 +29,10 @@ export default function RaceChart({ lines, from, to, now, money, refs = [], band
           {band != null && band < t1 && <rect x={x(band)} y={top} width={Math.max(0, x(t1) - x(band))} height={height - top - low} className="fill-warn/15" />}
           {steps(lo, hi, narrow ? 4 : 5).map((v) => <g key={v}><line x1={left} x2={W - right} y1={y(v)} y2={y(v)} className="stroke-border/60" /><text x={left - 8} y={y(v) + 4} textAnchor="end" className="fill-muted">{money(v)}</text></g>)}
           {steps(0, t1 - from, narrow ? 3 : 6).filter((s) => from + s <= t1).map((s) => <text key={s} x={x(from + s)} y={height - 6} textAnchor="middle" className="fill-muted">{clockAt(from + s)}</text>)}
-          {refs.map((r) => <g key={r.name}><line x1={left} x2={W - right} y1={y(r.value)} y2={y(r.value)} strokeWidth={1.5} strokeDasharray="6 4" className="stroke-ink/60" /><text x={left + 6} y={y(r.value) - 6} className="fill-ink">{r.name} {money(r.value)}</text></g>)}
+          {refs.map((r) => <g key={r.name}><line x1={left} x2={W - right} y1={y(r.value)} y2={y(r.value)} strokeWidth={1.5} strokeDasharray="6 4" className="stroke-ink/60" /><text x={left + 6} y={y(r.value) - 6} style={HALO} className="fill-ink stroke-surface">{r.name} {money(r.value)}</text></g>)}
           {all.map((l) => <path key={l.key} d={l.points.map(([t, v], i) => (i ? `H${x(t).toFixed(1)}V${y(v).toFixed(1)}` : `M${x(t).toFixed(1)} ${y(v).toFixed(1)}`)).join('') + `H${end.toFixed(1)}`} fill="none" stroke={l.color} strokeWidth={l.bold || picked === l.key ? 3 : 2} strokeLinejoin="round" strokeLinecap="round" opacity={l.faint || (picked && picked !== l.key) ? 0.4 : 1} />)}
           <line x1={end} x2={end} y1={top} y2={height - low} className="stroke-border" />
-          {ends.map((e) => <g key={e.l.key} onClick={() => pick?.(e.l.key)} className={pick ? 'cursor-pointer' : ''}><path d={`M${end + 5} ${e.y}L${end + 13} ${e.at}`} fill="none" className="stroke-border" /><circle cx={end} cy={e.y} r={4.5} fill={e.l.color} strokeWidth={2} className="stroke-surface" /><text x={end + 17} y={e.at + 4} className="fill-ink"><tspan className="font-semibold">{money(e.v)}</tspan>{!narrow && <tspan dx={6}>{e.l.name.length > 13 ? `${e.l.name.slice(0, 12)}…` : e.l.name}</tspan>}</text></g>)}
+          {ends.map((e) => <g key={e.l.key} onClick={() => pick?.(e.l.key)} className={pick ? 'cursor-pointer' : ''}><path d={`M${end + 5} ${e.y}L${end + 13} ${e.at}`} fill="none" className="stroke-border" /><circle cx={end} cy={e.y} r={4.5} fill={e.l.color} strokeWidth={2} className="stroke-surface" /><text x={end + 17} y={e.at + 4} style={HALO} className="fill-ink stroke-surface"><tspan className="font-semibold">{money(e.v)}</tspan>{!narrow && <tspan dx={6}>{e.l.name.length > 13 ? `${e.l.name.slice(0, 12)}…` : e.l.name}</tspan>}</text></g>)}
           {hover !== null && <line x1={px!} x2={px!} y1={top} y2={height - low} className="stroke-ink" />}
         </svg>)}
       {hover !== null && (

@@ -11,8 +11,10 @@ export type MailKind = 'invite' | 'reminder' | 'round' | 'notice' | 'message' | 
 export type MailFacts = { id: string; number: string; title: string; company: string; project: string | null; closes_at: string | null; by_hour: boolean; round: number; lines: number; buyer: string | null };
 /** What a notice is about when nobody wrote words of his own for it. */
 export type News = 'answer' | 'addendum' | 'moved' | 'cancelled';
+/** What a mail about an auction says, when it is not the first one. */
+export type AuctionNews = 'changed' | 'soon' | 'round' | 'off' | 'gave_up';
 /** `text`: the words of the buyer. `starts`: when the auction begins. */
-export type MailMore = { text?: string | null; starts?: string | null; about?: News };
+export type MailMore = { text?: string | null; starts?: string | null; about?: News; auction?: AuctionNews };
 type Fate = { id: string; ok: boolean; provider?: string; error?: string };
 
 const esc = (x: unknown) => String(x ?? '').replace(/[<&>"]/g, (c) => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -33,7 +35,14 @@ export function firmMail(m: FirmMail, f: MailFacts, kind: MailKind, more: MailMo
       own: [t('News on the request: {title}', v), t('{company} has an announcement on this request.', v), t('Read the announcement')],
     } satisfies Record<News | 'own', [string, string, string]>)[more.about ?? 'own'],
     message: [t('{company} has written to you: {title}', v), t('There is a new message for {firm}.', v), t('Read and answer')],
-    auction: [starts ? t('Auction on {when}: {title}', { ...v, when: starts }) : t('Invitation to the auction: {title}', v), t('{company} invites {firm} to an auction on this request. Read the rules and accept them before it starts; a trial auction is there to practise.', v), t('See the rules of the auction')],
+    auction: ({
+      first: [starts ? t('Auction on {when}: {title}', { ...v, when: starts }) : t('Invitation to the auction: {title}', v), t('{company} invites {firm} to an auction on this request. Read the rules and accept them before it starts; a trial auction is there to practise.', v), t('See the rules of the auction')],
+      changed: [t('The auction has a new plan: {title}', v), t('{company} has changed the time or the rules of the auction. Please read them and accept them once more before it starts.', v), t('See the rules of the auction')],
+      soon: [starts ? t('Reminder, auction on {when}: {title}', { ...v, when: starts }) : t('Reminder of the auction: {title}', v), t('The auction of {company} starts soon. If you have not accepted its rules yet, please do it before the start.', v), t('Go to the auction')],
+      round: [t('The next round has started: {title}', v), t('{company} asks {firm} for a new closed price. Your last price stays valid if you give no new one.', v), t('Go to the auction')],
+      off: [t('The auction was cancelled: {title}', v), t('{company} has cancelled the auction. Your quote for this request stays as it is.', v), t('See the request')],
+      gave_up: [t('The result no longer stands: {title}', v), t('{company} has given up the result of the auction. The price of {firm} there does not bind you any more, and the request goes on.', v), t('See the request')],
+    } satisfies Record<AuctionNews | 'first', [string, string, string]>)[more.auction ?? 'first'],
     result: [t('The result is out: {title}', v), t('The evaluation of this request is finished. The result of {firm} is on the page.', v), t('See the result')],
   } satisfies Record<MailKind, [string, string, string]>)[kind];
   const row = (k: string, x: string) => `<tr><td style="padding:4px 18px 4px 0;color:#5B6660;font-size:13px;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:4px 0;font-size:14px;color:#171C1A">${esc(x)}</td></tr>`;
@@ -43,7 +52,7 @@ export function firmMail(m: FirmMail, f: MailFacts, kind: MailKind, more: MailMo
 <div style="padding:24px"><p style="margin:0 0 10px;font-size:14px;color:#171C1A">${esc(m.name ? t('Hello {name},', { name: m.name }) : t('Hello,'))}</p>
 <h1 style="font-size:20px;line-height:1.3;color:#171C1A;margin:0 0 10px">${esc(f.title)}</h1><p style="font-size:15px;line-height:1.5;color:#36403B;margin:0 0 14px">${esc(lead)}</p>
 ${more.text ? `<p style="font-size:15px;line-height:1.5;color:#171C1A;margin:0 0 14px;padding:12px 14px;background:#EEF1EF;border-radius:10px">${esc(more.text.length > 600 ? `${more.text.slice(0, 600)}…` : more.text).replace(/\n/g, '<br>')}</p>` : ''}
-<table style="border-collapse:collapse">${row(t('Request'), f.number)}${f.project ? row(t('Project'), f.project) : ''}${row(t('Items'), String(f.lines))}${starts ? row(t('Auction'), starts) : day && kind !== 'result' && more.about !== 'cancelled' ? row(t('Last day'), day) : ''}${f.buyer ? row(t('Buyer'), f.buyer) : ''}</table>
+<table style="border-collapse:collapse">${row(t('Request'), f.number)}${f.project ? row(t('Project'), f.project) : ''}${row(t('Items'), String(f.lines))}${starts ? row(t('Auction'), starts) : day && kind !== 'result' && kind !== 'auction' && more.about !== 'cancelled' ? row(t('Last day'), day) : ''}${f.buyer ? row(t('Buyer'), f.buyer) : ''}</table>
 <p style="margin:20px 0 0"><a href="${esc(url)}" style="background:#C2410C;color:#fff;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:10px;display:inline-block">${esc(button)}</a></p>
 <p style="font-size:13px;line-height:1.5;color:#5B6660;margin:18px 0 0">${esc(t('No password is needed: the page sends a code to {email} and you sign in with it. Please answer on the page, replies to this mail are not read.', { email: m.email }))}</p></div></div>
 <p style="font-size:12px;line-height:1.5;color:#4A544F;text-align:center;margin:14px 0 0">${esc(t('You get this mail because {company} added this address to {firm}.', v))}${['invite', 'auction', 'result'].includes(kind) ? '' : ` ${esc(t('You can switch off reminders and message mails on the page of your firm:'))} <a href="${esc(site() + portal('/firm'))}" style="color:#9A3412">${esc(t('My firm'))}</a>`}</p></div></body></html>` };

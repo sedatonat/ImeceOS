@@ -71,11 +71,11 @@ export async function remindFirms(f: FormData) {
   ok([tx('{n} firms reminded.', { n: r.reminded }), post(m)].filter(Boolean).join(' '));
 }
 
-/** A line in the talk with one firm. Whoever is not on the page gets it as a mail. */
-export async function sayToFirm(rfq: string, vendor: string, body: string): Promise<{ error?: string }> {
+/** A line in the talk with one firm, or without a firm an announcement to all of them. Whoever is not on the page gets it as a mail. */
+export async function sayToFirm(rfq: string, vendor: string | null, body: string): Promise<{ error?: string }> {
   const { supabase } = await requireActive(), { data, error } = await supabase.rpc('rfq_say', { p_rfq: rfq, p_body: body, p_vendor: vendor });
   if (error) return { error: humanError(error) };
-  await sendFirmMails(supabase, (data as { mails: FirmMail[] }).mails, 'message', rfq, { text: body });
+  await sendFirmMails(supabase, (data as { mails: FirmMail[] }).mails, vendor ? 'message' : 'notice', rfq, { text: body });
   return {};
 }
 

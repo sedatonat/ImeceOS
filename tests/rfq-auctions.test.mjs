@@ -121,11 +121,11 @@ test('a bid in the last two minutes adds three, five times at most; then the end
   await assert.rejects(call(Alfa.u, 'sp_quote', a.r.id, JSON.stringify({ lines: [{ id: a.r.lines[0], price: 1 }] }), true), /auction/i);
   await assert.rejects(call(buyer, 'rfq_auction_save', a.r.id, '{}'), /approved give-up/);
   await assert.rejects(call(buyer, 'rfq_auction_give_up', a.id, 'kısa', null), /at least 10 letters/);
-  assert.equal(await call(buyer, 'rfq_auction_give_up', a.id, 'Kazanan firma teslim süresini tutamıyor', null), 'asked');
+  assert.equal((await call(buyer, 'rfq_auction_give_up', a.id, 'Kazanan firma teslim süresini tutamıyor', null)).state, 'asked');
   await assert.rejects(award(Alfa.v), /won by another firm/, 'asking is not enough');
-  assert.equal(await call(boss, 'rfq_auction_give_up', a.id, 'Uygun', false), 'stands');
+  assert.equal((await call(boss, 'rfq_auction_give_up', a.id, 'Uygun', false)).state, 'stands');
   await call(buyer, 'rfq_auction_give_up', a.id, 'Kazanan firma teslim süresini tutamıyor', null);
-  assert.equal(await call(boss, 'rfq_auction_give_up', a.id, null, true), 'given_up');
+  const gone = await call(boss, 'rfq_auction_give_up', a.id, null, true); assert.equal(gone.state, 'given_up'); assert.equal(new Set(gone.mails.map((m) => m.firm)).size, 1, 'only the winner gets a mail about it');
   await award(Alfa.v);
 });
 
@@ -243,9 +243,9 @@ test('closed rounds: the running round is hidden from the buyer too; a price nev
   assert.deepEqual(await bid(Gama, item, 32001), { state: 'no', why: 'high', max: 32000 });
   let b = await board(a); const text = JSON.stringify([b, await call(boss, 'sp_auction', a.r.id, Beta.v), await as(boss, 'select * from notifications'), await as(boss, 'select * from audit_log')]);
   assert.doesNotMatch(text, /28888|27777|28111/); assert.deepEqual(b.firms.map((f) => [f.name, f.gave]), [['Alfa Vana', true], ['Beta Vana', true], ['Gama Vana', false]]);
-  assert.equal((await see(Beta, a)).last, 28111); assert.equal((await see(Beta, a)).place, undefined);
+  assert.equal((await see(Beta, a)).last, 28111); assert.equal((await see(Beta, a)).place, 2, 'the place of the RFQ prices: nothing of the running round shows');
   await pass(a.id, 604); assert.equal(await call(Alfa.u, 'rfq_auction_tick', a.id), 'between');
-  b = await board(a); assert.equal(b.firms[1].items[item].amount, 28111);
+  b = await board(a); assert.equal(b.firms[1].items[item].amount, 28111); assert.equal((await see(Beta, a)).place, 1, 'after the round each firm learns where it stands');
   assert.deepEqual(await bid(Alfa, item, 20000, { sure: true }), { state: 'no', why: 'between' });
   await act(a, 'next_round', { keep: [Alfa.v, Beta.v] });
   assert.deepEqual(await bid(Gama, item, 20000), { state: 'no', why: 'out' });
@@ -329,4 +329,28 @@ test('who did not accept the rules cannot bid; nobody from outside reads the boa
   assert.equal((await raw('select status from rfq_auctions where id = $1', [a.id])).status, 'ended');
   const events = (await board(a)).log.map((g) => g.what);
   assert.deepEqual([events[0], events.at(-1)], ['created', 'ended']);
+});
+
+test('the firms hear of a new plan, a reminder, a cancellation; each reads the reason the manager wrote', async () => {
+  const r = await quoted(await rfq({ sealed: false }), ...tenders(...PRICES)), a = { r, id: await call(boss, 'rfq_auction_save', r.id, JSON.stringify({ manager: buyer, starts_at: new Date(Date.now() + 20 * 3600e3).toISOString() })) };
+  assert.deepEqual((await board(a)).firms.map((f) => [f.name, f.currency, Object.values(f.first)[0]]), [['Alfa Vana', 'TRY', 30000], ['Beta Vana', 'TRY', 31000], ['Gama Vana', 'TRY', 32000]], 'before the start the board shows the prices of the RFQ');
+  const people = await as(buyer, 'select * from rfq_auction_people($1)', [r.id]); assert.ok(people.some((p) => p.id === buyer)); assert.ok(!people.some((p) => p.id === Alfa.u));
+  await assert.rejects(call(Alfa.u, 'rfq_auction_people', r.id), /not found/);
+  const first = await call(boss, 'rfq_auction_ask', a.id); assert.deepEqual([first.again, first.mails.length], [false, 3]);
+  await assert.rejects(call(buyer, 'rfq_auction_remind', a.id), /less than an hour ago/);
+  await call(Alfa.u, 'sp_auction_accept', a.id, true);
+  await quietly([`update rfq_auctions set approved_at = approved_at - interval '13 hours' where id = $1`, [a.id]]);
+  const again = await call(buyer, 'rfq_auction_remind', a.id); assert.deepEqual([again.firms, again.mails.map((m) => m.firm)], [2, again.mails.map((m) => m.firm).filter((n) => n !== 'Alfa Vana')]); assert.equal(again.mails.length, 2);
+  await assert.rejects(call(buyer, 'rfq_auction_remind_due'), /permission denied/);
+  const due = async () => (await raw('select rfq_auction_remind_due() as x')).x;
+  assert.deepEqual(await due(), [], 'reminded a moment ago'); await quietly([`update rfq_auctions set reminded_at = null where id = $1`, [a.id]]);
+  const morning = await due(); assert.deepEqual([morning.length, morning[0].mails.length, morning[0].facts.id], [1, 3, r.id]); assert.deepEqual(await due(), [], 'once in a morning');
+  assert.equal((await raw(`select count(*)::int n from notifications where user_id = $1 and title like '%starts on%'`, [buyer])).n, 1);
+  await call(boss, 'rfq_auction_save', r.id, JSON.stringify({ step: 2 })); assert.equal((await call(boss, 'rfq_auction_ask', a.id)).again, true);
+  const said = async () => (await call(Alfa.u, 'sp_auction', r.id)).said;
+  await act(a, 'start_now'); assert.equal(await said(), undefined);
+  await act(a, 'longer', { seconds: 600, note: 'Firmalar istedi' }); assert.deepEqual([(await said()).what, (await said()).note, (await said()).seconds], ['longer', 'Firmalar istedi', 600]);
+  await act(a, 'pause', { note: 'Bağlantı sorunu' }); assert.deepEqual([(await said()).what, (await said()).note], ['paused', 'Bağlantı sorunu']);
+  await act(a, 'resume'); assert.equal((await said()).what, 'longer');
+  const off = await act(a, 'cancel', { note: 'Kapsam değişti' }); assert.deepEqual([off.status, off.mails.length], ['cancelled', 3]);
 });

@@ -61,6 +61,7 @@ create table public.rfq_auctions (
   proxies       boolean not null default true,                -- a firm may leave its lowest price to the system
   asked_at      timestamptz, asked_by uuid references auth.users(id) on delete set null,
   approved_at   timestamptz, approved_by uuid references auth.users(id) on delete set null,
+  reminded_at   timestamptz,                                  -- the firms were reminded of the start
   ended_at      timestamptz, end_note text,
   result_round  int,
   give_up_asked_at timestamptz, give_up_asked_by uuid references auth.users(id) on delete set null, give_up_note text,
@@ -573,7 +574,7 @@ begin
     ext_window_s = coalesce((p->>'ext_window_s')::int, ext_window_s), ext_s = coalesce((p->>'ext_s')::int, ext_s), ext_max = coalesce((p->>'ext_max')::int, ext_max),
     step_kind = coalesce(p->>'step_kind', step_kind), step = coalesce((p->>'step')::numeric, step), big_drop = coalesce((p->>'big_drop')::numeric, big_drop),
     interval_s = coalesce((p->>'interval_s')::int, interval_s), rounds = case when coalesce(p->>'kind', kind) = 'sealed_rounds' then coalesce((p->>'rounds')::int, greatest(rounds, 2)) else 1 end, until_none = coalesce((p->>'until_none')::boolean, until_none),
-    level = coalesce((p->>'level')::int, case coalesce(p->>'kind', kind) when 'english_price' then 5 when 'english_beat' then 5 when 'traffic_light' then 1 when 'sealed' then 0 when 'sealed_rounds' then 0 when 'two_envelope' then 0 else 2 end),
+    level = coalesce((p->>'level')::int, case coalesce(p->>'kind', kind) when 'english_price' then 5 when 'english_beat' then 5 when 'traffic_light' then 1 when 'sealed' then 0 when 'sealed_rounds' then 2 when 'two_envelope' then 0 else 2 end),
     target_level = case when p ? 'target_level' then (nullif(p->>'target_level', ''))::int else target_level end, yellow = coalesce((p->>'yellow')::numeric, yellow), proxies = coalesce((p->>'proxies')::boolean, proxies)
    where id = a.id returning * into a;
   if not exists (select 1 from org_members where user_id = a.manager and org_id = a.org_id and status = 'active') then raise exception 'The auction manager must be a colleague with an active account'; end if;
@@ -618,9 +619,20 @@ begin
   return a.id;
 end $$;
 
+-- Mails to the firms of an auction. p_who: all · open (has not accepted the rules) · away (is not on the page now) · won
+create or replace function public.rfq_auction_mails(p_id uuid, p_who text default 'all') returns jsonb language plpgsql security definer set search_path = public as $$
+declare f record; o jsonb := '[]';
+begin
+  for f in select a.rfq_id, x.vendor_id from rfq_auctions a join rfq_auction_firms x on x.auction_id = a.id left join rfq_invites i on i.rfq_id = a.rfq_id and i.vendor_id = x.vendor_id
+            where a.id = p_id and x.state = 'in' and (p_who <> 'open' or x.accepted_at is null) and (p_who <> 'won' or exists (select 1 from rfq_auction_items w where w.auction_id = a.id and w.winner_id = x.vendor_id)) and (p_who <> 'away' or coalesce(i.seen_at, '-infinity') < now() - interval '2 minutes') order by x.vendor_id loop
+    o := o || rfq_mail_rows(f.rfq_id, f.vendor_id, 'auction');
+  end loop;
+  return o;
+end $$;
+
 -- Puts an approved plan on the calendar and tells the firms. The caller holds the row.
 create or replace function public.rfq_auction_schedule(p_id uuid) returns jsonb language plpgsql security definer set search_path = public as $$
-declare a rfq_auctions; eng text; longest numeric; f record; mails jsonb := '[]';
+declare a rfq_auctions; eng text; longest numeric;
 begin
   select * into a from rfq_auctions where id = p_id; eng := rfq_auction_engine(a.kind);
   if a.starts_at is null then raise exception 'Enter when the auction starts'; end if;
@@ -629,22 +641,19 @@ begin
   if not exists (select 1 from rfq_auction_firms where auction_id = p_id and state = 'in') then raise exception 'Choose the firms of the auction'; end if;
   select max(case eng when 'dutch' then rfq_auction_steps(eng, i) + 1 when 'japanese' then rfq_auction_steps(eng, i) end) * a.interval_s into longest from rfq_auction_items i where i.auction_id = p_id;
   update rfq_auctions set status = 'scheduled', approved_at = now(), approved_by = auth.uid(), starts_at = greatest(starts_at, now()), ends_at = greatest(starts_at, now()) + coalesce(longest, duration_s) * interval '1 second',
-         paused_at = null, paused_s = 0, ext_count = 0, round = 1 where id = p_id returning * into a;
-  for f in select vendor_id from rfq_auction_firms where auction_id = p_id and state = 'in' order by 1 loop
-    update rfq_invites set sent_at = coalesce(sent_at, now()), invited_by = coalesce(invited_by, auth.uid()) where rfq_id = a.rfq_id and vendor_id = f.vendor_id;
-    mails := mails || rfq_mail_rows(a.rfq_id, f.vendor_id, 'auction');
-  end loop;
+         paused_at = null, paused_s = 0, ext_count = 0, round = 1, reminded_at = null where id = p_id returning * into a;
+  update rfq_invites i set sent_at = coalesce(i.sent_at, now()), invited_by = coalesce(i.invited_by, auth.uid()) from rfq_auction_firms f where f.auction_id = p_id and f.state = 'in' and i.rfq_id = a.rfq_id and i.vendor_id = f.vendor_id;
   perform rfq_auction_note(p_id, 'scheduled', jsonb_build_object('starts_at', a.starts_at));
-  return mails;
+  return rfq_auction_mails(p_id);
 end $$;
 
--- The plan is ready: on the calendar at once if the person may decide that, otherwise it waits for somebody who may.
+-- The plan is ready: on the calendar at once if the person may decide that, otherwise it waits for somebody who may. `again`: the firms knew an earlier plan and have to accept this one.
 create or replace function public.rfq_auction_ask(p_id uuid) returns jsonb language plpgsql security definer set search_path = public as $$
-declare a rfq_auctions; r rfq; u uuid;
+declare a rfq_auctions; r rfq; u uuid; again boolean := exists (select 1 from rfq_auction_log where auction_id = p_id and what = 'scheduled');
 begin
   a := rfq_auction_lock(p_id); r := rfq_own(a.rfq_id, 'procurement.auctions.change');
   if a.status <> 'draft' then raise exception 'This auction is not a draft any more'; end if;
-  if has_perm(a.org_id, 'procurement.auctions.start', null, r.project_id) then return jsonb_build_object('state', 'scheduled', 'mails', rfq_auction_schedule(p_id)); end if;
+  if has_perm(a.org_id, 'procurement.auctions.start', null, r.project_id) then return jsonb_build_object('state', 'scheduled', 'again', again, 'mails', rfq_auction_schedule(p_id)); end if;
   if a.starts_at is null then raise exception 'Enter when the auction starts'; end if;
   if not exists (select 1 from rfq_auction_firms where auction_id = p_id and state = 'in') then raise exception 'Choose the firms of the auction'; end if;
   update rfq_auctions set status = 'waiting', asked_at = now(), asked_by = auth.uid() where id = p_id;
@@ -655,7 +664,7 @@ begin
   return jsonb_build_object('state', 'waiting', 'mails', '[]'::jsonb);
 end $$;
 create or replace function public.rfq_auction_approve(p_id uuid, p_yes boolean, p_note text default null) returns jsonb language plpgsql security definer set search_path = public as $$
-declare a rfq_auctions; r rfq; mails jsonb := '[]';
+declare a rfq_auctions; r rfq; mails jsonb := '[]'; again boolean := exists (select 1 from rfq_auction_log where auction_id = p_id and what = 'scheduled');
 begin
   a := rfq_auction_lock(p_id); r := rfq_own(a.rfq_id, 'procurement.auctions.start');
   if a.status <> 'waiting' then raise exception 'This auction does not wait for a permission'; end if;
@@ -665,13 +674,43 @@ begin
     update rfq_auctions set status = 'draft', asked_at = null, asked_by = null where id = p_id; perform rfq_auction_note(p_id, 'refused', jsonb_build_object('note', left(btrim(p_note), 500)));
   end if;
   perform core_tell(a.org_id, a.asked_by, 'rfq_auction', case when p_yes then format('The auction %s may start', a.number) else format('The auction %s may not start yet', a.number) end, coalesce(nullif(btrim(p_note), ''), r.title), '/app/rfq/' || r.id || '?sekme=ihale', 'rfq-auction-answer:' || p_id || ':' || extract(epoch from now())::bigint);
-  return jsonb_build_object('state', (select status from rfq_auctions where id = p_id), 'mails', mails);
+  return jsonb_build_object('state', (select status from rfq_auctions where id = p_id), 'again', again, 'mails', mails);
+end $$;
+
+-- Colleagues who may run an auction of this RFQ.
+create or replace function public.rfq_auction_people(p_rfq uuid) returns table(id uuid, name text) language plpgsql stable security definer set search_path = public as $$
+declare r rfq := rfq_own(p_rfq, 'procurement.auctions.change');
+begin
+  return query select p.id, coalesce(nullif(btrim(concat_ws(' ', p.first_name, p.last_name)), ''), p.email) from core_people_who(r.org_id, 'procurement.auctions.change', r.project_id) u join profiles p on p.id = u where p.kind = 'staff' order by 2, 1;
+end $$;
+
+-- Before the start: firms that have not accepted the rules hear of them once more.
+create or replace function public.rfq_auction_remind(p_id uuid) returns jsonb language plpgsql security definer set search_path = public as $$
+declare a rfq_auctions; n int;
+begin
+  a := rfq_auction_lock(p_id); perform rfq_own(a.rfq_id, 'procurement.auctions.change');
+  if a.status <> 'scheduled' or a.starts_at <= now() then raise exception 'The auction has already started'; end if;
+  if greatest(a.approved_at, a.reminded_at) > now() - interval '1 hour' then raise exception 'The firms were told less than an hour ago'; end if;
+  select count(*) into n from rfq_auction_firms where auction_id = p_id and state = 'in' and accepted_at is null;
+  update rfq_auctions set reminded_at = now() where id = p_id; perform rfq_auction_note(p_id, 'reminded', jsonb_build_object('firms', n));
+  return jsonb_build_object('firms', n, 'starts', a.starts_at, 'mails', rfq_auction_mails(p_id, 'open'));
+end $$;
+-- The morning job of the site (service key): auctions of the next day and a half. With one run a day the firms hear of it the day before and on the same morning.
+create or replace function public.rfq_auction_remind_due() returns jsonb language plpgsql security definer set search_path = public as $$
+declare a rfq_auctions; m jsonb; o jsonb := '[]';
+begin
+  for a in select * from rfq_auctions where status = 'scheduled' and starts_at > now() and starts_at <= now() + interval '36 hours' and greatest(approved_at, reminded_at) < now() - interval '12 hours' order by starts_at, id limit 200 for update skip locked loop
+    update rfq_auctions set reminded_at = now() where id = a.id; m := rfq_auction_mails(a.id);
+    perform core_tell(a.org_id, a.manager, 'rfq_auction', format('The auction %s starts on %s', a.number, to_char(a.starts_at at time zone coalesce(r.time_zone, 'Europe/Istanbul'), 'DD.MM. HH24:MI')), r.title, '/app/rfq/' || r.id || '?sekme=ihale', 'rfq-auction-soon:' || a.id || ':' || current_date) from rfq r where r.id = a.rfq_id;
+    if jsonb_array_length(m) > 0 then o := o || jsonb_build_object('facts', rfq_facts(a.rfq_id), 'starts', a.starts_at, 'mails', m); end if;
+  end loop;
+  return o;
 end $$;
 
 -- ───────────── Running it ─────────────
 -- level {level} · pause {note} · resume · longer {seconds, note} · end {note} · cancel {note} · start_now · out {vendor, note} · back {vendor} · manager {user} · strike {bid, ok} · next_round {seconds, keep: []} · open
 create or replace function public.rfq_auction_act(p_id uuid, p_act text, p jsonb default '{}') returns jsonb language plpgsql security definer set search_path = public as $$
-declare a rfq_auctions; r rfq; eng text; why text := left(nullif(btrim(p->>'note'), ''), 500); v uuid; b record; s int; lead_bid bigint;
+declare a rfq_auctions; r rfq; eng text; why text := left(nullif(btrim(p->>'note'), ''), 500); v uuid; b record; s int; lead_bid bigint; mails jsonb := '[]';
 begin
   a := rfq_auction_lock(p_id); r := rfq_own(a.rfq_id, 'procurement.auctions.change');
   if a.manager is distinct from auth.uid() and not has_perm(a.org_id, 'procurement.auctions.start', null, r.project_id) then raise exception 'Only the manager of this auction can do this' using errcode = '42501'; end if;
@@ -705,6 +744,7 @@ begin
     if s is null or s not between 60 and 1209600 then raise exception 'Unknown value'; end if;
     update rfq_auctions set ends_at = ends_at + s * interval '1 second', duration_s = least(duration_s + s, 1209600) where id = p_id; perform rfq_auction_note(p_id, 'longer', jsonb_build_object('seconds', s, 'note', why));
   elsif p_act = 'cancel' then
+    if a.status not in ('draft', 'waiting') then mails := rfq_auction_mails(p_id); end if;
     update rfq_auctions set status = 'cancelled', ended_at = now(), end_note = why, paused_at = null where id = p_id; perform rfq_auction_note(p_id, 'cancelled', jsonb_build_object('note', why));
   elsif p_act in ('out', 'back') then
     v := (p->>'vendor')::uuid;
@@ -728,7 +768,7 @@ begin
       end loop;
     end if;
     if not exists (select 1 from rfq_auction_firms where auction_id = p_id and state = 'in') then raise exception 'Choose the firms of the auction'; end if;
-    update rfq_auctions set status = 'live', round = round + 1, ends_at = now() + coalesce((p->>'seconds')::int, duration_s) * interval '1 second' where id = p_id; perform rfq_auction_note(p_id, 'round', jsonb_build_object('round', a.round + 1));
+    update rfq_auctions set status = 'live', round = round + 1, ends_at = now() + coalesce((p->>'seconds')::int, duration_s) * interval '1 second' where id = p_id; perform rfq_auction_note(p_id, 'round', jsonb_build_object('round', a.round + 1)); mails := rfq_auction_mails(p_id, 'away');
   elsif p_act in ('end', 'open') then
     if a.status not in ('live', 'between') then raise exception 'The auction is not running'; end if;
     if a.kind = 'two_envelope' then
@@ -742,7 +782,7 @@ begin
     elsif p_act = 'open' then raise exception 'Unknown value'; end if;
     perform rfq_auction_settle(p_id, coalesce(why, ''));
   else raise exception 'Unknown value'; end if;
-  return jsonb_build_object('status', (select status from rfq_auctions where id = p_id));
+  return jsonb_build_object('status', (select status from rfq_auctions where id = p_id), 'mails', mails);
 end $$;
 
 -- The buyer types a price for a firm whose connection is gone. It carries a stamp, and the reason.
@@ -757,8 +797,8 @@ begin
   return o;
 end $$;
 
--- Giving up a binding result: the buyer asks with a reason, somebody with the right decides. p_yes null: ask, or decide at once if the person may.
-create or replace function public.rfq_auction_give_up(p_id uuid, p_note text, p_yes boolean default null) returns text language plpgsql security definer set search_path = public as $$
+-- Giving up a binding result: the buyer asks with a reason, somebody with the right decides. p_yes null: ask, or decide at once if the person may. Answers {state: asked | given_up | stands, mails to the winners}.
+create or replace function public.rfq_auction_give_up(p_id uuid, p_note text, p_yes boolean default null) returns jsonb language plpgsql security definer set search_path = public as $$
 declare a rfq_auctions; r rfq; may boolean; u uuid;
 begin
   a := rfq_auction_lock(p_id); r := rfq_own(a.rfq_id, 'procurement.auctions.change');
@@ -770,19 +810,19 @@ begin
     if a.give_up_asked_at is null then raise exception 'There is no result to give up'; end if;
     update rfq_auctions set give_up_asked_at = null where id = p_id; perform rfq_auction_note(p_id, 'give_up_refused', jsonb_build_object('note', p_note));
     perform core_tell(a.org_id, a.give_up_asked_by, 'rfq_auction', format('The result of the auction %s stands', a.number), nullif(btrim(p_note), ''), '/app/rfq/' || r.id || '?sekme=ihale', 'rfq-give-up-no:' || p_id || ':' || extract(epoch from now())::bigint);
-    return 'stands';
+    return jsonb_build_object('state', 'stands');
   end if;
   if length(btrim(coalesce(p_note, a.give_up_note, ''))) < 10 then raise exception 'Write the reason in at least 10 letters'; end if;
   if may then
     update rfq_auctions set given_up_at = now(), given_up_by = auth.uid(), give_up_note = left(btrim(coalesce(nullif(btrim(p_note), ''), give_up_note)), 1000) where id = p_id; perform rfq_auction_note(p_id, 'given_up', jsonb_build_object('note', p_note));
     perform core_tell(a.org_id, coalesce(a.give_up_asked_by, a.manager), 'rfq_auction', format('The result of the auction %s has been given up', a.number), r.title, '/app/rfq/' || r.id || '?sekme=ihale', 'rfq-give-up-yes:' || p_id);
-    return 'given_up';
+    return jsonb_build_object('state', 'given_up', 'mails', rfq_auction_mails(p_id, 'won'));
   end if;
   update rfq_auctions set give_up_asked_at = now(), give_up_asked_by = auth.uid(), give_up_note = left(btrim(p_note), 1000) where id = p_id; perform rfq_auction_note(p_id, 'give_up_asked', jsonb_build_object('note', p_note));
   for u in select core_people_who(a.org_id, 'procurement.auctions.give_up', r.project_id) loop
     perform core_tell(a.org_id, u, 'rfq_auction', format('Giving up the result of the auction %s waits for you', a.number), left(btrim(p_note), 200), '/app/rfq/' || r.id || '?sekme=ihale', 'rfq-give-up:' || p_id || ':' || u || ':' || extract(epoch from now())::bigint);
   end loop;
-  return 'asked';
+  return jsonb_build_object('state', 'asked');
 end $$;
 
 -- ───────────── What a firm sees ─────────────
@@ -844,7 +884,9 @@ begin
     'looking', w.looking, 'currency', coalesce(f.currency, (select q.currency from rfq_quotes q where q.rfq_id = p_rfq and q.vendor_id = w.vendor and q.unit_price is not null order by q.round desc limit 1), a.currency), 'weight', nullif(f.weight, 1), 'state', f.state, 'out_note', f.out_note, 'accepted_at', f.accepted_at, 'level', a.level,
     'due', a.status in ('scheduled', 'live') and ((a.status = 'scheduled' and ph <> 'soon') or ph = 'closing'),   -- the page then calls rfq_auction_tick()
     'rules', jsonb_build_object('duration_s', a.duration_s, 'ext_window_s', a.ext_window_s, 'ext_s', a.ext_s, 'ext_max', a.ext_max, 'ext_count', a.ext_count, 'step_kind', a.step_kind, 'step', case when a.step_kind = 'amount' then round(a.step / fac, 2) else a.step end, 'big_drop', a.big_drop, 'interval_s', a.interval_s, 'round', a.round, 'rounds', a.rounds, 'until_none', a.until_none, 'proxies', a.proxies and eng = 'english', 'note', a.note),
-    'manager', (select btrim(concat_ws(' ', first_name, last_name)) from profiles where id = a.manager), 'end_note', case when a.status = 'cancelled' then a.end_note end, 'items', items));
+    'manager', (select btrim(concat_ws(' ', first_name, last_name)) from profiles where id = a.manager), 'end_note', case when a.status in ('ended', 'cancelled') then nullif(a.end_note, '') end, 'given_up', case when a.given_up_at is not null then true end, 'items', items,
+    'said', (select jsonb_strip_nulls(jsonb_build_object('what', g.what, 'note', g.data->>'note', 'seconds', g.data->'seconds', 'at', g.at)) from rfq_auction_log g where g.auction_id = a.id
+              and (g.what = 'paused' and ph = 'paused' or g.what = 'longer' and ph in ('soon', 'live') and g.at > now() - interval '15 minutes') order by g.id desc limit 1)));
 end $$;
 
 -- One line about the auction for the lists of a firm: when, its own last price, and its place as far as the level allows.
@@ -873,9 +915,9 @@ $$;
 -- Everything about one auction for the people who may see prices. Closed prices stay hidden until their round is over, and nobody is told that a bid came from the system while the auction runs.
 -- p_after: only bids and events after these numbers, for the page that asks every few seconds.
 create or replace function public.rfq_auction_board(p_id uuid, p_bid bigint default 0, p_log bigint default 0) returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare a rfq_auctions; r record; eng text; upto int; ph text; live boolean;
+declare a rfq_auctions; r record; eng text; upto int; ph text; live boolean; shut boolean;
 begin
-  select * into a from rfq_auctions where id = p_id;
+  select * into a from rfq_auctions where id = p_id; shut := rfq_is_sealed(a.rfq_id);
   if a.id is null or not coalesce(a.org_id = current_org(), false) or not is_active() or core_is_external() then raise exception 'The auction was not found' using errcode = 'P0002'; end if;
   if not can_see_price() then raise exception 'You may not see prices' using errcode = '42501'; end if;
   eng := rfq_auction_engine(a.kind); ph := rfq_auction_phase(a); upto := rfq_auction_upto(a); live := a.status <> 'ended';
@@ -886,11 +928,12 @@ begin
     'items', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', i.id, 'no', i.no, 'name', i.name, 'lines', (select jsonb_agg(l.rfq_line_id) from rfq_auction_lines l where l.item_id = i.id), 'start', i.start_price, 'step', i.step, 'limit', i.limit_price, 'target', i.target, 'winner', i.winner_id, 'win_score', i.win_score,
         'first_best', (select min(b.score) from rfq_bids b where b.auction_id = a.id and b.item_id = i.id and b.made_by = 'start'), 'k', c.k, 'price', c.price, 'next_in', c.next_in, 'over', c.over, 'inside', c.inside)) order by i.no)
        from rfq_auction_items i left join rfq_auction_clock(a) c on c.item_id = i.id where i.auction_id = a.id),
-    'firms', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('vendor', f.vendor_id, 'name', v.name, 'sample', nullif(v.sample, false), 'currency', f.currency, 'rate', f.rate, 'weight', f.weight, 'state', f.state, 'out_note', f.out_note, 'accepted_at', f.accepted_at, 'seen_at', n.seen_at, 'inside', coalesce(n.seen_at > now() - interval '45 seconds', false),
+    'firms', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('vendor', f.vendor_id, 'name', v.name, 'sample', nullif(v.sample, false), 'tech', nullif(rv.tech_result, 'pending'), 'currency', coalesce(f.currency, case when not shut then (select q.currency from rfq_quotes q where q.rfq_id = a.rfq_id and q.vendor_id = f.vendor_id and q.unit_price is not null order by q.round desc limit 1) end),
+        'first', case when a.status in ('draft', 'waiting', 'scheduled') and not shut then (select jsonb_object_agg(i.id, p.amount) from rfq_auction_items i cross join lateral rfq_start_price(i.id, f.vendor_id) p where i.auction_id = a.id and p.amount is not null) end, 'rate', f.rate, 'weight', f.weight, 'state', f.state, 'out_note', f.out_note, 'accepted_at', f.accepted_at, 'seen_at', n.seen_at, 'inside', coalesce(n.seen_at > now() - interval '45 seconds', false),
         'people', (select count(*) from sp_accounts x where x.vendor_id = v.id and x.status <> 'blocked'), 'left_at', (select min(g.at) from rfq_auction_log g where g.auction_id = a.id and g.vendor_id = f.vendor_id and g.what = 'left'),
         'items', (select jsonb_object_agg(s.item_id, jsonb_build_object('bid', s.bid_id, 'amount', s.amount, 'score', s.score, 'place', s.place, 'at', s.at, 'by', case when live and s.made_by = 'auto' then 'firm' else s.made_by end, 'stage', s.stage)) from rfq_standing(a.id, upto) s where s.vendor_id = f.vendor_id),
         'gave', case when upto is not null then exists (select 1 from rfq_bids b where b.auction_id = a.id and b.vendor_id = f.vendor_id and b.stage = a.round and b.made_by <> 'start') end)) order by v.name, v.id), '[]')
-       from rfq_auction_firms f join vendors v on v.id = f.vendor_id left join rfq_invites n on n.rfq_id = a.rfq_id and n.vendor_id = f.vendor_id where f.auction_id = a.id),
+       from rfq_auction_firms f join vendors v on v.id = f.vendor_id left join rfq_vendors rv on rv.rfq_id = a.rfq_id and rv.vendor_id = f.vendor_id left join rfq_invites n on n.rfq_id = a.rfq_id and n.vendor_id = f.vendor_id where f.auction_id = a.id),
     'bids', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', b.id, 'item', b.item_id, 'vendor', b.vendor_id, 'at', b.at, 'stage', b.stage, 'amount', case when upto is null or b.stage <= upto then b.amount end, 'score', case when upto is null or b.stage <= upto then b.score end,
         'by', case when live and b.made_by = 'auto' then 'firm' else b.made_by end, 'note', b.note)) order by b.id), '[]') from (select * from rfq_bids x where x.auction_id = a.id and x.id > p_bid order by x.id desc limit 3000) b),
     'strikes', (select coalesce(jsonb_agg(jsonb_build_object('bid', s.bid_id, 'vendor', b.vendor_id, 'item', b.item_id, 'reason', s.reason, 'asked_at', s.asked_at, 'accepted', s.accepted) order by s.asked_at), '[]') from rfq_bid_strikes s join rfq_bids b on b.id = s.bid_id where s.auction_id = a.id),
@@ -931,11 +974,12 @@ create trigger w6_auction before update of status, bid_close_at, due_date, seale
 -- ───────────── Who may call what ─────────────
 revoke all on function public.rfq_bid_keep(), public.core_people_who(uuid, text, uuid), public.rfq_auction_engine(text), public.rfq_auction_run(public.rfq_auctions), public.rfq_auction_steps(text, public.rfq_auction_items), public.rfq_auction_clock(public.rfq_auctions), public.rfq_auction_phase(public.rfq_auctions),
   public.rfq_standing(uuid, int), public.rfq_auction_upto(public.rfq_auctions), public.rfq_start_price(uuid, uuid), public.rfq_units(uuid, uuid, numeric), public.rfq_next_top(public.rfq_auctions, public.rfq_auction_items, public.rfq_auction_firms), public.rfq_auction_note(uuid, text, jsonb, uuid, uuid, timestamptz), public.rfq_auction_lock(uuid), public.rfq_auction_wake(uuid),
-  public.rfq_auction_settle(uuid, text), public.rfq_auction_due(), public.rfq_auction_duel(uuid, uuid), public.rfq_bid_put(uuid, uuid, numeric, jsonb, boolean, numeric, text, text), public.rfq_auction_after(uuid, uuid, boolean), public.sp_bidder(uuid), public.rfq_auction_schedule(uuid), public.sp_auction_brief(uuid, uuid), public.rfq_hold(uuid), public.rfq_auction_guard() from public, anon, authenticated;
+  public.rfq_auction_settle(uuid, text), public.rfq_auction_due(), public.rfq_auction_duel(uuid, uuid), public.rfq_bid_put(uuid, uuid, numeric, jsonb, boolean, numeric, text, text), public.rfq_auction_after(uuid, uuid, boolean), public.sp_bidder(uuid), public.rfq_auction_schedule(uuid), public.rfq_auction_mails(uuid, text), public.rfq_auction_remind_due(), public.sp_auction_brief(uuid, uuid), public.rfq_hold(uuid), public.rfq_auction_guard() from public, anon, authenticated;
 revoke all on function public.rfq_auction_tick(uuid), public.sp_bid(uuid, numeric, jsonb, boolean, numeric), public.sp_auction_accept(uuid, boolean), public.sp_auto(uuid, numeric), public.sp_take_back(bigint, text), public.sp_leave(uuid), public.rfq_auction_save(uuid, jsonb), public.rfq_auction_ask(uuid), public.rfq_auction_approve(uuid, boolean, text),
-  public.rfq_auction_act(uuid, text, jsonb), public.rfq_bid_for(uuid, uuid, numeric, jsonb, text, boolean, numeric), public.rfq_auction_give_up(uuid, text, boolean), public.sp_auction(uuid, uuid), public.rfq_auction_board(uuid, bigint, bigint) from public, anon;
+  public.rfq_auction_act(uuid, text, jsonb), public.rfq_bid_for(uuid, uuid, numeric, jsonb, text, boolean, numeric), public.rfq_auction_give_up(uuid, text, boolean), public.rfq_auction_people(uuid), public.rfq_auction_remind(uuid), public.sp_auction(uuid, uuid), public.rfq_auction_board(uuid, bigint, bigint) from public, anon;
 grant execute on function public.rfq_auction_tick(uuid), public.sp_bid(uuid, numeric, jsonb, boolean, numeric), public.sp_auction_accept(uuid, boolean), public.sp_auto(uuid, numeric), public.sp_take_back(bigint, text), public.sp_leave(uuid), public.rfq_auction_save(uuid, jsonb), public.rfq_auction_ask(uuid), public.rfq_auction_approve(uuid, boolean, text),
-  public.rfq_auction_act(uuid, text, jsonb), public.rfq_bid_for(uuid, uuid, numeric, jsonb, text, boolean, numeric), public.rfq_auction_give_up(uuid, text, boolean), public.sp_auction(uuid, uuid), public.rfq_auction_board(uuid, bigint, bigint) to authenticated;
+  public.rfq_auction_act(uuid, text, jsonb), public.rfq_bid_for(uuid, uuid, numeric, jsonb, text, boolean, numeric), public.rfq_auction_give_up(uuid, text, boolean), public.rfq_auction_people(uuid), public.rfq_auction_remind(uuid), public.sp_auction(uuid, uuid), public.rfq_auction_board(uuid, bigint, bigint) to authenticated;
+grant execute on function public.rfq_auction_remind_due() to service_role;
 
 do $do$ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then

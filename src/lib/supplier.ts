@@ -23,7 +23,7 @@ export type Home = {
 export type QuoteBody = { currency?: string; lead_days?: number; payment_terms?: string; delivery_terms?: string; validity_date?: string; lines: { id: string; price?: number; free?: boolean; lead_days?: number; compliant?: boolean; note?: string }[] };
 export type Line = { id: string; no: number; item: string; qty: number; unit: string; code?: string; brand?: string; model?: string; maker?: string; size?: string; drawing?: string; needed?: string; last?: number };
 export type Paper = { id: string; name: string; size: number | null; at: string; mine: boolean; category: string | null };
-export type Said = { id: string; kind: 'chat' | 'notice'; mine: boolean; who: string | null; body: string; at: string };
+export type Said = { id: string; kind: 'chat' | 'notice'; mine: boolean; who: string | null; body: string; at: string; /** for the company only: with which firm */ vendor?: string | null };
 export type OneRfq = {
   id: string; number: string; title: string; status: string; company: string; project: string | null; buyer: string | null; looking: boolean; now: string; firm: { id: string; name: string };
   closes_at: string | null; by_hour: boolean; questions_until: string | null; sealed: boolean; two_step: boolean; round: number; open_to_all: boolean; hold: string | null; auction: Brief | null; out?: boolean;
@@ -52,13 +52,14 @@ export const answered = (r: Pick<HomeRfq, 'rounds' | 'round'>) => r.rounds.some(
 export function stageOf(r: Standing, now: number): 0 | 1 | 2 | 3 | 4 {
   if (r.result) return 4;
   const a = r.auction;
-  if (a && a.state === 'in' && !a.given_up) {
-    if (['soon', 'live', 'paused', 'closing', 'between'].includes(a.phase)) return 3;
+  if (a && !a.given_up) {
+    if (a.state === 'in' && ['soon', 'live', 'paused', 'closing', 'between'].includes(a.phase)) return 3;
     if (a.phase === 'ended' && a.decided) return 4;
   }
   if (r.out) return 4;
   const ever = quoted(r).length > 0;
-  if (answered(r)) return 2;
+  // The round an auction has written asks nobody for a new price.
+  if (answered(r) || (ever && r.rounds.some((x) => x.round === r.round && x.reason === 'auction'))) return 2;
   if (r.status !== 'open' || over(r, now)) return ever ? 2 : 4;
   if (r.answer === 'no') return 4;
   return ever || r.answer === 'yes' || r.priced ? 1 : 0;
@@ -97,10 +98,10 @@ export function cardNote(r: Standing & Pick<HomeRfq, 'hold'>, now: number): { te
   const stage = stageOf(r, now), a = r.auction, closes = r.closes_at ? Date.parse(r.closes_at) - now : null;
   const time = (): { text: string; tone: Tone } => (closes === null ? { text: tx('No closing date'), tone: 'muted' } : { text: leftText(closes), tone: closes < 864e5 ? 'warn' : 'muted' });
   if (stage === 4) {
-    const won = r.result ? r.result.state === 'won' : (a?.won ?? 0) > 0, place = r.result ? r.result.place : a?.place;
+    const won = r.result ? r.result.state === 'won' : !a?.given_up && (a?.won ?? 0) > 0, place = r.result ? r.result.place : a?.place;
     if (r.result?.state === 'cancelled') return { text: tx('Cancelled'), tone: 'muted' };
     if (won) return { text: tx('You won'), tone: 'ok' };
-    if (r.result || (a?.phase === 'ended' && a.decided && a.state === 'in')) return { text: place && place > 1 ? tx('Place {n}', { n: place }) : tx('Not won'), tone: 'muted' };
+    if (r.result || (a?.phase === 'ended' && a.decided && !a.given_up)) return { text: place && place > 1 ? tx('Place {n}', { n: place }) : tx('Not won'), tone: 'muted' };
     return { text: r.out ? tx('Closed by the buyer') : r.answer === 'no' ? tx('You declined') : tx('Time is up'), tone: 'muted' };
   }
   if (stage === 3) {

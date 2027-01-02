@@ -1248,6 +1248,8 @@ export const database: Record<string, string> = {
   'Giving up the result of the auction % waits for you': '% numaralı ihalenin sonucundan vazgeçme isteği kararınızı bekliyor',
   'Round % of the auction % is over': '%. tur bitti, ihale %',
   'The auction % is over': '% numaralı ihale bitti',
+  'The firms were told less than an hour ago': 'Firmalara son bir saat içinde haber verildi',
+  'The auction % starts on %': '% numaralı ihale % başlıyor',
   'The auction % may start': '% numaralı ihale başlayabilir',
   'The auction % may not start yet': '% numaralı ihalenin başlamasına izin verilmedi',
   'The auction % waits for your permission to start': '% numaralı ihale başlamak için izninizi bekliyor',

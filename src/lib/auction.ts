@@ -17,6 +17,9 @@ export const KINDS: { key: Kind; name: string; text: string; when: string; engin
   { key: 'two_envelope', name: 'Two envelopes', text: 'The technical part is evaluated first. Only firms that pass get their price opened.', when: 'The technical solution differs from firm to firm.', engine: 'sealed', levels: [0], level: 0 },
 ]);
 export const kindOf = (k: string) => KINDS.find((x) => x.key === k) ?? KINDS[0];
+export const engineOf = (k: string): Engine => kindOf(k).engine;
+/** What a firm sees, in words. In a Dutch or Japanese auction the price comes by itself, so the eight levels do not fit. */
+export const levelName = (kind: Kind, n: number) => (engineOf(kind) === 'japanese' ? (n ? tx('How many firms are still in') : tx('Only the price')) : engineOf(kind) === 'dutch' ? tx('Only the price') : kind === 'traffic_light' ? tx('Green, yellow or red') : LEVELS[n]?.[0] ?? '');
 export const LEVELS: [string, string][] = L([
   ['Only its own price', 'The firm knows nothing about the others.'],
   ['Leading or not', 'The firm sees whether it leads.'],
@@ -41,7 +44,8 @@ export type Rules = { duration_s: number; ext_window_s: number; ext_s: number; e
 /** What a firm knows about its auction (sp_auction). */
 export type Live = {
   id: string; number: string; kind: Kind; engine: Engine; scope: 'total' | 'line' | 'lot'; phase: Phase; now: string; starts_at: string; ends_at?: string; ended_at?: string; left?: number; looking: boolean; currency: string; weight?: number;
-  state: 'in' | 'out'; out_note?: string; accepted_at?: string; level: number; due: boolean; rules: Rules; manager?: string; end_note?: string; items: Item[];
+  state: 'in' | 'out'; out_note?: string; /** the buyer gave up the result */ given_up?: boolean; accepted_at?: string; level: number; due: boolean; rules: Rules; manager?: string; end_note?: string; items: Item[];
+  /** the last reason the manager wrote for a pause or for more time */ said?: { what: 'paused' | 'longer'; note: string; seconds?: number; at: string };
 };
 export type BidAnswer = { state: 'ok' | 'ask' | 'no'; why?: string; max?: number; price?: number; pct?: number; no?: number };
 
@@ -69,6 +73,27 @@ export function ruleTexts(a: Pick<Live, 'kind' | 'engine' | 'rules' | 'currency'
   if (a.weight) out.push(tx('To compare firms, your price is multiplied by {w}.', { w: fmtNum(a.weight, 4) }));
   return [...out, tx('The result is binding. There is no negotiation afterwards.'), tx('The names of the other firms are never shown.')];
 }
+
+/** Why the firm is out. The database keeps a word for its own reasons, otherwise it is what the manager wrote. */
+export const outText = (note?: string) => (note === 'round' ? tx('Your firm was not chosen for the next round.') : note === 'technical' ? tx('Your offer did not pass the technical evaluation.') : note === 'no_rate' ? tx('There is no exchange rate for your currency.') : note || tx('Your firm no longer takes part in this auction.'));
+
+/** What the auction manager lets the firm see, in the largest letters of the page. */
+export function standing(a: Live, i: Item): { label: string; big: string; text: string; num?: boolean; tone?: 'ok' | 'warn' | 'danger' } {
+  const m = (v?: number) => money(v, a.currency), met = i.target_met ? ` ${tx('The target of the buyer is reached.')}` : '', diff = i.best != null && i.last != null && !i.lead ? tx('You are {m} above it.', { m: m(Math.round((i.last - i.best) * 100) / 100) }) : tx('It is yours.');
+  if (a.state === 'out') return { label: tx('Your standing'), big: tx('Out'), text: outText(a.out_note) };
+  // A closed price is hidden from the buyer who looks at this page, the bid itself is not.
+  if (i.last == null && !i.bids?.length) return { label: tx('Your standing'), big: tx('No price yet'), text: tx('Give your first price.') };
+  // Closed rounds: the place belongs to the round before, the running one is hidden from everybody.
+  const since = a.engine === 'sealed' && (a.phase === 'live' || a.phase === 'paused') ? ` · ${a.rules.round > 1 ? tx('after round {n}', { n: a.rules.round - 1 }) : tx('by the prices of the RFQ')}` : '';
+  if (i.light) return { label: tx('Your light'), big: { green: tx('Green'), yellow: tx('Yellow'), red: tx('Red') }[i.light], text: { green: tx('You are ahead.'), yellow: tx('You are close.'), red: tx('You are far away.') }[i.light] + met, tone: ({ green: 'ok', yellow: 'warn', red: 'danger' } as const)[i.light] };
+  if (i.place != null) return { label: tx('Your place') + since, big: `${i.place}.`, num: true, tone: i.place === 1 ? 'ok' : undefined, text: (i.best != null && a.level === 6 ? tx('Best price {m}', { m: m(i.best) }) : i.gap != null ? tx('{m} to the next place', { m: m(i.gap) }) : i.firms ? tx('of {n} firms', { n: i.firms }) : i.place === 1 ? tx('You are ahead.') : tx('Others are ahead of you.')) + met };
+  if (i.best != null) return { label: tx('Best price') + since, big: m(i.best), text: diff + met, tone: i.lead ? 'ok' : undefined };
+  if (i.lead != null) return { label: tx('Your standing') + since, big: i.lead ? tx('Ahead') : tx('Not ahead'), text: (i.lead ? tx('Nobody is lower than you.') : tx('Somebody is lower than you.')) + met, tone: i.lead ? 'ok' : undefined };
+  return a.engine === 'sealed' ? { label: tx('Your standing'), big: tx('Closed'), text: a.rules.rounds > 1 ? tx('You learn it after the round.') : tx('You learn it at the end.') } : { label: tx('Your standing'), big: tx('Not shown'), text: tx('The auction manager can show it at any time.') };
+}
+
+/** What the manager wrote when the auction was paused or got more time. */
+export const reasonText = (x: NonNullable<Live['said']>) => `${x.what === 'paused' ? tx('The auction is paused:') : tx('{t} more time:', { t: span(x.seconds ?? 0) })} ${x.note}`;
 
 /** Why a bid was not taken. */
 export function refusal(r: BidAnswer, cur: string): string {

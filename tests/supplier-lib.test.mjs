@@ -16,6 +16,7 @@ test('an RFQ stands in the column of what the firm has done', () => {
     [1, { round: 2, rounds: [round(1, 100), round(2, 100, { carried: true })] }], [2, { round: 2, rounds: [round(1, 100), round(2, 90)] }], [4, { answer: 'no' }], [4, { closes_at: at(-1) }], [2, { closes_at: at(-1), rounds: [round(1, 100)] }],
     [3, { auction: auction('soon'), rounds: [round(1, 100)] }], [3, { auction: auction('live') }], [4, { auction: auction('ended', { decided: true }) }], [2, { auction: auction('ended', { decided: true, given_up: true }), rounds: [round(1, 100)] }], [2, { auction: auction('live', { state: 'out' }), rounds: [round(1, 100)] }],
     [4, { result: { state: 'won' } }],
+    [4, { auction: auction('ended', { decided: true, state: 'out' }), round: 2, rounds: [round(1, 100), round(2, null, { reason: 'auction' })] }], [2, { auction: auction('ended', { decided: true, given_up: true, state: 'out' }), round: 2, rounds: [round(1, 100), round(2, null, { reason: 'auction' })] }], [0, { auction: auction('ended', { given_up: true, state: 'out' }), round: 2, rounds: [round(2, null, { reason: 'auction' })] }],
     [4, { out: true, answer: 'yes' }], [4, { out: true, rounds: [round(1, 100)] }],
   ]) assert.equal(stageOf(rfq(x), now), stage, JSON.stringify(x));
 });
@@ -25,6 +26,7 @@ test('the card says what is next, in one word', () => {
   assert.equal(say({}), '2 days left'); assert.equal(say({ closes_at: at(3) }), '3 hours left'); assert.equal(say({ closes_at: null }), 'No closing date');
   assert.equal(say({ auction: auction('soon', { accepted: false }) }), 'Accept the auction rules'); assert.equal(say({ auction: auction('paused') }), 'Auction paused');
   assert.equal(say({ result: { state: 'lost', place: 3, of: 5 } }), 'Place 3'); assert.equal(say({ result: { state: 'won', place: 1 } }), 'You won'); assert.equal(say({ result: { state: 'lost' } }), 'Not won');
+  assert.equal(say({ auction: auction('ended', { decided: true, state: 'out' }), rounds: [round(1, 100)] }), 'Not won'); assert.equal(say({ auction: auction('ended', { decided: true, given_up: true, won: 1 }), rounds: [round(1, 100)] }), 'Being evaluated');
   assert.equal(say({ answer: 'no' }), 'You declined'); assert.equal(say({ out: true }), 'Closed by the buyer'); assert.equal(say({ round: 2, rounds: [round(1, 100), round(2, 100, { carried: true })] }), 'New price round');
   assert.equal(say({ rounds: [round(1, 100, { sealed: true })] }), 'In a closed envelope'); assert.equal(say({ closes_at: at(-1), rounds: [round(1, 100, { sealed: true })] }), 'Being evaluated');
 });

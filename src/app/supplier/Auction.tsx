@@ -1,15 +1,16 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Flag, Pause, Trophy, Wifi, WifiOff } from 'lucide-react';
+import { Check, Flag, Megaphone, Pause, Trophy, Wifi, WifiOff } from 'lucide-react';
 import { Pill } from '@/components/ui';
 import RaceChart from '@/components/RaceChart';
-import { checkBid, kindOf, ready, refusal, ruleTexts, span, type BidAnswer, type Item, type Live } from '@/lib/auction';
+import { Left, Track, useLeft } from '@/components/TimeLeft';
+import { checkBid, kindOf, outText, ready, reasonText, refusal, ruleTexts, span, standing, type BidAnswer, type Item, type Live } from '@/lib/auction';
 import { dbMessage } from '@/lib/db-message';
 import { fmtDateTimeS, fmtNum, fmtTime, pctText } from '@/lib/format';
 import { numberInput, parseMoney, parseNumber } from '@/lib/number';
 import { createClient } from '@/lib/supabase/client';
-import { clock, lower, money, type Line } from '@/lib/supplier';
+import { lower, money, type Line } from '@/lib/supplier';
 import { tx } from '@/lib/tx';
 
 /** Where the page gets the auction from and sends its bids to: the database, or the practice run in the browser. */
@@ -34,38 +35,18 @@ export const database = (rfq: string, auction: string, as?: string): Source => (
 });
 
 type At = { a: Live; at: number };
-/** Seconds that are left of `left`, which was true at `at`. */
-function useLeft(left: number | undefined, at: number, run: boolean) {
-  const [now, set] = useState(at);
-  useEffect(() => { set(performance.now()); if (!run) return; const t = setInterval(() => set(performance.now()), 200); return () => clearInterval(t); }, [at, run]);
-  return left == null ? null : run ? Math.max(0, left - Math.max(0, now - at) / 1000) : left;
-}
-const Left = ({ left, at, run, className = '' }: { left?: number; at: number; run: boolean; className?: string }) => { const s = useLeft(left, at, run); return <b suppressHydrationWarning className={`tabular-nums ${s !== null && s <= 120 && run ? 'text-[#ffb39a]' : ''} ${run ? '' : 'opacity-60'} ${className}`}>{s === null ? '—' : clock(s)}</b>; };
-const Track = ({ left, of, at, run }: { left?: number; of: number; at: number; run: boolean }) => { const s = useLeft(left, at, run) ?? 0; return <span aria-hidden className="my-2 block h-1.5 overflow-hidden rounded-full bg-white/15"><i suppressHydrationWarning className={`block h-full rounded-full ${s <= 120 ? 'bg-[#ff7033]' : 'bg-white/80'}`} style={{ width: `${Math.min(100, (100 * s) / Math.max(1, of))}%` }} /></span>; };
-
-/** What the auction manager lets the firm see, in the largest letters of the page. */
-function standing(a: Live, i: Item): { label: string; big: string; text: string; num?: boolean; tone?: 'ok' | 'warn' | 'danger' } {
-  const m = (v?: number) => money(v, a.currency), met = i.target_met ? ` ${tx('The target of the buyer is reached.')}` : '', diff = i.best != null && i.last != null && !i.lead ? tx('You are {m} above it.', { m: m(Math.round((i.last - i.best) * 100) / 100) }) : tx('It is yours.');
-  if (a.state === 'out') return { label: tx('Your standing'), big: tx('Out'), text: a.out_note ?? tx('Your firm no longer takes part in this auction.') };
-  if (i.last == null) return { label: tx('Your standing'), big: tx('No price yet'), text: tx('Give your first price.') };
-  if (i.light) return { label: tx('Your light'), big: { green: tx('Green'), yellow: tx('Yellow'), red: tx('Red') }[i.light], text: { green: tx('You are ahead.'), yellow: tx('You are close.'), red: tx('You are far away.') }[i.light] + met, tone: ({ green: 'ok', yellow: 'warn', red: 'danger' } as const)[i.light] };
-  if (i.place != null) return { label: tx('Your place'), big: `${i.place}.`, num: true, tone: i.place === 1 ? 'ok' : undefined, text: (i.best != null && a.level === 6 ? tx('Best price {m}', { m: m(i.best) }) : i.gap != null ? tx('{m} to the next place', { m: m(i.gap) }) : i.firms ? tx('of {n} firms', { n: i.firms }) : i.place === 1 ? tx('You are ahead.') : tx('Others are ahead of you.')) + met };
-  if (i.best != null) return { label: tx('Best price'), big: m(i.best), text: diff + met, tone: i.lead ? 'ok' : undefined };
-  if (i.lead != null) return { label: tx('Your standing'), big: i.lead ? tx('Ahead') : tx('Not ahead'), text: (i.lead ? tx('Nobody is lower than you.') : tx('Somebody is lower than you.')) + met, tone: i.lead ? 'ok' : undefined };
-  return a.engine === 'sealed' ? { label: tx('Your standing'), big: tx('Closed'), text: a.rules.rounds > 1 ? tx('You learn it after the round.') : tx('You learn it at the end.') } : { label: tx('Your standing'), big: tx('Not shown'), text: tx('The auction manager can show it at any time.') };
-}
 const TONE = { ok: 'text-[#8fdbab]', warn: 'text-[#ffd27a]', danger: 'text-[#ffb39a]' };
 // Three cells beside each other; on the phone the third goes below, in one line.
 const CELLS = 'md:[&:not(:first-child)]:border-s [&:nth-child(2)]:border-s max-md:[&:nth-child(3)]:col-span-2 max-md:[&:nth-child(3)]:grid max-md:[&:nth-child(3)]:grid-cols-[minmax(0,1fr)_auto] max-md:[&:nth-child(3)]:items-baseline max-md:[&:nth-child(3)]:border-t max-md:[&:nth-child(3)]:pt-3';
 const Cell = ({ label, children, text, tone }: { label: ReactNode; children: ReactNode; text?: ReactNode; tone?: 'ok' | 'warn' | 'danger' }) => <div className={`flex min-w-0 flex-col gap-0.5 border-white/20 px-4 sm:px-6 ${CELLS}`}><span className="text-muted">{label}</span>{children}<span className={`mt-auto ${tone ? TONE[tone] : 'text-muted'}`}>{text}</span></div>;
 
 export default function Auction({ first, source, lines, end, talk, practice, trial }: { first: Live; source: Source; lines: Line[]; end?: () => void; talk?: ReactNode; practice?: ReactNode; trial?: boolean }) {
-  const [{ a, at }, set] = useState<At>({ a: first, at: 0 }), [lost, setLost] = useState(false), [say, setSay] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null), router = useRouter(), phase = useRef(first.phase), src = useRef(source); src.current = source;
+  const [{ a, at }, set] = useState<At>({ a: first, at: 0 }), [lost, setLost] = useState(false), [say, setSay] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null), router = useRouter(), stood = (x: Live) => (x.given_up ? 'given_up' : x.phase), phase = useRef(stood(first)), src = useRef(source); src.current = source;
   const pull = useCallback(async () => {
     const t = performance.now(), d = await src.current.read().catch(() => null);
     if (!d) { setLost(true); return null; }
     setLost(false); set({ a: d, at: (t + performance.now()) / 2 });
-    if (phase.current !== d.phase) { if (['ended', 'cancelled'].includes(d.phase)) { if (end) end(); else router.refresh(); } phase.current = d.phase; }
+    if (phase.current !== stood(d)) { if (['ended', 'cancelled'].includes(d.phase)) { if (end) end(); else router.refresh(); } phase.current = stood(d); }
     return d;
   }, [router, end]);
   useEffect(() => {
@@ -105,6 +86,7 @@ export default function Auction({ first, source, lines, end, talk, practice, tri
             <Left left={clocked ? i0.next_in : a.left} at={at} run={run} className={`font-semibold leading-none tracking-[-0.045em] ${one ? 'text-[46px] md:text-[60px]' : 'text-[34px] md:text-[38px]'}`} /><Track left={clocked ? i0.next_in : a.left} of={clocked ? a.rules.interval_s : a.rules.duration_s} at={at} run={run} /></Cell>
           <Cell label={clocked ? tx('Your price in the RFQ') : one ? tx('Your last price') : tx('Your total')} text={!clocked && one && i0.start && i0.last && i0.last < i0.start ? tx('{p} lower in total', { p: lower(i0.start, i0.last) }) : ''}><b className={`whitespace-nowrap font-semibold tracking-[-0.035em] md:my-2 ${one ? 'text-[24px] md:text-[33px]' : 'text-[24px] md:text-[27px]'}`}>{money(one ? (clocked ? i0.start : i0.last ?? i0.start) : total || null, a.currency)}</b></Cell>
         </section>)}
+      {a.said && live && <p className="rounded-lg bg-warn/20 px-4 py-2.5">{a.phase === 'paused' ? <Pause size={15} aria-hidden className="me-1.5 inline" /> : <Megaphone size={15} aria-hidden className="me-1.5 inline" />}{reasonText(a.said)}</p>}
       {message}
       {live && one && !clocked && mayBid && <BidForm key={i0.id} a={a} i={i0} lines={byId} put={put} auto={source.auto && a.rules.proxies ? async (v) => { const r = await source.auto!(i0.id, v); setSay(typeof r === 'string' ? { tone: 'danger', text: r } : r.state === 'ok' ? null : { tone: 'danger', text: refusal(r, a.currency) }); await pull(); } : undefined} />}
       {live && one && clocked && (mayBid || i0.over) && <section className="card p-5"><OneButton a={a} i={i0} at={at} put={put} leave={source.leave && (async () => { await source.leave!(i0.id); await pull(); })} big /></section>}
@@ -137,12 +119,14 @@ function Before({ a, at, accept, practice }: { a: Live; at: number; accept?: (ye
 }
 
 function After({ a, trial }: { a: Live; trial?: boolean }) {
-  const won = a.items.filter((i) => i.won), one = a.items.length === 1, wonAll = won.reduce((s, i) => s + (i.last ?? i.price ?? 0), 0), Icon = won.length ? Trophy : Flag, place = one ? a.items[0].place : undefined;
+  const won = a.items.filter((i) => i.won), one = a.items.length === 1, wonAll = won.reduce((s, i) => s + (i.last ?? i.price ?? 0), 0), Icon = won.length ? Trophy : Flag, place = one ? a.items[0].place : undefined, now = one && a.level > 0 && a.phase === 'between' ? standing(a, a.items[0]) : null;
   const [title, text] = trial ? [won.length ? tx('You won the auction') : tx('The auction is over'), [place ? tx('You came in at place {n}.', { n: place }) : '', tx('This was only a trial. Nothing was sent.')].filter(Boolean).join(' ')] : a.phase === 'cancelled' ? [tx('The auction was cancelled'), a.end_note ?? ''] : a.phase === 'closing' ? [tx('The time is up'), tx('The result is being worked out.')]
-    : a.phase === 'between' ? [tx('Round {n} is over', { n: a.rules.round }), tx('The next round starts soon. Your last price stays valid.')]
+    : a.state === 'out' ? [a.phase === 'between' ? tx('Round {n} is over', { n: a.rules.round }) : tx('The auction is over'), outText(a.out_note)]
+    : a.phase === 'between' ? (a.kind === 'two_envelope' ? [tx('The time is up'), tx('The technical part is evaluated first. Then the prices of the firms that passed are opened.')] : [tx('Round {n} is over', { n: a.rules.round }), [now && `${now.label}: ${now.big}${now.num ? '' : '.'} ${now.text}`, tx('The next round starts soon. Your last price stays valid.')].filter(Boolean).join(' ')])
+    : a.given_up ? [won.length ? tx('The result no longer stands') : tx('The auction is over'), won.length ? tx('The buyer gave up the result of this auction. Your price there does not bind you any more.') : tx('The buyer gave up the result of this auction.')]
     : won.length ? [tx('You won the auction'), one ? tx('{m} is binding. You hear from us when your order is ready.', { m: money(wonAll, a.currency) }) : tx('{n} prices, {m} in total. You hear from us when your order is ready.', { n: won.length, m: money(wonAll, a.currency) })]
     : [tx('The auction is over'), [place ? tx('You came in at place {n}.', { n: place }) : '', one && a.items[0].last != null ? tx('Your last price was {m}.', { m: money(a.items[0].last, a.currency) }) : '', tx('The result with its reason comes to this page.')].filter(Boolean).join(' ')];
-  return <section className="card ink flex items-center gap-4 px-6 py-5"><Icon size={34} aria-hidden className="shrink-0" /><div><h2 className="text-[20px]">{title}</h2>{text && <p className="text-muted">{text}</p>}</div></section>;
+  return <section className="card ink flex items-center gap-4 px-6 py-5"><Icon size={34} aria-hidden className="shrink-0" /><div><h2 className="text-[20px]">{title}</h2>{text && <p className="text-muted">{text}</p>}{a.phase === 'ended' && a.end_note && !trial && <p className="text-muted">{tx('The buyer ended it early:')} {a.end_note}</p>}</div></section>;
 }
 
 /** One price for everything: type it or take a ready one, look at it once more, send it. */
