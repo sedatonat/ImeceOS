@@ -9,7 +9,7 @@ import { Bar, Pill, Ring, StatusPill, Stepper, StatusMark, Select, type Step, Ma
 import { requireActive, displayName } from '@/lib/session';
 import { fmtDate, fmtDateTime, fmtNum, fmtMoney, pctText } from '@/lib/format';
 import { RFQ_TYPE, RFQ_STATUS, TECH_RESULT } from '@/lib/grids';
-import { updateRfq, inviteMany, setBidderPassive, addRfqLine, saveQuotes, saveTech, saveAwards, createPoFromAward, addMessage, cancelRfq, setRfqStatus, setRfqRules, addRfqMember, removeRfqMember, unlockCriteria, saveRfqTerms, updateRfqLine } from '../actions';
+import { updateRfq, addRfqLine, saveQuotes, saveTech, saveAwards, createPoFromAward, addMessage, cancelRfq, setRfqStatus, setRfqRules, addRfqMember, removeRfqMember, unlockCriteria, saveRfqTerms, updateRfqLine } from '../actions';
 import RfqTerms from '@/components/RfqTerms';
 import LineFields from '@/components/LineFields';
 import { RFQ_LINE_EXTRA } from '@/lib/line-fields';
@@ -17,18 +17,15 @@ import { procLookups } from '@/lib/lookups';
 import CoiBox from './CoiBox';
 import AwardDecisions from './AwardDecisions';
 import { rankBids, SPREAD_WARN_PCT } from '@/lib/bid-eval';
-import { vendorBlockReason, blockText } from '@/lib/vendors';
 import { tx, L, sys } from '@/lib/tx';
 import BidEval from './BidEval';
 import RoundsBox from './RoundsBox';
-import BidderLoop from './BidderLoop';
+import InviteBoard from './InviteBoard';
 import QaRoom, { CATS, catLabel } from './QaRoom';
 import TenderBox from './TenderBox';
 import LessonsPanel from '@/components/LessonsPanel';
 import { rateFn } from '@/lib/cost';
-import { todayIst } from '@/lib/day';
 import { numberInput } from '@/lib/number';
-import { findWords } from '@/lib/find-words';
 
 const CANCEL: [string, string][] = L([['BA', 'Covered by a blanket agreement'], ['DUP', 'Duplicate'], ['SCOPE', 'Scope changed / need no longer exists'], ['NOBID', 'Not enough quotes received'], ['BUDGET', 'Over budget'], ['OTHER', 'Other']]);
 
@@ -93,22 +90,6 @@ export default async function RfqDetail(props: { params: Promise<{ id: string }>
   const { data: org } = tab === 'ana' && r.criteria_locked_at ? await supabase.rpc('current_org') : { data: null };
   const { data: canUnlock } = org ? await supabase.rpc('has_perm', { p_org: org, p_key: 'procurement.bid_eval.unlock' }) : { data: false };
 
-  let suggest: any[] = [];
-  if (tab === 'teklifci') {
-    let q = supabase.from('vendors').select('id, name, vendor_type, city, category_codes, status, approved_until').eq('status', 'active').order('name').limit(500);
-    if (searchParams.tum !== '1' && r.category_code) q = q.contains('category_codes', [r.category_code]);
-    q = findWords(q, searchParams.ara, ['name']);
-    suggest = (await q).data ?? [];
-  }
-  const today = todayIst();
-  // W3-07: valid NDA per vendor when this RFQ requires one (company scope, this project or this RFQ).
-  let ndaOk = new Set<string>();
-  if (tab === 'teklifci' && r.nda_required) {
-    const ids = [...suggest.map((v) => v.id), ...B.map((b: any) => b.vendor_id)];
-    const { data: nd } = ids.length ? await supabase.from('vendor_documents').select('vendor_id, scope, project_id, rfq_id, valid_until').eq('kind', 'nda').in('vendor_id', ids) : { data: [] as any[] };
-    ndaOk = new Set((nd ?? []).filter((d: any) => (!d.valid_until || d.valid_until >= today) && (d.scope === 'company' || (d.scope === 'project' && d.project_id === r.project_id) || (d.scope === 'rfq' && d.rfq_id === r.id))).map((d: any) => d.vendor_id));
-  }
-
   return (
     <div>
       <PageHead title={r.title} back={{ href: '/app/rfq', label: tx('RFQs') }}
@@ -118,7 +99,7 @@ export default async function RfqDetail(props: { params: Promise<{ id: string }>
         {r.status === 'awarded' && <form action={setRfqStatus}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="status" value="closed" /><button className="btn-ghost">{tx('Close')}</button></form>}
       </PageHead>
       <div className="border-b border-border px-4 py-4 sm:px-6"><Stepper steps={life} /></div>
-      <Tabs base={`/app/rfq/${r.id}`} cur={tab} tabs={[['ana', tx('Main')], ['teklifci', tx('Bidders ({length})', { length: active.length })], ['kalem', tx('Items ({a})', { a: lines?.length ?? 0 })], ['teklif', tx('Quote entry')], ['teknik', tx('Technical evaluation')], ['tablo', tx('Bid tabulation')], ['eval', tx('Weighted evaluation · TCO')], ['odul', tx('Award and PO')], ['iletisim', tx('Q&A / communication ({a})', { a: msgs?.length ?? 0 })]]} />
+      <Tabs base={`/app/rfq/${r.id}`} cur={tab} tabs={[['ana', tx('Main')], ['teklifci', tx('Invitation and firms ({n})', { n: active.length })], ['kalem', tx('Items ({a})', { a: lines?.length ?? 0 })], ['teklif', tx('Quote entry')], ['teknik', tx('Technical evaluation')], ['tablo', tx('Bid tabulation')], ['eval', tx('Weighted evaluation · TCO')], ['odul', tx('Award and PO')], ['iletisim', tx('Q&A / communication ({a})', { a: msgs?.length ?? 0 })]]} />
       {tab === 'ana' && <div className="px-4 pt-4 empty:hidden sm:px-6"><LessonsPanel kind="rfq" id={r.id} /></div>}
       {tab === 'ana' && <TenderBox supabase={supabase} rfqId={r.id} />}
 
@@ -180,34 +161,7 @@ export default async function RfqDetail(props: { params: Promise<{ id: string }>
       )}
       {sealed && ['teklif', 'tablo', 'eval', 'odul'].includes(tab) && <p className="mx-4 mt-4 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn sm:mx-6">{tx('Sealed bid: prices are hidden until the bid closure. A recorded quote cannot be seen or changed before then.')}</p>}
 
-      {tab === 'teklifci' && (
-        <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-2">
-          <section className="card p-4">
-            <p className="kicker">{tx('Invited bidders')}</p>
-            <div className="overflow-x-auto"><table className="tbl mt-2"><thead><tr><th>{tx('Vendor')}</th><th>{tx('Status')}</th><th>{tx('Invitation')}</th><th /></tr></thead>
-              <tbody>{B.map((b: any) => (
-                <tr key={b.vendor_id} className={b.status === 'declined' ? 'opacity-50' : ''}><td>{b.vendors?.name}{r.nda_required && <span className="ms-2"><Pill tone={ndaOk.has(b.vendor_id) ? 'ok' : 'warn'}>{ndaOk.has(b.vendor_id) ? 'NDA' : tx('No NDA')}</Pill></span>}</td><td>{b.status === 'quoted' ? tx('Quoted') : b.status === 'declined' ? tx('Inactive {a}', { a: fmtDateTime(b.passive_at) }) : tx('Invited')}</td><td className="text-[11px]">{fmtDate(b.invited_at)}</td>
-                  <td><May write={may('rfq_vendors')}><form action={setBidderPassive}><input type="hidden" name="rfq_id" value={r.id} /><input type="hidden" name="vendor_id" value={b.vendor_id} /><input type="hidden" name="on" value={b.status === 'declined' ? '0' : '1'} /><button className="text-[12px] text-muted hover:text-gold">{b.status === 'declined' ? tx('Make active') : tx('Deactivate')}</button></form></May></td></tr>
-              ))}</tbody></table></div>
-            {!B.length && <p className="mt-2 text-sm text-muted">{tx('No invitations yet.')}</p>}
-          </section>
-          <section className="card p-4">
-            <div className="flex items-center gap-2"><p className="kicker flex-1">{tx('Vendor suggestions {a}', { a: r.category_code && searchParams.tum !== '1' ? tx('· category {code}', { code: r.category_code }) : tx('· all') })}</p>
-              <Link href={`?sekme=teklifci${searchParams.tum === '1' ? '' : '&tum=1'}`} className="text-[12px] text-gold">{searchParams.tum === '1' ? tx('Category only') : tx('All vendors')}</Link></div>
-            <form className="mt-2"><input type="hidden" name="sekme" value="teklifci" />{searchParams.tum && <input type="hidden" name="tum" value="1" />}<input name="ara" defaultValue={searchParams.ara} placeholder={tx('Search by name')} className="input" /></form>
-            <May write={may('rfq_vendors')} hide><form action={inviteMany} className="mt-2">
-              <input type="hidden" name="rfq_id" value={r.id} />
-              <div className="max-h-80 overflow-y-auto rounded-lg border border-border/60">
-                {suggest.filter((v) => !B.some((b: any) => b.vendor_id === v.id)).map((v) => { const why = blockText(vendorBlockReason(v, today)) ?? (r.nda_required && !ndaOk.has(v.id) ? tx('No valid NDA') : null); return (
-                  <label key={v.id} title={why ?? undefined} className={`flex items-center gap-2 border-b border-border/40 px-2 py-1.5 text-sm ${why ? 'opacity-50' : ''}`}><input type="checkbox" name="vendor_id" value={v.id} disabled={!!why} defaultChecked={!why && !!r.category_code && searchParams.tum !== '1'} /><span className="flex-1">{v.name}{why && <span className="ms-2 text-[11px] text-warn">{tx('Vendor cannot be used: {a}', { a: why })}</span>}</span>{r.nda_required && !why && <Pill tone="ok">NDA</Pill>}<span className="text-[11px] text-muted">{v.city} · {(v.category_codes ?? []).join(', ')}</span></label>); })}
-              </div>
-              <p className="mt-1 text-[11px] text-muted">{tx('All vendors suggested in the category come ticked (invite them all for RFQ success).')}</p>
-              <button className="btn-gold mt-2">{tx('Invite selected')}</button>
-            </form></May>
-          </section>
-        </div>
-      )}
-      {tab === 'teklifci' && <BidderLoop supabase={supabase} rfqId={r.id} open={open} hasCategory={!!r.category_code} bidders={B.map((b: any) => ({ vendor_id: b.vendor_id, name: b.vendors?.name ?? '—', status: b.status, no_bid_reason: b.no_bid_reason ?? null, no_bid_note: b.no_bid_note ?? null, followed_up_at: b.followed_up_at ?? null }))} />}
+      {tab === 'teklifci' && <InviteBoard supabase={supabase} r={r} lines={(lines ?? []) as any} sp={searchParams} />}
 
       {tab === 'kalem' && (
         <section className="card m-4 sm:m-6 p-4">
@@ -223,7 +177,7 @@ export default async function RfqDetail(props: { params: Promise<{ id: string }>
       {tab === 'teklif' && (
         <div className="space-y-4 p-4 sm:p-6">
           {active.map((b: any) => (
-            <May key={b.vendor_id} write={may('rfq_quotes')}><form key={b.vendor_id} action={saveQuotes} className="card overflow-x-auto p-4">
+            <May key={b.vendor_id} write={may('rfq_quotes')}><form key={b.vendor_id} id={'v-' + b.vendor_id} action={saveQuotes} className="card scroll-mt-4 overflow-x-auto p-4">
               <input type="hidden" name="rfq_id" value={r.id} /><input type="hidden" name="vendor_id" value={b.vendor_id} />
               <div className="flex flex-wrap items-end gap-2">
                 <p className="me-auto font-medium">{b.vendors?.name} {b.tech_result === 'rejected' && <span className="text-danger">{tx('· technically rejected')}</span>}{r.tbe_required && (!b.tech_result || b.tech_result === 'pending') && <span className="text-warn">{' '}{tx('· technical evaluation missing, price cannot be entered')}</span>}<span className="ms-2 text-[11px] text-muted">{tx('filled: {a}%', { a: (lines ?? []).length ? Math.round(((lines ?? []).filter((l) => latest(l.id, b.vendor_id)?.unit_price !== undefined && latest(l.id, b.vendor_id)?.unit_price !== null).length / (lines ?? []).length) * 100) : 0 })}</span></p>
@@ -312,7 +266,7 @@ export default async function RfqDetail(props: { params: Promise<{ id: string }>
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
           <section className="card p-4 lg:col-span-2">
             <p className="kicker">{tx('All vendor communication is recorded in the RFQ (for audit)')}</p>
-            <ul className="mt-3 space-y-2 text-sm">{(msgs ?? []).map((m) => <li key={m.id} className={`rounded-lg p-2 ${m.kind === 'answer' ? 'ms-8 bg-surface-2' : 'bg-surface-2/50'}`}><p className="text-[11px] text-muted">{({ question: tx('Question'), answer: tx('Answer'), note: tx('Note'), call: tx('Phone'), email: 'E-posta' } as any)[m.kind]} · {B.find((b: any) => b.vendor_id === m.vendor_id)?.vendors?.name ?? tx('All bidders')} · {who(m.author)} · {fmtDateTime(m.created_at)}</p><p>{m.body}</p></li>)}</ul>
+            <ul className="mt-3 space-y-2 text-sm">{(msgs ?? []).map((m) => <li key={m.id} className={`rounded-lg p-2 ${m.kind === 'answer' ? 'ms-8 bg-surface-2' : 'bg-surface-2/50'}`}><p className="text-[11px] text-muted">{({ question: tx('Question'), answer: tx('Answer'), note: tx('Note'), call: tx('Phone'), email: 'E-posta', chat: tx('Message'), notice: tx('Announcement') } as any)[m.kind]} · {B.find((b: any) => b.vendor_id === m.vendor_id)?.vendors?.name ?? tx('All bidders')} · {who(m.author)} · {fmtDateTime(m.created_at)}</p><p>{m.body}</p></li>)}</ul>
           </section>
           <May write={may('rfq_messages')} hide><form action={addMessage} className="card h-fit space-y-2 p-4">
             <input type="hidden" name="rfq_id" value={r.id} />

@@ -7,9 +7,9 @@ import { fail, ok } from '@/lib/fail';
 import { moneyIn, num, str } from '@/lib/form';
 import { requirePrice } from '@/lib/price';
 import { tx } from '@/lib/tx';
-import { vendorBlockReason, blockText } from '@/lib/vendors';
 import { notify } from '@/lib/notify';
 import { rfqTerms } from '@/lib/rfq-terms';
+import { mailAll } from '@/lib/supplier-mail';
 import { RFQ_LINE_EXTRA, readFields } from '@/lib/line-fields';
 import { todayIst } from '@/lib/day';
 
@@ -49,10 +49,14 @@ export async function saveRfqTerms(f: FormData) {
   const id = str(f, 'id')!;
   const { data: r } = await supabase.from('rfq_r').select('status, number').eq('id', id).single();
   if (r?.status !== 'open') fail(tx('Only an open RFQ can be edited.'));
+  // The firms hear of another closing time. A minute is none: a day without an hour comes back from the form as 23:59.
+  const closes = async () => Date.parse((await supabase.rpc('rfq_mail_facts', { p_rfq: id })).data?.closes_at ?? '') || 0, before = await closes();
   const { error } = await supabase.from('rfq').update(rfqTerms(f)).eq('id', id);
   if (error) fail(error.message);
   await audit(supabase, user, 'update_rfq_terms', r.number);
+  const after = await closes(), told = after && Math.abs(after - before) > 6e4 ? await mailAll(supabase, id, 'notice', { about: 'moved' }) : '';
   revalidatePath(path(id));
+  if (told) ok(told);
 }
 
 export async function updateRfqLine(f: FormData) {
@@ -78,20 +82,6 @@ export async function updateRfq(f: FormData) {
 }
 
 /** Bulk bidder add: all selected vendors (from the category suggestion). */
-export async function inviteMany(f: FormData) {
-  const { supabase, user } = await requireActive();
-  const rfq_id = str(f, 'rfq_id')!;
-  const ids = f.getAll('vendor_id').map(String).filter(Boolean);
-  if (!ids.length) fail(tx('Select a vendor.'));
-  const { data: v } = await supabase.from('vendors').select('id, name, status, approved_until').in('id', ids);
-  const today = todayIst();
-  const bad = (v ?? []).map((x) => ({ x, r: vendorBlockReason(x, today) })).filter((b) => b.r);
-  if (bad.length) fail(tx('Vendor cannot be used: {a}', { a: bad.map((b) => `${b.x.name} (${blockText(b.r)})`).join('; ') }));
-  const { error } = await supabase.from('rfq_vendors').upsert(ids.map((vendor_id) => ({ rfq_id, vendor_id })), { onConflict: 'rfq_id,vendor_id', ignoreDuplicates: true });
-  if (error) fail(error.message);
-  await audit(supabase, user, 'rfq_invite', rfq_id, { count: ids.length });
-  revalidatePath(path(rfq_id));
-}
 export async function setBidderPassive(f: FormData) {
   const { supabase } = await requireActive();
   const rfq_id = str(f, 'rfq_id')!;
@@ -230,7 +220,9 @@ export async function cancelRfq(f: FormData) {
   const { error } = await supabase.from('rfq').update({ status: 'cancelled', cancel_code: str(f, 'cancel_code'), cancel_reason: str(f, 'cancel_reason') }).eq('id', id);
   if (error) fail(error.message);
   await audit(supabase, user, 'rfq_cancel', id, { code: str(f, 'cancel_code') });
+  const told = await mailAll(supabase, id, 'notice', { about: 'cancelled' }); // without the reason: it is written for the audit
   revalidatePath(path(id));
+  if (told) ok(told);
 }
 export async function setRfqStatus(f: FormData) {
   const { supabase, user } = await requireActive();

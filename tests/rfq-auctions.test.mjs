@@ -1,0 +1,332 @@
+// 0190: the auction of an RFQ. The nine types, what each firm sees, the clock, and a result that binds.
+import './load.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { kit } from './rfq-kit.mjs';
+
+const { db, raw, as, call, person, quietly, boss, buyer, colleague, foreign, org, vendor, rfq, quoted } = await kit();
+// The boss may start an auction, the buyer has to ask.
+const firms = {};
+for (const k of ['Alfa', 'Beta', 'Gama', 'Delta']) {
+  const mail = `${k.toLowerCase()}@firm.example`, v = await vendor(`${k} Vana`);
+  await call(buyer, 'sp_account_save', v, mail, k, null);
+  firms[k] = { v, u: await person(mail) };
+}
+const { Alfa, Beta, Gama, Delta } = firms, all = [Alfa, Beta, Gama];
+const tenders = (...list) => list.map(([f, prices, more]) => [f.u, f.v, prices, more]);
+/** Two lines: 10 and 20 pieces. The prices below make 30,000 / 31,000 / 32,000 for Alfa, Beta and Gama. */
+const PRICES = [[Alfa, [1000, 1000]], [Beta, [1100, 1000]], [Gama, [1200, 1000]]];
+/** An RFQ with quotes, and its auction on the calendar and accepted by all firms. */
+async function auction(plan = {}, { prices = PRICES, accept = true, begin = true, lines = 2 } = {}) {
+  const r = await quoted(await rfq({ sealed: false, lines }), ...tenders(...prices));
+  const id = await call(boss, 'rfq_auction_save', r.id, JSON.stringify({ manager: buyer, starts_at: new Date(Date.now() + 60e3).toISOString(), ...(typeof plan === 'function' ? plan(r) : plan) }));
+  await call(boss, 'rfq_auction_ask', id);
+  if (accept) for (const [f] of prices) await call(f.u, 'sp_auction_accept', id, true);
+  if (begin) { await pass(id, 60); await call(buyer, 'rfq_auction_tick', id); }
+  return { r, id, items: (await db.query('select id from rfq_auction_items where auction_id = $1 order by no', [id])).rows.map((x) => x.id) };
+}
+/** Time passes for one auction. */
+const pass = (id, s) => quietly([`update rfq_auctions set starts_at = starts_at - $2 * interval '1 second', ends_at = ends_at - $2 * interval '1 second', paused_at = paused_at - $2 * interval '1 second' where id = $1`, [id, s]], [`update rfq_bids set at = at - $2 * interval '1 second' where auction_id = $1`, [id, s]]);
+const bid = (f, item, amount, more = {}) => call(f.u, 'sp_bid', item, amount, more.units ? JSON.stringify(more.units) : null, more.sure ?? false, more.saw ?? null);
+const see = async (f, a, i = 0) => (await call(f.u, 'sp_auction', a.r.id)).items[i];
+const act = (a, what, p = {}, u = buyer) => call(u, 'rfq_auction_act', a.id, what, JSON.stringify(p));
+const board = (a, u = buyer) => call(u, 'rfq_auction_board', a.id);
+const finish = async (a, s = 1900) => { await pass(a.id, s); return call(buyer, 'rfq_auction_tick', a.id); };
+const winner = async (a, i = 0) => raw('select winner_id as v, win_score::float as p from rfq_auction_items where id = $1', [a.items[i]]);
+
+test('the buyer prepares, somebody with the right lets it start; only then the firms hear of it', async () => {
+  const r = await quoted(await rfq({ sealed: false }), ...tenders(...PRICES));
+  await assert.rejects(call(foreign, 'rfq_auction_save', r.id, '{}'), /not found/);
+  const id = await call(buyer, 'rfq_auction_save', r.id, '{}');
+  const plan = await raw('select * from rfq_auctions where id = $1', [id]);
+  assert.deepEqual([plan.kind, plan.level, plan.duration_s, plan.ext_window_s, plan.ext_s, plan.ext_max, Number(plan.step), plan.manager, plan.status], ['english_rank', 2, 1800, 120, 180, 5, 1, buyer, 'draft']);
+  assert.match(plan.number, /-A1$/);
+  assert.equal((await raw('select count(*)::int n from rfq_auction_firms where auction_id = $1', [id])).n, 3);
+  await assert.rejects(call(buyer, 'rfq_auction_ask', id), /Enter when the auction starts/);
+  await call(buyer, 'rfq_auction_save', r.id, JSON.stringify({ starts_at: new Date(Date.now() + 3600e3).toISOString() }));
+  assert.equal((await call(buyer, 'rfq_auction_ask', id)).state, 'waiting');
+  assert.equal(await call(Alfa.u, 'sp_auction', r.id), null);
+  assert.equal((await raw(`select count(*)::int n from notifications where user_id = $1 and event = 'rfq_auction' and title like '%waits for your permission%'`, [boss])).n, 1);
+  await assert.rejects(call(buyer, 'rfq_auction_approve', id, true, null), /not authori/i);
+  const said = await call(boss, 'rfq_auction_approve', id, true, null);
+  assert.equal(said.state, 'scheduled'); assert.equal(said.mails.length, 3);
+  const a = await call(Alfa.u, 'sp_auction', r.id);
+  assert.deepEqual([a.phase, a.items[0].last, a.manager], ['soon', 30000, 'buyer']);
+  assert.equal((await call(Alfa.u, 'sp_home')).rfqs.find((x) => x.id === r.id).auction.phase, 'soon');
+  assert.equal(await call(Delta.u, 'sp_auction', r.id).catch((e) => e.message), 'This request for quotation was not found');
+  assert.deepEqual(await bid(Alfa, a.items[0].id, 29000), { state: 'no', why: 'soon' });
+  await call(Alfa.u, 'sp_auction_accept', id, true);
+  await call(buyer, 'rfq_auction_save', r.id, JSON.stringify({ step: 2 }));
+  assert.deepEqual(await raw('select status, approved_at, (select count(*)::int from rfq_auction_firms f where f.auction_id = a.id and f.accepted_at is not null) as n from rfq_auctions a where id = $1', [id]), { status: 'draft', approved_at: null, n: 0 }, 'changed rules are approved and accepted again');
+});
+
+test('English, own place only: step, large drop, equal prices, and nothing about the others', async () => {
+  const a = await auction(), [item] = a.items;
+  assert.deepEqual([(await see(Alfa, a)).place, (await see(Beta, a)).place, (await see(Gama, a)).place], [1, 2, 3], 'everybody starts with the RFQ price');
+  assert.deepEqual(await bid(Beta, item, 30900), { state: 'no', why: 'high', max: 30690 });
+  assert.deepEqual(await bid(Beta, item, 20000), { state: 'ask', from: 31000, to: 20000, pct: 35.5 });
+  assert.equal((await bid(Beta, item, 29000)).state, 'ok');
+  assert.equal((await bid(Gama, item, 29000)).state, 'ok', 'an equal price is taken');
+  const [x, y, z] = [await see(Alfa, a), await see(Beta, a), await see(Gama, a)];
+  assert.deepEqual([x.place, y.place, z.place], [3, 1, 2], 'of equal prices the earlier one leads');
+  for (const s of [x, y, z]) for (const k of ['best', 'firms', 'gap', 'first', 'all', 'history', 'target_met']) assert.equal(s[k], undefined, k);
+  assert.doesNotMatch(JSON.stringify(await call(Alfa.u, 'sp_auction', a.r.id)), /29000|Beta|Gama|31000|32000/);
+  const units = (await raw('select units from rfq_bids where item_id = $1 and vendor_id = $2 order by id desc limit 1', [item, Beta.v])).units;
+  assert.equal(Number(units[a.r.lines[0]]) * 10 + Number(units[a.r.lines[1]]) * 20, 29000, 'unit prices make up the total');
+  assert.equal((await bid(Beta, item, null, { units: { [a.r.lines[0]]: 900, [a.r.lines[1]]: 950 } })).amount, 28000);
+  assert.deepEqual(await bid(Beta, item, null, { units: { [a.r.lines[0]]: 900 } }), { state: 'no', why: 'line', line: a.r.lines[1], no: 2 });
+  await assert.rejects(db.query('update rfq_bids set amount = 1 where item_id = $1', [item]), /cannot be changed/);
+  await assert.rejects(db.query('delete from rfq_bids where item_id = $1', [item]), /cannot be changed/);
+  for (const t of ['rfq_bids', 'rfq_auction_items', 'rfq_auction_firms', 'rfq_auction_proxies', 'rfq_auction_log']) for (const u of [buyer, boss, Alfa.u]) await assert.rejects(as(u, `select * from ${t}`), /permission denied/);
+  assert.equal((await as(Alfa.u, 'select * from rfq_auctions')).length, 0);
+});
+
+test('the manager changes what the firms see while it runs; each level shows its own share and no more', async () => {
+  const a = await auction({ level: 0 }), [item] = a.items; // Alfa 30,000 · Beta 31,000 · Gama 32,000
+  const KEYS = ['lead', 'place', 'firms', 'gap', 'best', 'all'], got = [];
+  for (let lv = 0; lv <= 7; lv++) { await act(a, 'level', { level: lv }); const s = await see(Gama, a); got.push(KEYS.filter((k) => s[k] !== undefined).join(' ')); }
+  assert.deepEqual(got, ['', 'lead', 'lead place', 'lead place firms', 'lead place gap', 'lead best', 'lead place best', 'lead place firms best all']);
+  await act(a, 'level', { level: 4 }); assert.equal((await see(Gama, a)).gap, 1000);
+  await act(a, 'level', { level: 7 });
+  const s = await see(Gama, a);
+  assert.deepEqual(s.all, [{ amount: 30000, mine: false }, { amount: 31000, mine: false }, { amount: 32000, mine: true }]);
+  assert.equal(s.first, 29999.99); assert.equal((await bid(Gama, item, 29999.99)).state, 'ok'); assert.equal((await see(Gama, a)).place, 1);
+  assert.doesNotMatch(JSON.stringify(await call(Gama.u, 'sp_auction', a.r.id)), /Alfa|Beta|vendor/);
+  await assert.rejects(act(a, 'level', { level: 5 }, Alfa.u), /not found/);
+  await assert.rejects(act(a, 'level', { level: 5 }, colleague), /Only the manager/);
+  assert.equal((await raw(`select count(*)::int n from rfq_auction_log where auction_id = $1 and what = 'level'`, [a.id])).n, 9);
+});
+
+test('a bid in the last two minutes adds three, five times at most; then the end, the quote round and a result that binds', async () => {
+  const a = await auction(), [item] = a.items, end = async () => (await raw(`select extract(epoch from ends_at - now())::int s, ext_count c from rfq_auctions where id = $1`, [a.id]));
+  await pass(a.id, 1600); await bid(Beta, item, 29000); assert.equal((await end()).c, 0);
+  await pass(a.id, 100); await bid(Beta, item, 28000); assert.deepEqual([(await end()).c, Math.round((await end()).s / 10)], [1, 28]);
+  for (let i = 2; i <= 7; i++) { await pass(a.id, Math.max((await end()).s - 60, 0)); assert.equal((await bid(Beta, item, 28000 - i * 500)).state, 'ok'); }
+  assert.equal((await end()).c, 5);
+  await pass(a.id, (await end()).s + 1);
+  assert.deepEqual(await bid(Alfa, item, 20000, { sure: true }), { state: 'no', why: 'closing' });
+  assert.equal(await call(Alfa.u, 'rfq_auction_tick', a.id), 'live', 'a bid in flight still has its chance');
+  await pass(a.id, 3); assert.equal(await call(Alfa.u, 'rfq_auction_tick', a.id), 'ended');
+  assert.deepEqual(await winner(a), { v: Beta.v, p: 24500 });
+  const round = await raw('select * from rfq_rounds where rfq_id = $1 order by round_no desc limit 1', [a.r.id]);
+  assert.equal(round.reason_code, 'auction'); assert.match(round.note, /-A1$/);
+  assert.deepEqual((await db.query('select vendor_id v, quote_total::float t from rfq_vendors where rfq_id = $1 order by 2', [a.r.id])).rows, [{ v: Beta.v, t: 24500 }, { v: Alfa.v, t: 30000 }, { v: Gama.v, t: 32000 }]);
+  assert.equal((await see(Beta, a)).won, true); assert.equal((await see(Alfa, a)).won, false);
+
+  const award = (v, u = buyer) => as(u, 'select rfq_save_awards($1,$2)', [a.r.id, JSON.stringify(a.r.lines.map((l, i) => ({ rfq_line_id: l, vendor_id: v, qty: (i + 1) * 10 })))]);
+  await assert.rejects(award(Alfa.v), /won by another firm/);
+  await assert.rejects(call(boss, 'rfq_open_round', a.r.id, 'price_reduction', null, null, true), /decides the price/);
+  await assert.rejects(as(boss, 'update rfq_quotes set unit_price = 1 where rfq_id = $1', [a.r.id]), /cannot be typed over/);
+  await assert.rejects(as(boss, `update rfq set status = 'cancelled', cancel_reason = 'x' where id = $1`, [a.r.id]), /is binding/);
+  await assert.rejects(call(Alfa.u, 'sp_quote', a.r.id, JSON.stringify({ lines: [{ id: a.r.lines[0], price: 1 }] }), true), /auction/i);
+  await assert.rejects(call(buyer, 'rfq_auction_save', a.r.id, '{}'), /approved give-up/);
+  await assert.rejects(call(buyer, 'rfq_auction_give_up', a.id, 'kısa', null), /at least 10 letters/);
+  assert.equal(await call(buyer, 'rfq_auction_give_up', a.id, 'Kazanan firma teslim süresini tutamıyor', null), 'asked');
+  await assert.rejects(award(Alfa.v), /won by another firm/, 'asking is not enough');
+  assert.equal(await call(boss, 'rfq_auction_give_up', a.id, 'Uygun', false), 'stands');
+  await call(buyer, 'rfq_auction_give_up', a.id, 'Kazanan firma teslim süresini tutamıyor', null);
+  assert.equal(await call(boss, 'rfq_auction_give_up', a.id, null, true), 'given_up');
+  await award(Alfa.v);
+});
+
+test('leader to beat: a price that does not beat the best one is refused', async () => {
+  const a = await auction({ kind: 'english_beat' }), [item] = a.items;
+  assert.equal((await see(Gama, a)).best, 30000);
+  assert.deepEqual(await bid(Gama, item, 29900), { state: 'no', why: 'lead', max: 29700 });
+  await act(a, 'level', { level: 2 });
+  assert.deepEqual(await bid(Gama, item, 29900), { state: 'no', why: 'lead' }, 'without the best price on the screen the limit is not told either');
+  assert.equal((await see(Gama, a)).max, undefined);
+  assert.equal((await bid(Gama, item, 29700)).state, 'ok');
+  assert.equal((await bid(Gama, item, 29402)).state, 'ok', 'the leader goes on by its own step');
+});
+
+test('traffic light: green, yellow within three percent, red beyond', async () => {
+  const a = await auction({ kind: 'traffic_light' }, { prices: [[Alfa, [1000, 1000]], [Beta, [1020, 1020]], [Gama, [1200, 1000]]] });
+  const s = [await see(Alfa, a), await see(Beta, a), await see(Gama, a)];
+  assert.deepEqual(s.map((x) => x.light), ['green', 'yellow', 'red']);
+  assert.equal(s[2].place, undefined); assert.equal(s[2].best, undefined);
+});
+
+test('another currency and a weight: everybody reads the best price in its own money', async () => {
+  await quietly([`insert into exchange_rates(org_id, currency, rate_date, rate_try) values ($1, 'EUR', current_date, 50) on conflict do nothing`, [org]], [`update exchange_rates set rate_try = 50 where currency = 'EUR'`], [`insert into currencies(org_id, code, name) select $1, 'EUR', 'Euro' where not exists (select 1 from currencies where code = 'EUR')`, [org]]);
+  const a = await auction({ level: 6, firms: [{ vendor: Alfa.v }, { vendor: Beta.v }, { vendor: Gama.v, weight: 1.1 }] }, { prices: [[Alfa, [1000, 1000]], [Beta, [20, 21], { currency: 'EUR' }], [Gama, [900, 900]]] });
+  const [x, y, z] = [await see(Alfa, a), await see(Beta, a), await see(Gama, a)];
+  assert.deepEqual([x.place, y.place, z.place], [2, 3, 1]); // 30,000 · 620 EUR = 31,000 · 27,000 x 1.1 = 29,700
+  assert.deepEqual([x.best, y.best, z.best], [29700, 594, 27000]);
+  assert.equal((await call(Gama.u, 'sp_auction', a.r.id)).weight, 1.1);
+  await quietly([`update exchange_rates set rate_try = 99 where currency = 'EUR'`]);
+  assert.equal((await bid(Beta, a.items[0], 590)).state, 'ok'); assert.equal((await see(Beta, a)).place, 1, 'the rate of the start holds');
+  await finish(a);
+  assert.deepEqual(await raw('select quote_total::float t, currency from rfq_vendors where rfq_id = $1 and vendor_id = $2', [a.r.id, Beta.v]), { t: 590, currency: 'EUR' });
+  await quietly([`update exchange_rates set rate_try = 50 where currency = 'EUR'`]);
+});
+
+test('automatic bids: down to the own limit, just below the next one, and nobody learns the limit', async () => {
+  const a = await auction(), [item] = a.items, auto = (f, v) => call(f.u, 'sp_auto', item, v);
+  assert.deepEqual(await auto(Gama, 31900), { state: 'no', why: 'high', max: 31680 });
+  await auto(Gama, 25000);
+  assert.deepEqual([(await see(Gama, a)).place, (await see(Gama, a)).last, (await see(Gama, a)).auto], [1, 29700, 25000], 'takes the lead with the smallest step');
+  await bid(Alfa, item, 29000); assert.equal((await see(Gama, a)).last, 28710);
+  assert.equal((await see(Alfa, a)).place, 2);
+  await auto(Beta, 26000); // two limits meet: Beta stops at 26,000, Gama stays one step below
+  assert.deepEqual([(await see(Beta, a)).last, (await see(Gama, a)).last, (await see(Gama, a)).place], [26000, 25740, 1]);
+  const b = await board(a);
+  assert.doesNotMatch(JSON.stringify(b), /auto"|25000|"lowest/); assert.doesNotMatch(JSON.stringify(await call(boss, 'sp_auction', a.r.id, Gama.v)), /25000/);
+  await bid(Alfa, item, 24000); assert.deepEqual([(await see(Alfa, a)).place, (await see(Gama, a)).last], [1, 25740], 'below the limit it stays silent');
+  await auto(Gama, null); assert.equal((await see(Gama, a)).auto, undefined);
+  await finish(a);
+  assert.ok((await board(a)).bids.some((x) => x.by === 'auto'), 'the report tells which bids came from the system');
+
+  const c = await auction(), [i2] = c.items; // equal limits: the earlier one keeps the lead
+  await call(Alfa.u, 'sp_auto', i2, 27000); await call(Beta.u, 'sp_auto', i2, 27000);
+  assert.deepEqual([(await see(Alfa, c)).place, (await see(Alfa, c)).last, (await see(Beta, c)).place, (await see(Beta, c)).last], [1, 27000, 2, 27000]);
+});
+
+test('Dutch: the price rises by the clock, the first "yes" wins at the price it saw', async () => {
+  const plan = { kind: 'dutch', interval_s: 30, items: [{ start: 24000, step: 500, limit: 26000 }] };
+  const a = await auction(plan), [item] = a.items;
+  assert.deepEqual([(await see(Alfa, a)).price, (await see(Alfa, a)).step], [24000, 0]);
+  await pass(a.id, 62); assert.equal((await see(Beta, a)).price, 25000);
+  assert.deepEqual(await bid(Gama, item, null, { saw: 24000 }), { state: 'no', why: 'price', price: 25000 }, 'too old');
+  const ok = await bid(Beta, item, null, { saw: 24500 }); // it changed two seconds ago
+  assert.deepEqual([ok.state, ok.amount], ['ok', 24500]);
+  assert.deepEqual(await bid(Gama, item, null, { saw: 25000 }), { state: 'no', why: 'ended' });
+  assert.deepEqual(await winner(a), { v: Beta.v, p: 24500 });
+  assert.equal((await see(Beta, a)).won, true); assert.equal((await see(Gama, a)).won, false);
+  assert.doesNotMatch(JSON.stringify(await call(Gama.u, 'sp_auction', a.r.id)), /Beta/);
+  assert.deepEqual((await db.query('select vendor_id v, quote_total::float t from rfq_vendors where rfq_id = $1 order by 2', [a.r.id])).rows[0], { v: Beta.v, t: 24500 });
+
+  const b = await auction(plan); await pass(b.id, 149); assert.equal((await see(Alfa, b)).price, 26000); // the last price has its time too
+  await pass(b.id, 2); assert.equal((await call(Alfa.u, 'sp_auction', b.r.id)).phase, 'closing');
+  assert.equal(await call(Alfa.u, 'rfq_auction_tick', b.id), 'ended');
+  assert.deepEqual(await winner(b), { v: null, p: null });
+  await as(boss, 'select rfq_save_awards($1,$2)', [b.r.id, JSON.stringify([{ rfq_line_id: b.r.lines[0], vendor_id: Gama.v, qty: 10 }])]); // nobody won: the RFQ goes on freely
+});
+
+test('Japanese: who does not confirm is out, the last one wins at the price of the round', async () => {
+  const plan = { kind: 'japanese', interval_s: 30, items: [{ start: 29000, step: 1000 }] };
+  const a = await auction(plan), [item] = a.items;
+  for (const f of all) assert.equal((await bid(f, item, null, { saw: 1 })).state, 'ok');
+  assert.equal((await bid(Alfa, item, null, { saw: 1 })).again, true);
+  assert.equal((await see(Alfa, a)).inside, undefined, 'the number of firms is hidden');
+  await pass(a.id, 30); assert.deepEqual([(await see(Alfa, a)).price, (await see(Alfa, a)).step], [28000, 2]);
+  assert.deepEqual(await bid(Alfa, item, null, { saw: 1 }), { state: 'no', why: 'round', round: 2, price: 28000 });
+  await bid(Alfa, item, null, { saw: 2 }); await bid(Beta, item, null, { saw: 2 });
+  await act(a, 'level', { level: 3 });
+  await pass(a.id, 30);
+  assert.deepEqual(await bid(Gama, item, null, { saw: 3 }), { state: 'no', why: 'left' });
+  assert.equal((await see(Gama, a)).still_in, false); assert.equal((await see(Alfa, a)).inside, 2);
+  await bid(Beta, item, null, { saw: 3 });
+  await pass(a.id, 30);
+  assert.equal((await call(Alfa.u, 'sp_auction', a.r.id)).phase, 'closing');
+  await call(Alfa.u, 'rfq_auction_tick', a.id);
+  assert.deepEqual(await winner(a), { v: Beta.v, p: 27000 });
+  assert.deepEqual((await db.query('select vendor_id v, quote_total::float t from rfq_vendors where rfq_id = $1 order by 2', [a.r.id])).rows, [{ v: Beta.v, t: 27000 }, { v: Alfa.v, t: 28000 }, { v: Gama.v, t: 29000 }]);
+
+  const b = await auction(plan), [i2] = b.items; // all stop at once: the last confirmed round counts, the earlier confirmation wins
+  await bid(Gama, i2, null, { saw: 1 }); await bid(Alfa, i2, null, { saw: 1 });
+  await finish(b, 61); assert.deepEqual(await winner(b), { v: Gama.v, p: 29000 });
+
+  const c = await auction({ ...plan, until_none: true }), [i3] = c.items; // the last firm goes on alone
+  await bid(Alfa, i3, null, { saw: 1 }); await bid(Beta, i3, null, { saw: 1 }); await pass(c.id, 30); await bid(Alfa, i3, null, { saw: 2 }); await pass(c.id, 30);
+  assert.equal((await bid(Alfa, i3, null, { saw: 3 })).state, 'ok'); await finish(c, 61);
+  assert.deepEqual(await winner(c), { v: Alfa.v, p: 27000 });
+
+  const d = await auction({ ...plan, items: [{ start: 29000, step: 1000, limit: 28000 }] }), [i4] = d.items; // the lowest price is reached with two firms in
+  for (const r of [1, 2]) { await bid(Beta, i4, null, { saw: r }); await bid(Alfa, i4, null, { saw: r }); await pass(d.id, 30); }
+  await call(buyer, 'rfq_auction_tick', d.id); assert.deepEqual(await winner(d), { v: Beta.v, p: 28000 });
+});
+
+test('closed rounds: the running round is hidden from the buyer too; a price never goes up; firms leave between rounds', async () => {
+  const a = await auction({ kind: 'sealed_rounds', rounds: 3, duration_s: 600 }), [item] = a.items;
+  await bid(Alfa, item, 28888); await bid(Beta, item, 27777); await bid(Beta, item, 28111); // corrected within the round
+  assert.deepEqual(await bid(Gama, item, 32001), { state: 'no', why: 'high', max: 32000 });
+  let b = await board(a); const text = JSON.stringify([b, await call(boss, 'sp_auction', a.r.id, Beta.v), await as(boss, 'select * from notifications'), await as(boss, 'select * from audit_log')]);
+  assert.doesNotMatch(text, /28888|27777|28111/); assert.deepEqual(b.firms.map((f) => [f.name, f.gave]), [['Alfa Vana', true], ['Beta Vana', true], ['Gama Vana', false]]);
+  assert.equal((await see(Beta, a)).last, 28111); assert.equal((await see(Beta, a)).place, undefined);
+  await pass(a.id, 604); assert.equal(await call(Alfa.u, 'rfq_auction_tick', a.id), 'between');
+  b = await board(a); assert.equal(b.firms[1].items[item].amount, 28111);
+  assert.deepEqual(await bid(Alfa, item, 20000, { sure: true }), { state: 'no', why: 'between' });
+  await act(a, 'next_round', { keep: [Alfa.v, Beta.v] });
+  assert.deepEqual(await bid(Gama, item, 20000), { state: 'no', why: 'out' });
+  assert.deepEqual(await bid(Alfa, item, 28900), { state: 'no', why: 'high', max: 28888 });
+  await bid(Alfa, item, 26000);
+  await act(a, 'end', { note: 'İki tur yetti' });
+  assert.deepEqual(await winner(a), { v: Alfa.v, p: 26000 });
+});
+
+test('one closed price: nobody sees anything before the end', async () => {
+  const a = await auction({ kind: 'sealed' }), [item] = a.items;
+  await bid(Gama, item, 26543); assert.doesNotMatch(JSON.stringify(await board(a)), /26543/);
+  await finish(a); assert.deepEqual(await winner(a), { v: Gama.v, p: 26543 });
+});
+
+test('two envelopes: the prices open after every technical result, and only for who passed', async () => {
+  const a = await auction({ kind: 'two_envelope' }), [item] = a.items;
+  await bid(Alfa, item, 25111); await bid(Beta, item, 26222);
+  await finish(a); assert.equal((await raw('select status from rfq_auctions where id = $1', [a.id])).status, 'between');
+  assert.doesNotMatch(JSON.stringify(await board(a)), /25111|26222/);
+  await assert.rejects(act(a, 'open'), /has not passed the technical evaluation/);
+  await as(boss, `update rfq_vendors set tech_result = case when vendor_id = $2 then 'rejected' else 'accepted' end where rfq_id = $1`, [a.r.id, Alfa.v]);
+  await act(a, 'open'); assert.deepEqual(await winner(a), { v: Beta.v, p: 26222 });
+  assert.equal(JSON.stringify((await db.query('select * from rfq_quotes where rfq_id = $1 and vendor_id = $2 and round > 1', [a.r.id, Alfa.v])).rows), '[]', 'the price of the rejected firm is not passed on');
+});
+
+test('pause stops the clock for everybody; longer, out and cancel want a reason', async () => {
+  const a = await auction(), [item] = a.items, left = async () => Math.round((await call(Alfa.u, 'sp_auction', a.r.id)).left);
+  await pass(a.id, 600); assert.equal(await left(), 1200);
+  await assert.rejects(act(a, 'pause'), /Write the reason/);
+  await act(a, 'pause', { note: 'Bağlantı sorunu' });
+  assert.deepEqual(await bid(Alfa, item, 29000), { state: 'no', why: 'paused' });
+  await quietly([`update rfq_auctions set paused_at = paused_at - interval '300 seconds', starts_at = starts_at - interval '300 seconds', ends_at = ends_at - interval '300 seconds' where id = $1`, [a.id]]);
+  assert.equal(await left(), 1200, 'the time left does not move'); assert.equal(await call(buyer, 'rfq_auction_tick', a.id), 'live');
+  await act(a, 'resume'); assert.equal(await left(), 1200);
+  await act(a, 'longer', { seconds: 600, note: 'Firmalar istedi' }); assert.equal(await left(), 1800);
+  await bid(Alfa, item, 29000); await act(a, 'out', { vendor: Alfa.v, note: 'Kuralı bozdu' });
+  assert.deepEqual(await bid(Alfa, item, 28000), { state: 'no', why: 'out' }); assert.equal((await see(Beta, a)).place, 1);
+  await assert.rejects(as(boss, `update rfq set status = 'cancelled', cancel_reason = 'x' where id = $1`, [a.r.id]), /Cancel the auction/);
+  await act(a, 'cancel', { note: 'Kapsam değişti' });
+  assert.equal((await call(Beta.u, 'sp_auction', a.r.id)).end_note, 'Kapsam değişti');
+  assert.equal((await raw(`select count(*)::int n from rfq_rounds where rfq_id = $1 and reason_code = 'auction'`, [a.r.id])).n, 0);
+  assert.match((await raw('select number from rfq_auctions where id = $1', [await call(buyer, 'rfq_auction_save', a.r.id, '{}')])).number, /-A2$/);
+});
+
+test('a wrong bid is struck out only at the request of its firm; the buyer bids for a firm with a stamp', async () => {
+  const a = await auction(), [item] = a.items;
+  const { id } = await bid(Gama, item, 3000, { sure: true });
+  await assert.rejects(act(a, 'strike', { bid: id, ok: true }), /no open request/);
+  await assert.rejects(call(Alfa.u, 'sp_take_back', id, 'yanlış'), /was not found/);
+  await call(Gama.u, 'sp_take_back', id, 'Bir sıfır eksik yazdım');
+  assert.equal((await see(Gama, a)).last, 3000, 'it counts until the manager has decided');
+  await pass(a.id, 1750); await act(a, 'strike', { bid: id, ok: true });
+  const s = await see(Gama, a);
+  assert.deepEqual([s.last, s.place, s.bids.at(-1).taken_back], [32000, 3, 'yes']);
+  assert.equal((await raw('select ext_count c from rfq_auctions where id = $1', [a.id])).c, 1, 'the others get time to answer');
+  await assert.rejects(call(buyer, 'rfq_bid_for', item, Gama.v, 29000, null, '', false), /Write the reason/);
+  assert.equal((await call(buyer, 'rfq_bid_for', item, Gama.v, 29000, null, 'Telefonla bildirdi, interneti kesildi', false)).state, 'ok');
+  assert.equal((await see(Gama, a)).bids.at(-1).by, 'buyer');
+  await assert.rejects(call(colleague, 'rfq_bid_for', item, Gama.v, 28000, null, 'deneme', false), /Only the manager/);
+});
+
+test('line by line: each line has its own winner, and the target lifts the curtain', async () => {
+  const a = await auction((r) => ({ scope: 'line', level: 2, target_level: 5, items: r.lines.map((l, i) => ({ name: `Kalem ${i + 1}`, lines: [l], target: [9500, 19000][i] })) })), [i1, i2] = a.items;
+  assert.deepEqual([(await see(Gama, a, 0)).place, (await see(Gama, a, 1)).place], [3, 3], '12,000 against 10,000, and 20,000 three times');
+  await bid(Gama, i1, null, { units: { [a.r.lines[0]]: 950 }, sure: true }); assert.equal((await see(Gama, a, 0)).target_met, true); assert.equal((await see(Alfa, a)).best, undefined);
+  await bid(Alfa, i2, 19000); assert.equal((await see(Beta, a)).best, 9500, 'both targets are met: the best price opens');
+  await finish(a);
+  assert.deepEqual([await winner(a, 0), await winner(a, 1)], [{ v: Gama.v, p: 9500 }, { v: Alfa.v, p: 19000 }]);
+  const award = (rows) => as(buyer, 'select rfq_save_awards($1,$2)', [a.r.id, JSON.stringify(rows.map(([l, v, q]) => ({ rfq_line_id: a.r.lines[l], vendor_id: v, qty: q })))]);
+  await assert.rejects(award([[0, Alfa.v, 10], [1, Alfa.v, 20]]), /won by another firm/); await award([[0, Gama.v, 10], [1, Alfa.v, 20]]);
+});
+
+test('who did not accept the rules cannot bid; nobody from outside reads the board; the cron does what nobody pressed', async () => {
+  const a = await auction({}, { accept: false }), [item] = a.items;
+  assert.deepEqual(await bid(Alfa, item, 29000), { state: 'no', why: 'accept' });
+  await call(Beta.u, 'sp_auction_accept', a.id, false); await call(Alfa.u, 'sp_auction_accept', a.id, true); assert.equal((await bid(Alfa, item, 29000)).state, 'ok');
+  await assert.rejects(board(a, foreign), /not found/); await assert.rejects(board(a, Alfa.u), /not found/); await assert.rejects(call(Delta.u, 'sp_bid', item, 1, null, true, null), /not found/);
+  assert.equal(await call(Delta.u, 'rfq_auction_tick', a.id), 'live', 'anybody may wake the clock, it does only what is due');
+  await pass(a.id, 1900); await db.query('select rfq_auction_due()');
+  assert.equal((await raw('select status from rfq_auctions where id = $1', [a.id])).status, 'ended');
+  const events = (await board(a)).log.map((g) => g.what);
+  assert.deepEqual([events[0], events.at(-1)], ['created', 'ended']);
+});

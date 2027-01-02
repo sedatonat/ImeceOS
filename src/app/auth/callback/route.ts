@@ -24,7 +24,7 @@ export async function GET(request: Request) {
       }
       if (u && fresh) {
         const { data: p } = await supabase.from('profiles').select('status').eq('id', u.id).maybeSingle();
-        if (p?.status === 'pending') {
+        if (p?.status === 'pending' && !next.startsWith('/supplier')) { // people of a firm are not for the admin to approve
           const m = mails.newSignup(u.email ?? '');
           await sendMail(process.env.NOTIFY_EMAIL || '', m.subject, m.html);
         }

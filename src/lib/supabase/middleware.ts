@@ -5,8 +5,9 @@ import { NextResponse, type NextRequest } from 'next/server';
 //   /                → public landing page + sign in / sign up
 //   /pending-approval   → user with a session who is not approved yet
 //   /app/**, /admin/** → active accounts only; /admin also needs the admin role
+//   /supplier/**     → people of a firm, and nothing else for them; the pages themselves ask for the sign-in
 // No guest access without an account.
-const PUBLIC = ['/', '/t', '/auth', '/privacy', '/pending-approval', '/account-closed', '/api/lang', '/api/i18n', '/manifest.webmanifest', '/.well-known', '/api/cron', '/api/tracking/position', '/api/lojistik/konum', '/sw.js', '/api/inbound', '/robots.txt', '/sitemap.xml', '/google8e0c27c7d52a39cd.html'];
+const PUBLIC = ['/', '/t', '/auth', '/supplier', '/privacy', '/pending-approval', '/account-closed', '/api/lang', '/api/i18n', '/manifest.webmanifest', '/.well-known', '/api/cron', '/api/tracking/position', '/api/lojistik/konum', '/sw.js', '/api/inbound', '/robots.txt', '/sitemap.xml', '/google8e0c27c7d52a39cd.html'];
 
 /**
  * "?lang=tr|en" in a link picks the language, so a shared link carries its language (and preview image).
@@ -67,8 +68,15 @@ async function session(request: NextRequest, picked: string | null) {
   if (!user) return isPublic ? response : redirect('/', path.startsWith('/app') || path.startsWith('/q/') || path === '/phone' ? path + request.nextUrl.search : undefined);
 
   // Signed in: redirect according to profile status
-  const { data: profile } = await supabase.from('profiles').select('status, role, read_only').eq('id', user.id).maybeSingle();
-  const status = profile?.status ?? 'pending';
+  const own = (columns: string) => supabase.from('profiles').select(columns).eq('id', user.id).maybeSingle<{ status: string; role: string; read_only: boolean; kind?: string }>();
+  let { data: profile, error } = await own('status, role, read_only, kind');
+  if (error?.code === '42703') ({ data: profile, error } = await own('status, role, read_only')); // a release goes live a little before its migration
+  const status = profile?.status ?? 'pending', firmPages = path === '/supplier' || path.startsWith('/supplier/');
+
+  // A person of a firm is no member of the company: the pages of the firm, the sign-in and the privacy notice, and no other address.
+  if (profile?.kind === 'supplier') return firmPages || ['/auth', '/privacy', '/api/lang', '/api/i18n'].some((p) => path === p || path.startsWith(p + '/')) ? response : redirect('/supplier');
+  // An address nobody has approved may belong to a firm: the page finds out (sp_claim).
+  if (status === 'pending' && firmPages) return response;
 
   if (status === 'pending') return path === '/pending-approval' || path.startsWith('/auth') ? response : redirect('/pending-approval');
   if (status === 'rejected' || status === 'suspended')

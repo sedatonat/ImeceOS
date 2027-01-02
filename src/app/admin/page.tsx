@@ -12,7 +12,7 @@ export default async function AdminHome() {
   const since7 = new Date(Date.now() - 7 * 864e5).toISOString();
   const since1 = new Date(Date.now() - 864e5).toISOString();
   const [pending, active, rejected, suspended, new7, seen1, mr, po, rfq, logs] = await Promise.all([
-    supabase.from('profiles').select('id', head).eq('status', 'pending'),
+    supabase.from('profiles').select('id', head).eq('status', 'pending').eq('kind', 'staff'), // people of firms wait for nobody
     supabase.from('profiles').select('id', head).eq('status', 'active'),
     supabase.from('profiles').select('id', head).eq('status', 'rejected'),
     supabase.from('profiles').select('id', head).eq('status', 'suspended'),

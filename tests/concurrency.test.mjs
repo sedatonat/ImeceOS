@@ -132,3 +132,34 @@ test('transfer: one refused line leaves no document and no movement', async () =
   await call([{ item, qty: 3 }]);
   assert.equal((await count()).m, Number(before.m) + 2);
 });
+
+test('auction: a second bid waits for the first one, the Dutch price is taken once', async () => {
+  const r = await id(admin, `insert into rfq(project_id, title, tbe_required, bid_close_at, time_zone) values ($1, 'A', false, now() + interval '1 day', 'UTC') returning id`, [p]);
+  const l = await id(admin, `insert into rfq_lines(rfq_id, item_no, description, qty, unit) values ($1, 1, 'x', 1, 'EA') returning id`, [r]), firms = [];
+  for (const k of ['f1', 'f2']) {
+    const firm = await id(admin, `insert into vendors(name) values ($1) returning id`, [k]);
+    await as(admin, 'select rfq_invite($1, $2)', [r, [firm]]); await as(admin, 'select sp_account_save($1, $2)', [firm, `${k}@firm.example`]);
+    await as(admin, `insert into rfq_quotes(rfq_id, rfq_line_id, vendor_id, unit_price, currency) values ($1, $2, $3, 1000, 'TRY')`, [r, l, firm]);
+    const u = (await one(`insert into auth.users(email, email_confirmed_at, raw_user_meta_data) values ($1, now(), '{"portal":"supplier"}') returning id`, [`${k}@firm.example`])).id;
+    await as(u, 'select sp_claim()'); firms.push(u);
+  }
+  const plan = async (more) => {
+    const a = (await as(admin, 'select rfq_auction_save($1, $2) id', [r, JSON.stringify({ starts_at: new Date(Date.now() + 2e3).toISOString(), ...more })])).rows[0].id;
+    await as(admin, 'select rfq_auction_ask($1)', [a]); await as(admin, `select rfq_auction_act($1, 'start_now')`, [a]);
+    for (const u of firms) await as(u, 'select sp_auction_accept($1, true)', [a]);
+    return { a, item: (await one('select id from rfq_auction_items where auction_id = $1', [a])).id };
+  };
+  const english = await plan({}), bid = (item, v, saw = null) => ['select sp_bid($1, $2, null, true, $3) v', [item, v, saw]];
+  let commit = await pending(firms[0], bid(english.item, 900));
+  await assert.rejects(as(firms[1], ...bid(english.item, 900)), /WOULD_BLOCK rfq-auction-run/);
+  await commit();
+  assert.equal((await as(firms[1], ...bid(english.item, 900))).rows[0].v.state, 'ok');
+  assert.equal((await one('select vendor_id v from rfq_standing($1) where place = 1', [english.a])).v, (await one('select vendor_id v from sp_accounts where user_id = $1', [firms[0]])).v);
+  await as(admin, `select rfq_auction_act($1, 'cancel', '{"note":"deneme"}')`, [english.a]);
+
+  const dutch = await plan({ kind: 'dutch', interval_s: 60, items: [{ start: 800, step: 10, limit: 900 }] });
+  commit = await pending(firms[1], bid(dutch.item, null, 800));
+  await assert.rejects(as(firms[0], ...bid(dutch.item, null, 800)), /WOULD_BLOCK rfq-auction-run/);
+  await commit();
+  assert.deepEqual((await as(firms[0], ...bid(dutch.item, null, 800))).rows[0].v, { state: 'no', why: 'ended' });
+});
