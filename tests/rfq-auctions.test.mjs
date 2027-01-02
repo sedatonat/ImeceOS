@@ -1,4 +1,4 @@
-// 0190: the auction of an RFQ. The nine types, what each firm sees, the clock, and a result that binds.
+// 0190: the auction of an RFQ. The kinds, what each firm sees, the clock, and a result that binds.
 import './load.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,6 +32,7 @@ const see = async (f, a, i = 0) => (await call(f.u, 'sp_auction', a.r.id)).items
 const act = (a, what, p = {}, u = buyer) => call(u, 'rfq_auction_act', a.id, what, JSON.stringify(p));
 const board = (a, u = buyer) => call(u, 'rfq_auction_board', a.id);
 const finish = async (a, s = 1900) => { await pass(a.id, s); return call(buyer, 'rfq_auction_tick', a.id); };
+const wonBy = (r) => as(buyer, 'select * from rfq_auction_won($1)', [r]);
 const winner = async (a, i = 0) => raw('select winner_id as v, win_score::float as p from rfq_auction_items where id = $1', [a.items[i]]);
 
 test('the buyer prepares, somebody with the right lets it start; only then the firms hear of it', async () => {
@@ -431,4 +432,105 @@ test('a result goes on as a blanket agreement; the price of a transport is asked
   assert.deepEqual(await firms(q), [{ v: carrier, lines: [1, 2] }], 'a transport finds the carriers'); assert.ok(!(await firms(a.r.id)).some((x) => x.v === carrier), 'and nothing else does');
   const abroad = (await raw(`insert into voyages(org_id, description) values ((select org_id from org_members where user_id = $1), 'Başka kurum') returning id`, [foreign])).id; await assert.rejects(raw('update rfq set voyage_id = $2 where id = $1 returning id', [q, abroad]), /another organisation/);
   await assert.rejects(ask(buyer, voyage, null), /already asked in RFQ/); assert.ok(await ask(buyer, null, s3)); assert.ok(s2);
+});
+
+// ───────────── The second package of kinds ─────────────
+test('Vickrey: the lowest closed price wins and is paid the second lowest', async () => {
+  const a = await auction({ kind: 'vickrey' });
+  assert.deepEqual(await raw('select level, rounds from rfq_auctions where id = $1', [a.id]), { level: 0, rounds: 1 });
+  assert.equal((await call(Alfa.u, 'sp_auction', a.r.id)).engine, 'sealed');
+  assert.equal((await bid(Alfa, a.items[0], 27000)).state, 'ok'); assert.equal((await bid(Beta, a.items[0], 28500)).state, 'ok');
+  assert.equal((await see(Alfa, a)).place, undefined, 'closed until the end');
+  assert.equal(await finish(a, 90000), 'ended');
+  assert.deepEqual(await raw('select winner_id as v, win_score::float as p, pay::float as pay from rfq_auction_items where id = $1', [a.items[0]]), { v: Alfa.v, p: 27000, pay: 28500 });
+  const mine = await see(Alfa, a), other = await see(Beta, a);
+  assert.deepEqual([mine.won, mine.pay, mine.last], [true, 28500, 27000]); assert.equal(other.pay, undefined);
+  // The quote round of the RFQ carries what is paid: the winner at the second price, everybody else at its own.
+  const q = await db.query(`select vendor_id as v, sum(q.unit_price * l.qty)::float as t from rfq_quotes q join rfq_lines l on l.id = q.rfq_line_id where q.rfq_id = $1 and q.round = (select result_round from rfq_auctions where id = $2) group by 1`, [a.r.id, a.id]);
+  const total = Object.fromEntries(q.rows.map((x) => [x.v, x.t]));
+  assert.deepEqual([total[Alfa.v], total[Beta.v], total[Gama.v]], [28500, 28500, 32000]);
+  assert.equal((await board(a)).items[0].pay, 28500);
+});
+test('Vickrey with one firm: there is no second price, it is paid its own', async () => {
+  const a = await auction({ kind: 'vickrey' }, { prices: [PRICES[0]] });
+  await bid(Alfa, a.items[0], 29000); await finish(a, 90000);
+  assert.deepEqual(await raw('select win_score::float as p, pay::float as pay from rfq_auction_items where id = $1', [a.items[0]]), { p: 29000, pay: 29000 });
+});
+test('elimination: only the firms with the lowest first prices take part; the others are told why', async () => {
+  const r = await quoted(await rfq({ sealed: false }), ...tenders(...PRICES));
+  const id = await call(boss, 'rfq_auction_save', r.id, JSON.stringify({ kind: 'knockout', keep: 3, starts_at: new Date(Date.now() + 60e3).toISOString() }));
+  await assert.rejects(call(boss, 'rfq_auction_ask', id), /more firms than go on/);
+  const a = await auction({ kind: 'knockout', keep: 2 });
+  assert.deepEqual((await db.query(`select vendor_id as v, state, out_note from rfq_auction_firms where auction_id = $1 and state = 'out'`, [a.id])).rows, [{ v: Gama.v, state: 'out', out_note: 'knockout' }]);
+  const gone = await call(Gama.u, 'sp_auction', a.r.id);
+  assert.deepEqual([gone.state, gone.out_note, gone.rules.keep], ['out', 'knockout', 2]);
+  assert.deepEqual(await bid(Gama, a.items[0], 20000), { state: 'no', why: 'out' });
+  assert.equal((await see(Beta, a)).place, 2); assert.equal((await bid(Beta, a.items[0], 29000)).state, 'ok'); assert.equal((await see(Beta, a)).place, 1);
+  await finish(a); assert.deepEqual(await winner(a), { v: Beta.v, p: 29000 });
+  assert.equal((await db.query(`select 1 from rfq_quotes where rfq_id = $1 and vendor_id = $2 and round = (select result_round from rfq_auctions where id = $3)`, [a.r.id, Gama.v, a.id])).rowCount, 0, 'no auction price for a firm that did not take part');
+});
+test('English, then Dutch: the best firms go on; the price rises from below the best price, and the first "yes" wins', async () => {
+  const a = await auction({ kind: 'two_stage', keep: 2, depth: 10, interval_s: 30 });
+  assert.deepEqual(await raw('select keep, depth::float as depth, gap_s from rfq_auctions where id = $1', [a.id]), { keep: 2, depth: 10, gap_s: 120 });
+  assert.equal((await bid(Beta, a.items[0], 28000)).state, 'ok');
+  assert.equal(await finish(a), 'ended');
+  assert.deepEqual(await winner(a), { v: Beta.v, p: 28000 });
+  const c = await raw(`select id, kind, status, number, parent_id, extract(epoch from starts_at - now())::int as wait from rfq_auctions where parent_id = $1`, [a.id]);
+  assert.deepEqual([c.kind, c.status, c.parent_id, c.wait > 100 && c.wait <= 120], ['dutch', 'scheduled', a.id, true]); assert.match(c.number, /-A1-2$/);
+  assert.deepEqual((await db.query('select vendor_id as v from rfq_auction_firms where auction_id = $1 order by 1', [c.id])).rows.map((x) => x.v).sort(), [Alfa.v, Beta.v].sort());
+  assert.deepEqual(await raw('select start_price::float as s, step::float as d, limit_price::float as l from rfq_auction_items where auction_id = $1', [c.id]), { s: 25200, d: 280, l: 27720 });
+  // While the second stage is to come, the first decides nothing yet.
+  assert.equal((await wonBy(a.r.id)).length, 0);
+  assert.equal((await call(Gama.u, 'sp_auction', a.r.id)).number.endsWith('-A1'), true, 'who does not go on sees the first stage');
+  const soon = await call(Alfa.u, 'sp_auction', a.r.id);
+  assert.deepEqual([soon.kind, soon.phase, soon.stage, soon.parent.endsWith('-A1'), !!soon.accepted_at], ['dutch', 'soon', 2, true, true]);
+  const second = { r: a.r, id: c.id, items: [(await raw('select id from rfq_auction_items where auction_id = $1', [c.id])).id] };
+  await pass(c.id, 120 + 65); await call(buyer, 'rfq_auction_tick', c.id);
+  const now = await see(Alfa, second);
+  assert.deepEqual([now.step, now.price], [2, 25760]);
+  assert.deepEqual(await bid(Alfa, second.items[0], null, { saw: 25760 }), { state: 'ok', amount: 25760 });
+  assert.deepEqual(await raw('select status from rfq_auctions where id = $1', [c.id]), { status: 'ended' });
+  assert.deepEqual(await winner(second), { v: Alfa.v, p: 25760 });
+  const won = await wonBy(a.r.id);
+  assert.deepEqual([...new Set(won.map((x) => x.vendor_id))], [Alfa.v]); assert.match(won[0].number, /-A1-2$/);
+});
+test('English, then Dutch: when nobody says yes, the best price of the first stage stands; giving up covers both stages', async () => {
+  const a = await auction({ kind: 'two_stage', interval_s: 30 });
+  await bid(Gama, a.items[0], 27000); await finish(a);
+  const c = await raw(`select id from rfq_auctions where parent_id = $1`, [a.id]);
+  assert.equal((await raw('select count(*)::int n from rfq_auction_firms where auction_id = $1', [c.id])).n, 3);
+  await pass(c.id, 120 + 11 * 30); assert.equal(await call(buyer, 'rfq_auction_tick', c.id), 'ended');
+  assert.deepEqual(await raw('select winner_id as v, win_score::float as p from rfq_auction_items where auction_id = $1', [c.id]), { v: Gama.v, p: 27000 });
+  assert.deepEqual([...new Set((await wonBy(a.r.id)).map((x) => x.vendor_id))], [Gama.v]);
+  await call(boss, 'rfq_auction_give_up', c.id, 'The need was cancelled by the project.', true);
+  assert.equal((await raw('select count(*)::int n from rfq_auctions where rfq_id = $1 and given_up_at is not null', [a.r.id])).n, 2);
+  assert.equal((await wonBy(a.r.id)).length, 0);
+});
+test('open, then closed: the open part ends at a moment nobody can read; the best and the near ones give one last closed price', async () => {
+  const a = await auction({ kind: 'open_sealed', near: 5, keep: 2, random_s: 600, final_s: 300 });
+  const plan = await raw('select ext_max, random_s, final_s, near::float as near from rfq_auctions where id = $1', [a.id]);
+  assert.deepEqual(plan, { ext_max: 0, random_s: 600, final_s: 300, near: 5 });
+  const extra = (await raw('select extra_s from rfq_auction_ends where auction_id = $1', [a.id])).extra_s;
+  assert.ok(extra >= 0 && extra <= 600);
+  await assert.rejects(as(buyer, 'select * from rfq_auction_ends'), /permission denied/);
+  assert.doesNotMatch(JSON.stringify(await board(a)), /extra_s/);
+  await quietly([`update rfq_auction_ends set extra_s = 300 where auction_id = $1`, [a.id]]);
+  await bid(Beta, a.items[0], 29000); await bid(Gama, a.items[0], 29500);
+  await pass(a.id, 1800 + 200);   // 200 seconds after the time on the clock: still open, and nobody is told for how long
+  assert.equal(await call(buyer, 'rfq_auction_tick', a.id), 'live');
+  const open = await call(Alfa.u, 'sp_auction', a.r.id);
+  assert.deepEqual([open.phase, open.left, open.rules.random_s], ['live', 0, 600]);
+  assert.equal((await bid(Alfa, a.items[0], 28900)).state, 'ok');
+  await pass(a.id, 110); assert.equal(await call(buyer, 'rfq_auction_tick', a.id), 'ended');
+  const c = await raw(`select id, kind, duration_s from rfq_auctions where parent_id = $1`, [a.id]);
+  assert.deepEqual([c.kind, c.duration_s], ['sealed', 300]);
+  // Alfa 28,900 leads; Beta at 29,000 is within 5 percent; Gama at 29,500 too.
+  assert.equal((await raw('select count(*)::int n from rfq_auction_firms where auction_id = $1', [c.id])).n, 3);
+  const second = { r: a.r, id: c.id, items: [(await raw('select id from rfq_auction_items where auction_id = $1', [c.id])).id] };
+  await pass(c.id, 125); await call(buyer, 'rfq_auction_tick', c.id);
+  assert.deepEqual(await bid(Beta, second.items[0], 29100), { state: 'no', why: 'high', max: 29000 });
+  assert.equal((await bid(Beta, second.items[0], 28000)).state, 'ok');
+  assert.doesNotMatch(JSON.stringify(await board(second)), /28000/);
+  await pass(c.id, 310); assert.equal(await call(buyer, 'rfq_auction_tick', c.id), 'ended');
+  assert.deepEqual(await winner(second), { v: Beta.v, p: 28000 });
 });

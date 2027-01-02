@@ -1206,6 +1206,7 @@ export const database: Record<string, string> = {
   'The start of the auction is in the past': 'İhalenin başlangıcı geçmişte kalıyor',
   'The auction can start only after the closed quotes have been opened': 'İhale ancak kapalı teklifler açıldıktan sonra başlayabilir',
   'Choose the firms of the auction': 'İhaleye girecek firmaları seçin',
+  'An elimination needs more firms than go on': 'Elemeli ihalede katılan firma sayısı, yarışa kalacak firma sayısından fazla olmalı',
   'The auction % was won by another firm. An award to somebody else needs an approved give-up.': '% numaralı ihaleyi başka bir firma kazandı. İşi başkasına vermek için sonuçtan vazgeçme onayı gerekir.',
   'The auction % decides the price. There is no new price round.': 'Fiyatı % numaralı ihale belirliyor. Yeni fiyat turu açılamaz.',
   'The prices come from the auction %. They cannot be typed over.': 'Fiyatlar % numaralı ihaleden geliyor, elle değiştirilemez.',

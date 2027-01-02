@@ -1,9 +1,14 @@
--- 0190: the electronic auction of an RFQ, first nine types. There is no auction page of its own: an open RFQ goes on as an auction and its last prices come back to the RFQ as a new quote round.
+-- 0190: the electronic auction of an RFQ. There is no auction page of its own: an open RFQ goes on as an auction and its last prices come back to the RFQ as a new quote round.
 --   sealed         one closed price, all opened together          english_price  falling price, the best price is shown
 --   sealed_rounds  closed prices in several rounds               english_rank   falling price, only the own place is shown
 --   two_envelope   technical result first, then the price        english_beat   every new price has to beat the best one
 --   dutch          the price rises by itself, first "yes" wins    traffic_light  falling price, only green, yellow or red is shown
 --   japanese       the price falls by itself, who stays wins
+-- Kinds for special cases, on the same clocks:
+--   vickrey        one closed price; the lowest wins and is paid the second lowest
+--   knockout       English, but only the firms with the lowest first prices take part
+--   two_stage      English, then the best firms in a Dutch second stage that starts below the best price
+--   open_sealed    English with an end nobody knows, then one last closed price from the best firm and those near it
 -- The clock of the database decides. Dutch and Japanese prices are worked out from the clock, so nothing has to run in the background: reading never writes, and the first write after the end records the result.
 -- A bid is never changed or deleted; a wrong one is struck out at the request of its firm. Order: lower price first, equal prices by time.
 -- The result is binding: another winner, or no order at all, needs an approved give-up.
@@ -33,7 +38,7 @@ create table public.rfq_auctions (
   rfq_id        uuid not null references public.rfq(id) on delete cascade,
   no            int not null check (no >= 1),
   number        text not null,                                -- goes on to the order
-  kind          text not null default 'english_rank' check (kind in ('sealed', 'sealed_rounds', 'two_envelope', 'english_price', 'english_rank', 'english_beat', 'traffic_light', 'dutch', 'japanese')),
+  kind          text not null default 'english_rank' check (kind in ('sealed', 'sealed_rounds', 'two_envelope', 'english_price', 'english_rank', 'english_beat', 'traffic_light', 'dutch', 'japanese', 'vickrey', 'knockout', 'two_stage', 'open_sealed')),
   scope         text not null default 'total' check (scope in ('total', 'line', 'lot')),
   status        text not null default 'draft' check (status in ('draft', 'waiting', 'scheduled', 'live', 'between', 'ended', 'cancelled')),   -- between: closed rounds only, the manager decides what comes next
   manager       uuid references auth.users(id) on delete set null,
@@ -59,6 +64,13 @@ create table public.rfq_auctions (
   target_level  int check (target_level between 0 and 7),     -- the level once the target is reached
   yellow        numeric not null default 3 check (yellow > 0 and yellow <= 50),
   proxies       boolean not null default true,                -- a firm may leave its lowest price to the system
+  keep          int check (keep between 2 and 50),            -- elimination: so many firms with the lowest first prices take part. Two stages: so many go on to the second one
+  parent_id     uuid references public.rfq_auctions(id) on delete cascade,   -- the second stage of this auction; it is put on the calendar by the end of the first
+  gap_s         int not null default 120 check (gap_s between 0 and 3600),   -- pause between the two stages
+  depth         numeric check (depth between 1 and 50),       -- English, then Dutch: the Dutch price starts so many percent below the best price
+  near          numeric check (near between 0 and 50),        -- open, then closed: firms within so many percent of the best price give a last closed price
+  random_s      int check (random_s between 60 and 7200),     -- open, then closed: the open part ends at a moment nobody knows, at most so long after the time on the clock
+  final_s       int check (final_s between 60 and 86400),     -- open, then closed: time for the last closed price
   asked_at      timestamptz, asked_by uuid references auth.users(id) on delete set null,
   approved_at   timestamptz, approved_by uuid references auth.users(id) on delete set null,
   reminded_at   timestamptz,                                  -- the firms were reminded of the start
@@ -86,6 +98,7 @@ create table public.rfq_auction_items (
   winner_id   uuid references public.vendors(id),
   win_bid     bigint,
   win_score   numeric(18,4),
+  pay         numeric(18,2),                                 -- Vickrey: the second lowest price, which the winner is paid, in its own currency
   closed_at   timestamptz,
   unique (auction_id, no)
 );
@@ -153,6 +166,14 @@ create table public.rfq_auction_log (
   data        jsonb not null default '{}'
 );
 create index rfq_auction_log_auction on public.rfq_auction_log(auction_id, id);
+-- How long after the time on the clock an open part really ends. Nobody reads this: not the firms, not the buyer.
+create table public.rfq_auction_ends (
+  auction_id  uuid primary key references public.rfq_auctions(id) on delete cascade,
+  org_id      uuid not null references public.organizations(id),
+  extra_s     int not null check (extra_s >= 0)
+);
+select public.core_setup_table('rfq_auction_ends', null, null);
+revoke all on public.rfq_auction_ends from anon, authenticated;
 
 select public.core_setup_table(t, null, null) from unnest(array['rfq_auctions', 'rfq_auction_items', 'rfq_auction_lines', 'rfq_auction_firms', 'rfq_bids', 'rfq_bid_strikes', 'rfq_auction_proxies', 'rfq_auction_log']) t;
 revoke insert, update, delete, truncate on public.rfq_auctions from anon, authenticated;
@@ -169,11 +190,15 @@ $$;
 
 -- ───────────── Clock ─────────────
 create or replace function public.rfq_auction_engine(p_kind text) returns text language sql immutable set search_path = public as $$
-  select case when p_kind like 'english%' or p_kind = 'traffic_light' then 'english' when p_kind in ('dutch', 'japanese') then p_kind else 'sealed' end
+  select case when p_kind like 'english%' or p_kind in ('traffic_light', 'knockout', 'two_stage', 'open_sealed') then 'english' when p_kind in ('dutch', 'japanese') then p_kind else 'sealed' end
 $$;
 -- Seconds the auction has run, without the pauses.
 create or replace function public.rfq_auction_run(a public.rfq_auctions) returns numeric language sql stable set search_path = public as $$
   select greatest(extract(epoch from coalesce(a.paused_at, a.ended_at, now()) - a.starts_at)::numeric - a.paused_s, 0)
+$$;
+-- When an English or closed auction really ends: the time on the clock, and for an open part with a random end what was drawn for it.
+create or replace function public.rfq_auction_end(a public.rfq_auctions) returns timestamptz language sql stable security definer set search_path = public as $$
+  select a.ends_at + coalesce((select e.extra_s from rfq_auction_ends e where e.auction_id = a.id), 0) * interval '1 second'
 $$;
 -- Steps a Dutch price can rise, rounds a Japanese one can fall.
 create or replace function public.rfq_auction_steps(p_engine text, i public.rfq_auction_items) returns int language sql immutable set search_path = public as $$
@@ -222,7 +247,7 @@ begin
   if a.status not in ('scheduled', 'live') then return a.status; end if;
   if now() < a.starts_at then return 'soon'; end if;
   if a.paused_at is not null then return 'paused'; end if;
-  if rfq_auction_engine(a.kind) in ('english', 'sealed') then return case when now() >= a.ends_at then 'closing' else 'live' end; end if;
+  if rfq_auction_engine(a.kind) in ('english', 'sealed') then return case when now() >= rfq_auction_end(a) then 'closing' else 'live' end; end if;
   return case when exists (select 1 from rfq_auction_clock(a) c where not c.over) then 'live' else 'closing' end;
 end $$;
 
@@ -313,6 +338,17 @@ begin
       if q.amount > 0 then insert into rfq_bids(org_id, auction_id, item_id, vendor_id, stage, amount, score, units, made_by, at) values (a.org_id, p_id, i.id, f.vendor_id, 0, q.amount, round(q.amount * r * f.weight, 4), q.units, 'start', a.starts_at); end if;
     end loop;
   end loop;
+  -- Elimination: the firms with the lowest first prices for everything go on. A firm without a first price cannot be compared and is out.
+  if a.kind = 'knockout' then
+    for f in select ko.vendor_id from (
+                select x.vendor_id, t.n = c.n as whole, row_number() over (order by (t.n = c.n) desc, t.total, x.vendor_id) as rn
+                  from rfq_auction_firms x cross join (select count(*) as n from rfq_auction_items where auction_id = p_id) c
+                  cross join lateral (select sum(b.score) as total, count(*) as n from rfq_bids b where b.auction_id = p_id and b.vendor_id = x.vendor_id and b.made_by = 'start') t
+                 where x.auction_id = p_id and x.state = 'in') ko where not ko.whole or ko.rn > coalesce(a.keep, 3) loop
+      update rfq_auction_firms set state = 'out', out_note = 'knockout' where auction_id = p_id and vendor_id = f.vendor_id;
+      perform rfq_auction_note(p_id, 'out', jsonb_build_object('why', 'knockout'), f.vendor_id, null, a.starts_at);
+    end loop;
+  end if;
   update rfq_auctions set status = 'live' where id = p_id;
   perform rfq_auction_note(p_id, 'started', '{}', null, null, a.starts_at);
 end $$;
@@ -324,9 +360,19 @@ begin
   select * into a from rfq_auctions where id = p_id; eng := rfq_auction_engine(a.kind);
   if eng in ('english', 'sealed') then
     update rfq_auction_items i set winner_id = s.vendor_id, win_bid = s.bid_id, win_score = s.score, closed_at = now() from rfq_standing(p_id) s where i.auction_id = p_id and s.item_id = i.id and s.place = 1;
-    fin := case when p_note is null and a.ends_at < now() then a.ends_at else now() end;
+    fin := case when p_note is null and rfq_auction_end(a) < now() then rfq_auction_end(a) else now() end;
+    -- Vickrey: the winner is paid the second lowest price. With one firm only there is no second price, and it is paid its own.
+    if a.kind = 'vickrey' then
+      update rfq_auction_items i set pay = round(coalesce(s2.score, i.win_score) / (f.rate * f.weight), 2)
+        from rfq_auction_firms f, rfq_auction_items j left join rfq_standing(p_id) s2 on s2.item_id = j.id and s2.place = 2
+       where i.auction_id = p_id and i.winner_id is not null and f.auction_id = p_id and f.vendor_id = i.winner_id and j.id = i.id;
+    end if;
   else
     update rfq_auction_items i set winner_id = c.winner, win_bid = c.bid, win_score = c.won_price, closed_at = now() from rfq_auction_clock(a) c where i.auction_id = p_id and c.item_id = i.id and i.closed_at is null and c.winner is not null;
+    -- A second stage nobody accepted: the best price of the first stage stands.
+    if a.parent_id is not null then
+      update rfq_auction_items i set winner_id = o.winner_id, win_score = o.win_score from rfq_auction_items o where o.auction_id = a.parent_id and o.no = i.no and i.auction_id = p_id and i.winner_id is null and o.winner_id is not null;
+    end if;
     fin := now();
   end if;
   update rfq_auction_items set closed_at = now() where auction_id = p_id and closed_at is null;
@@ -334,9 +380,10 @@ begin
   perform set_config('ime.auction', 'yes', true), set_config('ime.may', 'procurement.rfq.change', true);
   insert into rfq_rounds(rfq_id, round_no, org_id, reason_code, note, opened_by) values (a.rfq_id, nx, a.org_id, 'auction', a.number, a.manager);
   insert into rfq_quotes(rfq_id, rfq_line_id, vendor_id, org_id, round, unit_price, currency, lead_days, compliant, remarks, carried_from_round)
-    select a.rfq_id, l.id, s.vendor_id, a.org_id, nx, (s.units->>l.id::text)::numeric, f.currency, o.lead_days, coalesce(o.compliant, true), o.remarks, case when s.made_by = 'start' then o.round end
+    select a.rfq_id, l.id, s.vendor_id, a.org_id, nx, (coalesce(pu.units, s.units)->>l.id::text)::numeric, f.currency, o.lead_days, coalesce(o.compliant, true), o.remarks, case when s.made_by = 'start' then o.round end
       from rfq_standing(p_id) s join rfq_auction_firms f on f.auction_id = p_id and f.vendor_id = s.vendor_id join rfq_auction_lines al on al.item_id = s.item_id join rfq_lines l on l.id = al.rfq_line_id
       join rfq_vendors rv on rv.rfq_id = a.rfq_id and rv.vendor_id = s.vendor_id and rv.tech_result is distinct from 'rejected'
+      left join lateral (select rfq_units(i.id, i.winner_id, i.pay) as units from rfq_auction_items i where i.id = s.item_id and i.winner_id = s.vendor_id and i.pay is not null and i.pay <> s.amount) pu on true
       left join lateral (select x.lead_days, x.compliant, x.remarks, x.round from rfq_quotes x where x.rfq_line_id = l.id and x.vendor_id = s.vendor_id and x.round < nx order by x.round desc limit 1) o on true
      where s.units ? l.id::text;
   get diagnostics n = row_count;
@@ -348,6 +395,37 @@ begin
      from (select distinct x as u from unnest(array[a.manager, a.created_by, a.approved_by]) x where x is not null) t;
 end $$;
 
+-- Two stages: the end of the open part puts the second stage on the calendar. The firms accepted both at the start, so nobody is asked again.
+--   two_stage    the best `keep` firms, Dutch: the price starts `depth` percent below the best price and rises in nine steps to just below it
+--   open_sealed  the best firm and those within `near` percent of it, `keep` at least: one last closed price
+-- Nothing follows with fewer than two firms, or when the manager ended the first stage by hand.
+create or replace function public.rfq_auction_next(p_id uuid) returns uuid language plpgsql security definer set search_path = public as $$
+declare a rfq_auctions; c rfq_auctions; n int; i record; st numeric; it uuid; longest numeric;
+begin
+  select * into a from rfq_auctions where id = p_id;
+  if a.kind not in ('two_stage', 'open_sealed') or a.status <> 'ended' or a.end_note is not null or exists (select 1 from rfq_auctions where parent_id = p_id) then return null; end if;
+  if (select count(distinct s.vendor_id) from rfq_standing(p_id) s) < 2 then return null; end if;
+  select coalesce(max(no), 0) + 1 into n from rfq_auctions where rfq_id = a.rfq_id;
+  insert into rfq_auctions(org_id, rfq_id, no, number, kind, scope, status, manager, currency, note, starts_at, duration_s, interval_s, level, rounds, ext_max, proxies, step_kind, step, big_drop, parent_id, asked_at, asked_by, approved_at, approved_by, created_by)
+    values (a.org_id, a.rfq_id, n, a.number || '-2', case a.kind when 'two_stage' then 'dutch' else 'sealed' end, a.scope, 'scheduled', a.manager, a.currency, a.note, now() + a.gap_s * interval '1 second', coalesce(a.final_s, 300), a.interval_s, 0, 1, 0, false,
+            a.step_kind, a.step, a.big_drop, a.id, a.asked_at, a.asked_by, a.approved_at, a.approved_by, a.created_by) returning * into c;
+  for i in select x.*, s.score as best from rfq_auction_items x join rfq_standing(p_id) s on s.item_id = x.id and s.place = 1 where x.auction_id = p_id order by x.no loop
+    st := greatest(round(i.best * a.depth / 1000, 2), 0.01);
+    insert into rfq_auction_items(org_id, auction_id, no, name, target, start_price, step, limit_price)
+      values (a.org_id, c.id, i.no, i.name, i.target, case when c.kind = 'dutch' then round(i.best, 2) - 10 * st end, case when c.kind = 'dutch' then st end, case when c.kind = 'dutch' then round(i.best, 2) - st end) returning id into it;
+    insert into rfq_auction_lines(auction_id, rfq_line_id, item_id, org_id) select c.id, l.rfq_line_id, it, a.org_id from rfq_auction_lines l where l.item_id = i.id;
+  end loop;
+  insert into rfq_auction_firms(auction_id, vendor_id, org_id, weight, accepted_at, accepted_by)
+    select c.id, f.vendor_id, a.org_id, f.weight, f.accepted_at, f.accepted_by from rfq_auction_firms f
+     where f.auction_id = p_id and f.state = 'in' and exists (select 1 from rfq_standing(p_id) s left join rfq_standing(p_id) b on b.item_id = s.item_id and b.place = 1
+                    where s.vendor_id = f.vendor_id and (s.place <= coalesce(a.keep, 3) or (a.kind = 'open_sealed' and s.score <= b.score * (1 + coalesce(a.near, 10) / 100))));
+  select max(rfq_auction_steps('dutch', x) + 1) * c.interval_s into longest from rfq_auction_items x where x.auction_id = c.id and c.kind = 'dutch';
+  update rfq_auctions set ends_at = starts_at + coalesce(longest, duration_s) * interval '1 second' where id = c.id;
+  perform rfq_auction_note(p_id, 'next_stage', jsonb_build_object('number', c.number, 'starts_at', c.starts_at));
+  perform rfq_auction_note(c.id, 'scheduled', jsonb_build_object('starts_at', c.starts_at, 'stage', 2));
+  return c.id;
+end $$;
+
 -- Writes down what the clock has already decided. Anybody may call it; it can only do what is due.
 -- A few seconds pass before the end is recorded: a bid that arrived in time may still be waiting for its turn.
 create or replace function public.rfq_auction_tick(p_id uuid) returns text language plpgsql security definer set search_path = public as $$
@@ -357,11 +435,11 @@ begin
   if a.id is null then return null; end if;
   if a.status = 'scheduled' then perform rfq_auction_wake(p_id); select * into a from rfq_auctions where id = p_id; end if;
   eng := rfq_auction_engine(a.kind);
-  if a.paused_at is null and rfq_auction_phase(a) = 'closing' and (eng not in ('english', 'sealed') or now() >= a.ends_at + interval '3 seconds') then
+  if a.paused_at is null and rfq_auction_phase(a) = 'closing' and (eng not in ('english', 'sealed') or now() >= rfq_auction_end(a) + interval '3 seconds') then
     if a.kind = 'two_envelope' or (a.kind = 'sealed_rounds' and a.round < a.rounds) then
       update rfq_auctions set status = 'between' where id = p_id; perform rfq_auction_note(p_id, 'round_over', jsonb_build_object('round', a.round), null, null, a.ends_at);
       perform core_tell(a.org_id, a.manager, 'rfq_auction', format('Round %s of the auction %s is over', a.round, a.number), (select title from rfq where id = a.rfq_id), '/app/rfq/' || a.rfq_id || '?sekme=ihale', 'rfq-auction-round:' || a.id || ':' || a.round);
-    else perform rfq_auction_settle(p_id); end if;
+    else perform rfq_auction_settle(p_id); perform rfq_auction_next(p_id); end if;
   end if;
   return (select status from rfq_auctions where id = p_id);
 end $$;
@@ -556,7 +634,7 @@ begin
   perform core_lock('rfq-auction:' || p_rfq);
   select id into a.id from rfq_auctions where rfq_id = p_rfq and status not in ('ended', 'cancelled');
   if a.id is not null then a := rfq_auction_lock(a.id); end if;
-  if a.status in ('live', 'between') or (a.status = 'scheduled' and a.starts_at <= now()) then raise exception 'The auction has started. Its rules cannot be changed any more.'; end if;
+  if a.status in ('live', 'between') or (a.status = 'scheduled' and a.starts_at <= now()) or a.parent_id is not null then raise exception 'The auction has started. Its rules cannot be changed any more.'; end if;
   if exists (select 1 from rfq_auctions where rfq_id = p_rfq and status = 'ended' and given_up_at is null and result_round is not null and exists (select 1 from rfq_auction_items z where z.auction_id = rfq_auctions.id and z.winner_id is not null)) then
     raise exception 'The last auction has decided this RFQ. A new one needs an approved give-up.';
   end if;
@@ -571,10 +649,14 @@ begin
   update rfq_auctions set currency = cur, status = 'draft', asked_at = null, asked_by = null, approved_at = null, approved_by = null,
     kind = coalesce(p->>'kind', kind), scope = coalesce(p->>'scope', scope), note = case when p ? 'note' then nullif(btrim(p->>'note'), '') else note end, manager = coalesce((p->>'manager')::uuid, manager),
     starts_at = case when p ? 'starts_at' then (nullif(p->>'starts_at', ''))::timestamptz else starts_at end, duration_s = coalesce((p->>'duration_s')::int, duration_s),
-    ext_window_s = coalesce((p->>'ext_window_s')::int, ext_window_s), ext_s = coalesce((p->>'ext_s')::int, ext_s), ext_max = coalesce((p->>'ext_max')::int, ext_max),
+    ext_window_s = coalesce((p->>'ext_window_s')::int, ext_window_s), ext_s = coalesce((p->>'ext_s')::int, ext_s), ext_max = case when coalesce(p->>'kind', kind) = 'open_sealed' then 0 else coalesce((p->>'ext_max')::int, ext_max) end,
     step_kind = coalesce(p->>'step_kind', step_kind), step = coalesce((p->>'step')::numeric, step), big_drop = coalesce((p->>'big_drop')::numeric, big_drop),
     interval_s = coalesce((p->>'interval_s')::int, interval_s), rounds = case when coalesce(p->>'kind', kind) = 'sealed_rounds' then coalesce((p->>'rounds')::int, greatest(rounds, 2)) else 1 end, until_none = coalesce((p->>'until_none')::boolean, until_none),
-    level = coalesce((p->>'level')::int, case coalesce(p->>'kind', kind) when 'english_price' then 5 when 'english_beat' then 5 when 'traffic_light' then 1 when 'sealed' then 0 when 'sealed_rounds' then 2 when 'two_envelope' then 0 else 2 end),
+    keep = case when coalesce(p->>'kind', kind) in ('knockout', 'two_stage', 'open_sealed') then coalesce((p->>'keep')::int, keep, 3) end,
+    gap_s = coalesce((p->>'gap_s')::int, gap_s), depth = case when coalesce(p->>'kind', kind) = 'two_stage' then coalesce((p->>'depth')::numeric, depth, 10) end,
+    near = case when coalesce(p->>'kind', kind) = 'open_sealed' then coalesce((p->>'near')::numeric, near, 10) end, random_s = case when coalesce(p->>'kind', kind) = 'open_sealed' then coalesce((p->>'random_s')::int, random_s, 600) end,
+    final_s = case when coalesce(p->>'kind', kind) = 'open_sealed' then coalesce((p->>'final_s')::int, final_s, 300) end,
+    level = coalesce((p->>'level')::int, case coalesce(p->>'kind', kind) when 'english_price' then 5 when 'english_beat' then 5 when 'traffic_light' then 1 when 'sealed' then 0 when 'vickrey' then 0 when 'sealed_rounds' then 2 when 'two_envelope' then 0 else 2 end),
     target_level = case when p ? 'target_level' then (nullif(p->>'target_level', ''))::int else target_level end, yellow = coalesce((p->>'yellow')::numeric, yellow), proxies = coalesce((p->>'proxies')::boolean, proxies)
    where id = a.id returning * into a;
   if not exists (select 1 from org_members where user_id = a.manager and org_id = a.org_id and status = 'active') then raise exception 'The auction manager must be a colleague with an active account'; end if;
@@ -639,10 +721,13 @@ begin
   if a.starts_at < now() - interval '1 minute' then raise exception 'The start of the auction is in the past'; end if;
   if rfq_is_sealed(a.rfq_id) and rfq_closes(a.rfq_id) > a.starts_at then raise exception 'The auction can start only after the closed quotes have been opened'; end if;
   if not exists (select 1 from rfq_auction_firms where auction_id = p_id and state = 'in') then raise exception 'Choose the firms of the auction'; end if;
+  if a.kind = 'knockout' and (select count(*) from rfq_auction_firms where auction_id = p_id and state = 'in') <= a.keep then raise exception 'An elimination needs more firms than go on'; end if;
   select max(case eng when 'dutch' then rfq_auction_steps(eng, i) + 1 when 'japanese' then rfq_auction_steps(eng, i) end) * a.interval_s into longest from rfq_auction_items i where i.auction_id = p_id;
   update rfq_auctions set status = 'scheduled', approved_at = now(), approved_by = auth.uid(), starts_at = greatest(starts_at, now()), ends_at = greatest(starts_at, now()) + coalesce(longest, duration_s) * interval '1 second',
          paused_at = null, paused_s = 0, ext_count = 0, round = 1, reminded_at = null where id = p_id returning * into a;
   update rfq_invites i set sent_at = coalesce(i.sent_at, now()), invited_by = coalesce(i.invited_by, auth.uid()) from rfq_auction_firms f where f.auction_id = p_id and f.state = 'in' and i.rfq_id = a.rfq_id and i.vendor_id = f.vendor_id;
+  delete from rfq_auction_ends where auction_id = p_id;
+  if a.kind = 'open_sealed' then insert into rfq_auction_ends(auction_id, org_id, extra_s) values (p_id, a.org_id, floor(random() * (a.random_s + 1))::int); end if;
   perform rfq_auction_note(p_id, 'scheduled', jsonb_build_object('starts_at', a.starts_at));
   return rfq_auction_mails(p_id);
 end $$;
@@ -815,6 +900,8 @@ begin
   if length(btrim(coalesce(p_note, a.give_up_note, ''))) < 10 then raise exception 'Write the reason in at least 10 letters'; end if;
   if may then
     update rfq_auctions set given_up_at = now(), given_up_by = auth.uid(), give_up_note = left(btrim(coalesce(nullif(btrim(p_note), ''), give_up_note)), 1000) where id = p_id; perform rfq_auction_note(p_id, 'given_up', jsonb_build_object('note', p_note));
+    -- the two stages of one auction stand or fall together
+    update rfq_auctions set given_up_at = now(), given_up_by = auth.uid(), give_up_note = left(btrim(coalesce(nullif(btrim(p_note), ''), a.give_up_note)), 1000) where (id = a.parent_id or parent_id = p_id) and status = 'ended' and given_up_at is null;
     perform core_tell(a.org_id, coalesce(a.give_up_asked_by, a.manager), 'rfq_auction', format('The result of the auction %s has been given up', a.number), r.title, '/app/rfq/' || r.id || '?sekme=ihale', 'rfq-give-up-yes:' || p_id);
     return jsonb_build_object('state', 'given_up', 'mails', rfq_auction_mails(p_id, 'won'));
   end if;
@@ -873,6 +960,7 @@ begin
         'history', (select jsonb_agg(jsonb_build_object('at', b.at, 'amount', round(b.score / fac, 2)) order by b.id) from rfq_bids b where b.auction_id = a.id and b.item_id = i.id and (upto is null or b.stage <= upto))); end if;
       if a.status = 'ended' then o := o || jsonb_build_object('won', coalesce(i.winner_id = w.vendor, false)); end if;
     end if;
+    if a.status = 'ended' and i.pay is not null and i.winner_id = w.vendor then o := o || jsonb_build_object('won', true, 'pay', i.pay); end if;
     if not w.looking then
       select p.lowest, p.set_at into px from rfq_auction_proxies p where p.item_id = i.id and p.vendor_id = w.vendor;
       if px.lowest is not null then o := o || jsonb_build_object('auto', px.lowest); end if;
@@ -883,8 +971,9 @@ begin
     'left', case when a.status = 'live' and eng in ('english', 'sealed') then greatest(extract(epoch from a.ends_at - coalesce(a.paused_at, now())), 0) end,
     'looking', w.looking, 'currency', coalesce(f.currency, (select q.currency from rfq_quotes q where q.rfq_id = p_rfq and q.vendor_id = w.vendor and q.unit_price is not null order by q.round desc limit 1), a.currency), 'weight', nullif(f.weight, 1), 'state', f.state, 'out_note', f.out_note, 'accepted_at', f.accepted_at, 'level', a.level,
     'due', a.status in ('scheduled', 'live') and ((a.status = 'scheduled' and ph <> 'soon') or ph = 'closing'),   -- the page then calls rfq_auction_tick()
-    'rules', jsonb_build_object('duration_s', a.duration_s, 'ext_window_s', a.ext_window_s, 'ext_s', a.ext_s, 'ext_max', a.ext_max, 'ext_count', a.ext_count, 'step_kind', a.step_kind, 'step', case when a.step_kind = 'amount' then round(a.step / fac, 2) else a.step end, 'big_drop', a.big_drop, 'interval_s', a.interval_s, 'round', a.round, 'rounds', a.rounds, 'until_none', a.until_none, 'proxies', a.proxies and eng = 'english', 'note', a.note),
-    'manager', (select btrim(concat_ws(' ', first_name, last_name)) from profiles where id = a.manager), 'end_note', case when a.status in ('ended', 'cancelled') then nullif(a.end_note, '') end, 'given_up', case when a.given_up_at is not null then true end, 'items', items,
+    'rules', jsonb_build_object('duration_s', a.duration_s, 'ext_window_s', a.ext_window_s, 'ext_s', a.ext_s, 'ext_max', a.ext_max, 'ext_count', a.ext_count, 'step_kind', a.step_kind, 'step', case when a.step_kind = 'amount' then round(a.step / fac, 2) else a.step end, 'big_drop', a.big_drop, 'interval_s', a.interval_s, 'round', a.round, 'rounds', a.rounds, 'until_none', a.until_none, 'proxies', a.proxies and eng = 'english', 'keep', a.keep, 'depth', a.depth, 'near', a.near, 'random_s', a.random_s, 'final_s', a.final_s, 'gap_s', case when a.kind in ('two_stage', 'open_sealed') then a.gap_s end, 'note', a.note),
+    'manager', (select btrim(concat_ws(' ', first_name, last_name)) from profiles where id = a.manager), 'end_note', case when a.status in ('ended', 'cancelled') then nullif(a.end_note, '') end, 'given_up', case when a.given_up_at is not null then true end, 'items', items, 'stage', case when a.parent_id is not null then 2 end, 'parent', (select x.number from rfq_auctions x where x.id = a.parent_id),
+    'next', (select jsonb_build_object('number', x.number, 'starts_at', x.starts_at) from rfq_auctions x where x.parent_id = a.id and x.status <> 'cancelled'),
     'said', (select jsonb_strip_nulls(jsonb_build_object('what', g.what, 'note', g.data->>'note', 'seconds', g.data->'seconds', 'at', g.at)) from rfq_auction_log g where g.auction_id = a.id
               and (g.what = 'paused' and ph = 'paused' or g.what = 'longer' and ph in ('soon', 'live') and g.at > now() - interval '15 minutes') order by g.id desc limit 1)));
 end $$;
@@ -923,9 +1012,10 @@ begin
   eng := rfq_auction_engine(a.kind); ph := rfq_auction_phase(a); upto := rfq_auction_upto(a); live := a.status <> 'ended';
   select q.number, q.title, q.status, q.project_id into r from rfq q where q.id = a.rfq_id;
   return jsonb_build_object('auction', to_jsonb(a) - 'org_id', 'engine', eng, 'phase', ph, 'now', clock_timestamp(), 'left', case when a.status = 'live' and eng in ('english', 'sealed') then greatest(extract(epoch from a.ends_at - coalesce(a.paused_at, now())), 0) end, 'rfq', to_jsonb(r),
-    'due', a.status in ('scheduled', 'live') and ((a.status = 'scheduled' and ph <> 'soon') or ph = 'closing'), 'hidden', upto is not null,
+    'due', a.status in ('scheduled', 'live') and ((a.status = 'scheduled' and ph <> 'soon') or ph = 'closing'), 'hidden', upto is not null, 'parent', (select x.number from rfq_auctions x where x.id = a.parent_id),
+    'next', (select jsonb_build_object('id', x.id, 'number', x.number, 'starts_at', x.starts_at, 'status', x.status) from rfq_auctions x where x.parent_id = a.id and x.status <> 'cancelled'),
     'mine', a.manager = auth.uid() or has_perm(a.org_id, 'procurement.auctions.start', null, r.project_id), 'manager', (select btrim(concat_ws(' ', first_name, last_name)) from profiles where id = a.manager),
-    'items', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', i.id, 'no', i.no, 'name', i.name, 'lines', (select jsonb_agg(l.rfq_line_id) from rfq_auction_lines l where l.item_id = i.id), 'start', i.start_price, 'step', i.step, 'limit', i.limit_price, 'target', i.target, 'winner', i.winner_id, 'win_score', i.win_score,
+    'items', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', i.id, 'no', i.no, 'name', i.name, 'lines', (select jsonb_agg(l.rfq_line_id) from rfq_auction_lines l where l.item_id = i.id), 'start', i.start_price, 'step', i.step, 'limit', i.limit_price, 'target', i.target, 'winner', i.winner_id, 'win_score', i.win_score, 'pay', (select round(i.pay * f.rate * f.weight, 2) from rfq_auction_firms f where f.auction_id = a.id and f.vendor_id = i.winner_id),
         'first_best', (select min(b.score) from rfq_bids b where b.auction_id = a.id and b.item_id = i.id and b.made_by = 'start'), 'k', c.k, 'price', c.price, 'next_in', c.next_in, 'over', c.over, 'inside', c.inside)) order by i.no)
        from rfq_auction_items i left join rfq_auction_clock(a) c on c.item_id = i.id where i.auction_id = a.id),
     'firms', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('vendor', f.vendor_id, 'name', v.name, 'sample', nullif(v.sample, false), 'tech', nullif(rv.tech_result, 'pending'), 'currency', coalesce(f.currency, case when not shut then (select q.currency from rfq_quotes q where q.rfq_id = a.rfq_id and q.vendor_id = f.vendor_id and q.unit_price is not null order by q.round desc limit 1) end),
@@ -975,7 +1065,8 @@ create trigger w6_auction before update of status, bid_close_at, due_date, seale
 create or replace function public.rfq_auction_won(p_rfq uuid) returns table(rfq_line_id uuid, vendor_id uuid, auction_id uuid, number text) language sql stable security definer set search_path = public as $$
   select distinct on (l.rfq_line_id) l.rfq_line_id, i.winner_id, a.id, a.number
     from rfq_auctions a join rfq_auction_items i on i.auction_id = a.id and i.winner_id is not null join rfq_auction_lines l on l.item_id = i.id
-   where a.rfq_id = p_rfq and a.status = 'ended' and a.given_up_at is null and a.org_id = current_org() and is_active() and not core_is_external() order by l.rfq_line_id, a.no desc
+   where a.rfq_id = p_rfq and a.status = 'ended' and a.given_up_at is null and a.org_id = current_org() and is_active() and not core_is_external()
+     and not exists (select 1 from rfq_auctions c where c.parent_id = a.id and c.status in ('scheduled', 'live', 'between')) order by l.rfq_line_id, a.no desc
 $$;
 
 -- From the result to the award in one step: every line goes to the winner of its auction, lines without an auction keep their award, and every firm that quoted gets its decision with the reason.
@@ -1137,7 +1228,7 @@ begin
 end $$;
 
 -- ───────────── Who may call what ─────────────
-revoke all on function public.rfq_bid_keep(), public.core_people_who(uuid, text, uuid), public.rfq_auction_engine(text), public.rfq_auction_run(public.rfq_auctions), public.rfq_auction_steps(text, public.rfq_auction_items), public.rfq_auction_clock(public.rfq_auctions), public.rfq_auction_phase(public.rfq_auctions),
+revoke all on function public.rfq_bid_keep(), public.core_people_who(uuid, text, uuid), public.rfq_auction_engine(text), public.rfq_auction_run(public.rfq_auctions), public.rfq_auction_steps(text, public.rfq_auction_items), public.rfq_auction_end(public.rfq_auctions), public.rfq_auction_next(uuid), public.rfq_auction_clock(public.rfq_auctions), public.rfq_auction_phase(public.rfq_auctions),
   public.rfq_standing(uuid, int), public.rfq_auction_upto(public.rfq_auctions), public.rfq_start_price(uuid, uuid), public.rfq_units(uuid, uuid, numeric), public.rfq_next_top(public.rfq_auctions, public.rfq_auction_items, public.rfq_auction_firms), public.rfq_auction_note(uuid, text, jsonb, uuid, uuid, timestamptz), public.rfq_auction_lock(uuid), public.rfq_auction_wake(uuid),
   public.rfq_auction_settle(uuid, text), public.rfq_auction_due(), public.rfq_auction_duel(uuid, uuid), public.rfq_bid_put(uuid, uuid, numeric, jsonb, boolean, numeric, text, text), public.rfq_auction_after(uuid, uuid, boolean), public.sp_bidder(uuid), public.rfq_auction_schedule(uuid), public.rfq_auction_mails(uuid, text), public.rfq_auction_remind_due(), public.sp_auction_brief(uuid, uuid), public.rfq_hold(uuid), public.rfq_auction_guard(), public.rfq_usd(text, date) from public, anon, authenticated;
 revoke all on function public.rfq_auction_tick(uuid), public.sp_bid(uuid, numeric, jsonb, boolean, numeric), public.sp_auction_accept(uuid, boolean), public.sp_auto(uuid, numeric), public.sp_take_back(uuid, int, text), public.sp_leave(uuid), public.rfq_auction_save(uuid, jsonb), public.rfq_auction_ask(uuid), public.rfq_auction_approve(uuid, boolean, text),
