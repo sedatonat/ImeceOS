@@ -711,4 +711,6 @@ export const rfqAuction: Record<string, string> = {
   'Smallest increase {p}': 'En küçük artış {p}',
   'It is binding. You can correct it until the round ends.': 'Bağlayıcıdır. Tur bitene kadar düzeltebilirsiniz.',
   'We take it': 'Alıyoruz',
+  'The auction {no} is a sale: the highest price wins and no order is written.': '{no} bir satış ihalesi: en yüksek fiyatı veren alır, sipariş açılmaz.',
+  'Order {no}': 'Sipariş {no}',
 };
