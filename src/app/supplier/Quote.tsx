@@ -4,8 +4,8 @@ import { useRouter } from 'next/navigation';
 import { Check, ChevronDown, Loader2 } from 'lucide-react';
 import DateField from '@/components/DateField';
 import { dbMessage } from '@/lib/db-message';
-import { fmtNum, fmtTime } from '@/lib/format';
-import { notNumber, numberInput, parseNumber } from '@/lib/number';
+import { fmtNum, fmtTime, decimalInput } from '@/lib/format';
+import { notNumber, parseNumber } from '@/lib/number';
 import { createClient } from '@/lib/supabase/client';
 import { money, type OneRfq, type QuoteBody } from '@/lib/supplier';
 import { tx } from '@/lib/tx';
@@ -15,7 +15,7 @@ const CURRENCIES = ['TRY', 'EUR', 'USD', 'GBP'];
 
 const rowsOf = (r: OneRfq, b: QuoteBody | null, again: boolean): Record<string, Row> => Object.fromEntries(r.lines.map((l) => {
   const q = b?.lines.find((x) => x.id === l.id), price = q?.price ?? (again && !b ? l.last : undefined);
-  return [l.id, { price: numberInput(price), free: !!q?.free, lead: q?.lead_days == null ? '' : String(q.lead_days), note: q?.note ?? '' }];
+  return [l.id, { price: decimalInput(price), free: !!q?.free, lead: q?.lead_days == null ? '' : String(q.lead_days), note: q?.note ?? '' }];
 }));
 
 /** The prices of the firm. Everything typed is kept by itself; nobody sees it before "Send". Until the closing time a sent quote can be replaced. */

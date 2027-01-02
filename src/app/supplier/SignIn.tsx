@@ -33,7 +33,7 @@ export default function SignIn({ email: given = '', next = '/supplier' }: { emai
     <form onSubmit={(e) => { e.preventDefault(); if (code.length >= 6) void enter(code); }} className="space-y-4">
       <p className="flex gap-3 rounded-lg bg-surface-2 p-3"><MailCheck size={20} aria-hidden className="mt-0.5 shrink-0" /><span>{tx('We sent a code to {email}. Type it here, or press the link in the e-mail.', { email: email.trim() })}</span></p>
       <div><label className="label" htmlFor="code">{tx('Code from the e-mail')}</label>
-        <input ref={box} id="code" className="input h-14 text-center text-[26px] font-semibold tabular-nums tracking-[0.3em]" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code}
+        <input ref={box} id="code" className="input h-14 text-center text-[26px] font-semibold tabular-nums tracking-[0.3em]" data-code inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code}
           onChange={(e) => { const v = e.target.value.replace(/\D/g, ''); setCode(v); if (v.length === 6 && !busy) void enter(v); }} /></div>
       {error && <p role="alert" className="text-danger">{error}</p>}
       <button className="btn-gold min-h-[46px] w-full" disabled={busy || code.length < 6}>{busy ? tx('Checking…') : tx('Sign in')}</button>

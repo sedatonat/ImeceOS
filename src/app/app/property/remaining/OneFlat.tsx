@@ -14,14 +14,14 @@ export default function OneFlat({ units, goal, goalRate, bareRate, left, currenc
   return (
     <div className="space-y-3 text-[13px]">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
-        <Field label={tx('Which one?')}><select value={unit.id} onChange={(e) => { setId(e.target.value); setPrice(null); }} className="input">{units.map((u) => <option key={u.id} value={u.id}>{u.name} · {fmtNum(u.list, 0)}</option>)}</select></Field>
-        <Field label={tx('The buyer offers ({c})', { c: currency })}><AmountInput value={price} onChange={setPrice} placeholder={fmtNum(low, 0)} aria-label={tx('The buyer offers ({c})', { c: currency })} /></Field>
+        <Field label={tx('Which one?')}><select value={unit.id} onChange={(e) => { setId(e.target.value); setPrice(null); }} className="input">{units.map((u) => <option key={u.id} value={u.id}>{u.name} · {fmtNum(u.list)}</option>)}</select></Field>
+        <Field label={tx('The buyer offers ({c})', { c: currency })}><AmountInput value={price} onChange={setPrice} placeholder={fmtNum(low)} aria-label={tx('The buyer offers ({c})', { c: currency })} /></Field>
       </div>
-      <p className="text-muted">{tx('Lowest price {a}, without any profit {b}.', { a: fmtNum(low, 0), b: fmtNum(bare, 0) })}</p>
+      <p className="text-muted">{tx('Lowest price {a}, without any profit {b}.', { a: fmtNum(low), b: fmtNum(bare) })}</p>
       {r && <p aria-live="polite" className={`rounded-lg border px-3 py-2 ${price! < bare ? 'border-danger/40 bg-danger/10' : price! < low ? 'border-warn/40 bg-warn/10' : 'border-ok/40 bg-ok/10'}`}>
-        {r.rate === null ? (r.rest > 0.5 ? tx('It is the last one: {a} would be missing.', { a: `${fmtNum(r.rest, 0)} ${currency}` }) : tx('It is the last one, and the target is reached.'))
+        {r.rate === null ? (r.rest > 0.5 ? tx('It is the last one: {a} would be missing.', { a: `${fmtNum(r.rest)} ${currency}` }) : tx('It is the last one, and the target is reached.'))
           : r.rest <= 0 ? tx('With this sale the target is reached. The others can go for any price.')
-            : more > 0.5 ? tx('The others then have to bring {a} more: {p} of their list prices instead of {q}.', { a: `${fmtNum(more, 0)} ${currency}`, p: pctText(fmtNum(r.rate * 100, 1)), q: pctText(fmtNum(goalRate * 100, 1)) })
+            : more > 0.5 ? tx('The others then have to bring {a} more: {p} of their list prices instead of {q}.', { a: `${fmtNum(more)} ${currency}`, p: pctText(fmtNum(r.rate * 100, 1)), q: pctText(fmtNum(goalRate * 100, 1)) })
               : tx('The others may then go for {p} of their list prices.', { p: pctText(fmtNum(r.rate * 100, 1)) })}</p>}
     </div>
   );

@@ -7,8 +7,7 @@ import { MASTERS, REFS } from '@/lib/master';
 import { SHEETS } from '@/lib/sheet';
 import { saveMaster, deleteMaster, deleteMaterials, assignGroups, removeFromGroup, uploadSheet, uploadTemplateFile } from './actions';
 import { Field, Section, Select, May } from '@/components/ui';
-import { fmtDay, fmtNum } from '@/lib/format';
-import { numberInput } from '@/lib/number';
+import { fmtDay, fmtNum, figureInput, figureMode } from '@/lib/format';
 import { tx } from '@/lib/tx';
 import DeleteButton from '@/components/DeleteButton';
 import { findWords } from '@/lib/find-words';
@@ -79,7 +78,7 @@ export default async function AnaVeri(props: { searchParams: Promise<{ t?: strin
           : fd.type === 'image' ? <span className="flex items-center gap-2">{v && <img src={v} alt={fd.label} className="h-8 w-8 object-contain" />}<input type="file" name={fd.key} accept="image/png,image/jpeg,image/webp,image/gif" className="min-w-0 text-[12px]" /></span>
           : fd.type === 'area' ? <textarea name={fd.key} defaultValue={v ?? ''} rows={3} className="input" />
           : o ? <Select name={fd.key} defaultValue={v ?? ''} className="input"><option value="">—</option>{o.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
-          : <input name={fd.key} defaultValue={fd.type === 'num' ? numberInput(v) : v ?? ''} inputMode={fd.type === 'num' ? 'decimal' : undefined} required={fd.required} className="input" />}
+          : <input name={fd.key} defaultValue={fd.type === 'num' ? figureInput(fd.key, v) : v ?? ''} inputMode={fd.type === 'num' ? figureMode(fd.key) : undefined} required={fd.required} className="input" />}
       </Field>);
   };
   return (

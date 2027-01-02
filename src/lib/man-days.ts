@@ -29,7 +29,7 @@ export const oddDays = (days: ManDay[]) => days.flatMap((d) => (d.sheet !== null
 /** Text for the firm: what we counted, and the days whose names we ask for. */
 export function askNames(o: { firm: string; site: string; month: string; m: ManMonth; odd: ReturnType<typeof oddDays> }): string {
   const { m } = o, out = [tx('To {firm}', { firm: o.firm }), '', tx('Subject: man-days of {month}, {site}', { month: o.month, site: o.site }), '',
-    m.claim === null ? tx('Our timesheets show {n} man-days for your people in this month.', { n: fmtNum(m.sheet, 0) }) : tx('Your list shows {a} man-days for this month, our timesheets show {b}.', { a: fmtNum(m.claim, 1), b: fmtNum(m.sheet, 0) })];
+    m.claim === null ? tx('Our timesheets show {n} man-days for your people in this month.', { n: fmtNum(m.sheet) }) : tx('Your list shows {a} man-days for this month, our timesheets show {b}.', { a: fmtNum(m.claim, 1), b: fmtNum(m.sheet) })];
   if (m.gate !== null && m.sheet_gate !== null) out.push(tx('On the {d} days with a gate count, {a} people came in; the timesheets of the same days hold {b}.', { d: m.gate_days, a: fmtNum(m.gate, 0), b: fmtNum(m.sheet_gate, 0) }));
   if (o.odd.length) out.push('', tx('The counts are furthest apart on these days:'), ...o.odd.slice(0, 8).map((d) => `- ${fmtDay(d.day)}: ${tx('timesheet {a}, gate {b}', { a: d.sheet!, b: d.gate! })}`));
   out.push('', m.claim === null ? tx('Please send us your own list, with the names of each day.') : tx('Please send us the names of each day, so that we can settle the month together.'));

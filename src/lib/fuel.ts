@@ -27,13 +27,13 @@ export function machineState(m: Machine): MachineState {
   if (m.norm === null) return 'norm';
   return m.norm > 0 && m.litres === 0 && m.work_hours >= 40 ? 'blank' : 'ok';
 }
-const lt = (n: number) => `${fmtNum(n, 0)} l`;
+const lt = (n: number) => `${fmtNum(n)} l`;
 export function machineText(m: Machine): string {
   const s = machineState(m), rate = perHour(m);
   if (s === 'idle') return tx('{q} on {n} days without a working hour', { q: lt(m.idle_litres), n: m.idle_days });
   if (s === 'over') return tx('{q} above the norm', { q: lt(overNorm(m)) });
   if (s === 'full') return tx('filled with {q}, its tank holds {t}', { q: lt(m.biggest), t: lt(m.tank_lt ?? 0) });
-  if (s === 'blank') return tx('worked {n} hours, nobody wrote fuel', { n: fmtNum(m.work_hours, 0) });
+  if (s === 'blank') return tx('worked {n} hours, nobody wrote fuel', { n: fmtNum(m.work_hours) });
   if (s === 'norm') return tx('nothing to compare with');
   return rate === null ? tx('too few hours to judge') : tx('inside the norm');
 }

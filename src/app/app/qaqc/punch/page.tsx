@@ -1,7 +1,7 @@
 import { canWrite } from '@/lib/rights';
 import MoreRows from '@/components/MoreRows';
 import { firstRows } from '@/lib/first-rows';
-import { tx, uiLocale, sys } from '@/lib/tx';
+import { tx, sys } from '@/lib/tx';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { requireActive } from '@/lib/session';
@@ -9,8 +9,7 @@ import { Pill, Props, SidePanel, StatusTabs, MoreFields, Select, May } from '@/c
 import { DISC, PUNCH_CAT, PUNCH_NEXT, PUNCH_OPEN, PUNCH_STATUS, QC, ballInCourt, discLabel, today } from '@/lib/qaqc';
 import { Cat, Chips, Empty, F, Head, LocSelect, NotInstalled, PersonSelect, VendorSelect, lookups, systemScope } from '../ui';
 import { createPunch, deductPunch, movePunch, ncrFromPunch } from '../actions';
-import { fmtDay, fmtDateTimeS } from '@/lib/format';
-import { numberInput } from '@/lib/number';
+import { fmtDay, fmtDateTimeS, fmtMoney, amountInput } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -139,7 +138,7 @@ export default async function Punch(props: { searchParams: Promise<{ all?: strin
             <Props rows={[
               [tx('Site location'), L.loc[cur.location_id] ? <Link href={`${QC}/loc/${cur.location_id}`} className="text-gold">{L.loc[cur.location_id].code} · {L.loc[cur.location_id].name}</Link> : cur.location_text],
               [tx('Subsystem'), L.sys[cur.system_id]?.code], [tx('Company'), L.vn[cur.vendor_id]], [tx('Fixer'), L.who[cur.assignee_id]], [tx('Punch manager'), L.who[cur.manager_id]], [tx('Approver'), L.who[cur.approver_id]],
-              [tx('Target date'), cur.due_date && fmtDay(cur.due_date)], [tx('Root cause'), (rc ?? []).find((r: any) => r.code === cur.root_cause)?.name], [tx('Cost'), cur.cost_est ? `${Number(cur.cost_est).toLocaleString(uiLocale())} ${cur.currency}${cur.backcharge ? ' · back-charge' : ''}` : null],
+              [tx('Target date'), cur.due_date && fmtDay(cur.due_date)], [tx('Root cause'), (rc ?? []).find((r: any) => r.code === cur.root_cause)?.name], [tx('Cost'), cur.cost_est ? `${fmtMoney(cur.cost_est)} ${cur.currency}${cur.backcharge ? ' · back-charge' : ''}` : null],
               [tx('Source'), cur.inspection_id ? tx('Inspection checklist') : tx('Work site')], [tx('Opened by'), L.who[cur.created_by]], [tx('Ready for check'), cur.ready_at && fmtDateTimeS(cur.ready_at)], [tx('Closed on'), cur.closed_at ? `${fmtDay(cur.closed_at)} · ${L.who[cur.closed_by] ?? ''}` : null],
             ]} />
             <May write={may('qc_punch')}><form action={movePunch.bind(null, cur.number)} className="card space-y-2 p-3"><input type="hidden" name="back" value={keep({ id: cur.number })} /><input type="hidden" name="deduct_form" value="1" />
@@ -147,15 +146,15 @@ export default async function Punch(props: { searchParams: Promise<{ all?: strin
               <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="backcharge" defaultChecked={cur.backcharge} className="h-4 w-4" />{' '}{tx('Charge to company (back-charge)')}</label>
               <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="deduct" defaultChecked={cur.deduct} className="h-4 w-4" />{' '}{tx('Deduct from progress payment')}</label>
               <div className="grid grid-cols-2 gap-2">
-                <F l={tx('Estimated cost')}><input name="cost_est" defaultValue={numberInput(cur.cost_est)} inputMode="decimal" className="input" /></F>
-                <F l={tx('Deduction amount')}><input name="deduct_amount" defaultValue={numberInput(cur.deduct_amount)} inputMode="decimal" placeholder={tx('cost if empty')} className="input" /></F>
+                <F l={tx('Estimated cost')}><input name="cost_est" defaultValue={amountInput(cur.cost_est, 6)} inputMode="decimal" className="input" /></F>
+                <F l={tx('Deduction amount')}><input name="deduct_amount" defaultValue={amountInput(cur.deduct_amount, 6)} inputMode="decimal" placeholder={tx('cost if empty')} className="input" /></F>
                 <F l={tx('Subcontract (PO)')} className="col-span-2"><Select name="po_id" defaultValue={cur.po_id ?? ''} className="input"><option value="">—</option>{(myPos.length ? myPos : pos ?? []).map((o: any) => <option key={o.id} value={o.id}>{o.number} · {o.title}</option>)}</Select></F>
               </div>
               <button className="btn-ghost" disabled={!!cur.hakedis_id}>{tx('Save')}</button>
             </form></May>
             {cur.deduct && cur.backcharge && (cur.hakedis_id ? (
               <May write={may('@quality')}><form action={deductPunch.bind(null, cur.number)} className="flex items-center gap-2 rounded-lg border border-ok/50 bg-ok/10 px-3 py-2 text-[13px]"><input type="hidden" name="undo" value="1" />
-                <span className="flex-1">{tx('Deducted from progress payment:')}{' '}{Number(cur.deduct_amount).toLocaleString(uiLocale())} {cur.currency} · {fmtDay(cur.deducted_at)}</span>
+                <span className="flex-1">{tx('Deducted from progress payment:')}{' '}{fmtMoney(cur.deduct_amount)} {cur.currency} · {fmtDay(cur.deducted_at)}</span>
                 <Link href={`/app/cost/progress-payments/${cur.hakedis_id}`} className="text-[12px] text-gold">{tx('Progress payment →')}</Link><button className="text-[12px] text-muted hover:text-danger">{tx('Undo')}</button></form></May>
             ) : (
               <May write={may('@quality')}><form action={deductPunch.bind(null, cur.number)} className="flex flex-wrap items-end gap-2">

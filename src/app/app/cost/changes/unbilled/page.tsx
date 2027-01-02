@@ -12,7 +12,7 @@ import { PageTitle } from '../../../supply-chain/PageTitle';
 type Row = { kind: 'billing' | 'agree'; id: string; event_id: string; project_id: string; contract_id: string; number: string; title: string; who: string | null; currency: string; amount: number; done: number; since: string; state: string };
 const STATE = L({ no_line: 'Not in the contract lines', not_billed: 'Never billed', partly: 'Partly billed', none: 'Client was not asked', draft: 'Request not sent', submitted: 'Client has not answered', rejected: 'Client turned it down' }) as Record<string, string>;
 const TONE: Record<string, Tone> = { no_line: 'danger', not_billed: 'warn', partly: 'gold', none: 'danger', draft: 'danger', submitted: 'warn', rejected: 'danger' };
-const sums = (list: Row[]) => { const by = new Map<string, number>(); for (const r of list) by.set(r.currency, (by.get(r.currency) ?? 0) + r.amount - r.done); return [...by].sort((a, b) => b[1] - a[1]).map(([c, n]) => `${fmtNum(n, 0)} ${c}`).join(' + ') || '—'; };
+const sums = (list: Row[]) => { const by = new Map<string, number>(); for (const r of list) by.set(r.currency, (by.get(r.currency) ?? 0) + r.amount - r.done); return [...by].sort((a, b) => b[1] - a[1]).map(([c, n]) => `${fmtNum(n)} ${c}`).join(' + ') || '—'; };
 
 /** Extra work that was agreed or already costs money, and has not reached a progress payment. */
 export default async function Unbilled(props: { searchParams: Promise<{ p?: string }> }) {
@@ -27,7 +27,7 @@ export default async function Unbilled(props: { searchParams: Promise<{ p?: stri
   const List = ({ list }: { list: Row[] }) => <ul className="divide-y divide-border/60">{list.map((r) => { const [does, href] = todo(r); return (
     <li key={`${r.kind}${r.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-4 py-2.5 text-[13px] lg:grid-cols-[minmax(0,1fr)_190px_190px_230px]">
       <span className="min-w-0"><Link href={`/app/cost/changes/${r.event_id}`} className="block truncate font-medium hover:text-gold">{r.title}</Link><span className="block truncate text-[12px] text-muted">{[r.number, projects.of(r.project_id)?.name, r.who].filter(Boolean).join(' · ')}</span></span>
-      <span className="text-end tabular-nums"><b className="font-medium">{fmtNum(r.amount - r.done, 0)} {r.currency}</b>{r.done > 0 && <span className="block text-[12px] text-muted">{tx('of {a}', { a: fmtNum(r.amount, 0) })}</span>}</span>
+      <span className="text-end tabular-nums"><b className="font-medium">{fmtNum(r.amount - r.done)} {r.currency}</b>{r.done > 0 && <span className="block text-[12px] text-muted">{tx('of {a}', { a: fmtNum(r.amount) })}</span>}</span>
       <span className="lg:text-end"><Pill tone={TONE[r.state]}>{STATE[r.state]}</Pill><span className={`mt-0.5 block text-[12px] ${age(r) > 60 ? 'text-danger' : 'text-muted'}`} title={fmtDay(r.since)}>{tx('for {n} days', { n: age(r) })}</span></span>
       <Link href={href} className="text-end text-gold hover:underline max-lg:col-span-2 max-lg:text-start">{does} →</Link>
     </li>); })}</ul>;

@@ -9,7 +9,7 @@ import { loadPeople } from '@/lib/claims-server';
 import { fixText, stagesOf, stepName, WAIT_NAME, waitOf, type Load, type Lot, type Piece, type Zone } from '@/lib/fabrication';
 import { loadMoves } from '@/lib/fabrication-server';
 import { istDay } from '@/lib/day';
-import { fmtDateTime, fmtDay } from '@/lib/format';
+import { fmtDateTime, fmtDay, amountInput } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { tx } from '@/lib/tx';
 import { backPieces, dropPieces, fixPieces, putOnLoad, releasePieces, revisionFits, savePiece, stepPieces } from '../actions';
@@ -24,7 +24,7 @@ export async function PiecePanel({ s, p, job, jobs, zones, yard, does, edit, tod
       {!p && !jobs.length ? <p className="text-[13px] text-muted">{tx('Open a shop job first.')}</p> : <form action={savePiece} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <input type="hidden" name="back" value={p ? here : close} />{p ? <input type="hidden" name="id" value={p.id} /> : <Field label={tx('Shop job')} required wide><Select name="lot_id" required defaultValue={job ?? jobs[0]?.id} className="input">{jobs.map((l) => <option key={l.id} value={l.id}>{l.number} · {l.title}</option>)}</Select></Field>}
         <Field label={tx('Mark')} required><input name="mark" required maxLength={60} defaultValue={p?.mark} className="input" /></Field><Field label={tx('Name')}><input name="name" maxLength={160} defaultValue={p?.name ?? ''} placeholder={tx('Column, girder, spool')} className="input" /></Field>
-        <Field label={tx('Size')}><input name="size" maxLength={120} defaultValue={p?.size ?? ''} className="input" /></Field><Field label={tx('Weight (kg)')}><input name="weight_kg" inputMode="decimal" defaultValue={numberInput(p?.weight_kg)} className="input tabular-nums" /></Field>
+        <Field label={tx('Size')}><input name="size" maxLength={120} defaultValue={p?.size ?? ''} className="input" /></Field><Field label={tx('Weight (kg)')}><input name="weight_kg" inputMode="decimal" defaultValue={amountInput(p?.weight_kg, 6)} className="input tabular-nums" /></Field>
         <Field label={tx('Erection zone')}><Select name="zone_id" defaultValue={p?.zone_id ?? ''} className="input"><option value="">—</option>{zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</Select></Field><Field label={tx('Place in the order of erection')}><input name="seq" inputMode="numeric" defaultValue={numberInput(p?.seq)} className="input tabular-nums" /></Field>
         <Field label={tx('Number of the drawing')} hint={tx('As it stands in the document register')}><input name="drawing" maxLength={120} defaultValue={p?.doc_number ?? ''} className="input" /></Field><Field label={tx('Line in the weld log')} hint={tx('Its welds are shown beside the piece')}><input name="line" maxLength={80} defaultValue={p?.line ?? ''} className="input" /></Field>
         <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={500} defaultValue={p?.note ?? ''} className="input" /></Field>

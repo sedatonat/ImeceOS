@@ -37,7 +37,7 @@ const actionsOf = (f, t) => [...t.matchAll(/from '((?:@\/|\.{1,2}\/)[^']*actions
   return [`${base}.ts`, `${base}.tsx`].find((x) => existsSync(path.join(root, x)));
 }).filter(Boolean);
 
-const SHOWN = /\b(numberInput|amountInput)\(/;
+const SHOWN = /\b(numberInput|amountInput|decimalInput|figureInput)\(/;
 /** Values that need no writing style: a fixed whole number, or text that the reader typed a moment ago (the address of the page). */
 const PLAIN = /^(['"]?\d+['"]?|(sp|searchParams|g)\b.*|\w+ \? '\d+' : '\d+'|.*=== '\w+' \? '\d+' : '\d+')$/;
 /** Digits that are no quantity: tax and identity numbers, a month. */

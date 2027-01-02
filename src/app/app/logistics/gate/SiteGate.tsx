@@ -11,7 +11,7 @@ import { useUrlState } from '../../supply-chain/parts';
 import { tons, TripDrawer } from '../parts';
 
 const RECENT = 16;
-const min = (n: number) => tx('{n} min', { n: fmtNum(Math.round(n)) });
+const min = (n: number) => tx('{n} min', { n: fmtNum(Math.round(n), 0) });
 const Bars = ({ rows, label }: { rows: { key: string; n: number; hot?: boolean; text: string; tip?: string }[]; label: string }) => {
   const top = Math.max(1, ...rows.map((r) => r.n));
   return <ul className="mt-4 flex h-[170px] items-end gap-2" aria-label={label}>{rows.map((r) => <li key={r.key} title={r.tip} className="flex min-w-0 flex-1 flex-col items-center text-[12px]"><b className="font-semibold tabular-nums">{r.n || ''}</b><span aria-hidden className={`mt-1 w-full max-w-[44px] rounded-t-sm ${r.hot ? 'bg-gold' : 'bg-ink/70'}`} style={{ height: (r.n / top) * 112 }} /><span className="mt-1 whitespace-nowrap text-muted">{r.text}</span></li>)}</ul>;
@@ -40,7 +40,7 @@ export default function SiteGate({ visits, sites, trips, projects, today }: { vi
                 <span aria-hidden className="track block h-2 overflow-hidden rounded-full"><span className={`block h-full rounded-full ${r.avg > 120 ? 'bg-danger' : r.avg > 90 ? 'bg-gold' : 'bg-ink/70'}`} style={{ width: `${(r.avg / top) * 100}%` }} /></span>
                 <b className="text-end font-semibold tabular-nums">{min(r.avg)}</b></button></li>))}</ul>
           </section>
-          <section className="card overflow-hidden"><div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border p-4"><h2 className="text-[16px] font-semibold">{tx('{s}, latest vehicles', { s: site(sel.site) })}</h2><span className="text-[12px] text-muted">{tx('The line marks the free time. {n} past it in total.', { n: tx('{n} h', { n: fmtNum(Math.round(sel.excess / 60)) }) })}</span></div>
+          <section className="card overflow-hidden"><div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border p-4"><h2 className="text-[16px] font-semibold">{tx('{s}, latest vehicles', { s: site(sel.site) })}</h2><span className="text-[12px] text-muted">{tx('The line marks the free time. {n} past it in total.', { n: tx('{n} h', { n: fmtNum(Math.round(sel.excess / 60), 0) }) })}</span></div>
             <ul className="space-y-1 p-4 text-[13px]">{recent.map((v) => { const x = (n: number) => `${(n / max) * 100}%`, long = v.wait > v.free; return (
               <li key={v.id}><Link href={`/app/warehouse/${v.id}`} title={long ? tx('{n} past the free time', { n: min(v.wait - v.free) }) : undefined} className="grid grid-cols-[52px_minmax(0,1fr)_62px] items-center gap-3 rounded-md py-1 hover:bg-surface-2/60 sm:grid-cols-[52px_150px_minmax(0,1fr)_62px]">
                 <span className="whitespace-nowrap text-muted">{shortDay(v.day)}</span><span className="hidden truncate sm:block">{v.number}</span>

@@ -3,8 +3,7 @@ import ConfirmButton from '@/components/ConfirmButton';
 import DateField from '@/components/DateField';
 import { Empty, Field, Pill, Select, SidePanel, StatusTabs, Stepper, type Step } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDay } from '@/lib/format';
-import { numberInput } from '@/lib/number';
+import { fmtDay, amountInput } from '@/lib/format';
 import { dayDiff } from '@/lib/claims';
 import { loadPeople } from '@/lib/claims-server';
 import { isLate, isSoon, LAST_NAME, noDate, PLACE_NAME, PLACE_TONE, STEP_NAME, stepsOf, waitingDays, type Doc } from '@/lib/design';
@@ -75,7 +74,7 @@ export default async function DrawingList(props: { searchParams: Promise<SP> }) 
               <Field label={tx('Release for the site')} hint={tx('Fill only this one and the earlier days are counted back.')}><DateField name="site_on" defaultValue={sel.site_on ?? ''} /></Field>
               <Field label={tx('In charge')}><PeopleSelect name="owner_id" list={people.list} value={sel.owner_id} /></Field>
               <details className="sm:col-span-2" open={!!sel.note}><summary className="cursor-pointer text-[13px] text-muted hover:text-ink">{tx('More details')}</summary><div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Field label={tx('Weight')} hint={tx('A large drawing can count more than a small one.')}><input name="weight" inputMode="decimal" defaultValue={numberInput(sel.weight)} className="input" /></Field>
+                <Field label={tx('Weight')} hint={tx('A large drawing can count more than a small one.')}><input name="weight" inputMode="decimal" defaultValue={amountInput(sel.weight, 6)} className="input" /></Field>
                 <Field label={tx('Note')} wide><textarea name="note" rows={2} maxLength={500} defaultValue={sel.note ?? ''} className="input" /></Field></div></details>
               <button className="btn-gold sm:col-span-2">{tx('Save')}</button>
             </form> : <p className="text-[13px] text-muted">{tx('In charge')}: {people.name(sel.owner_id)}</p>}

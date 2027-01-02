@@ -4,7 +4,7 @@ import AutoRefresh from '@/components/AutoRefresh';
 import { Days, HourMap, num, Rows, share, time } from '@/components/StatParts';
 import { requireAdmin } from '@/lib/session';
 import { fmtDateTime, pctText } from '@/lib/format';
-import { tx, uiLang, uiLocale } from '@/lib/tx';
+import { tx, uiLang } from '@/lib/tx';
 
 type Count = { name: string; n: number };
 type Totals = { sessions: number; visitors: number; views: number; seconds: number; per_session: number; bounce: number; guest_accounts: number };

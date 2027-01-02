@@ -60,8 +60,8 @@ export default function ScenarioDesk({ lines, projects, today, avgLead }: { line
 
         <div className="min-w-0 space-y-5">
           <section className="card ink flex flex-wrap items-end gap-x-12 gap-y-4 px-5 py-4" aria-live="polite">
-            <div><p className="text-[12px] text-muted">{tx('Lines that will not make it')}</p><p className="mt-1 text-[48px] font-semibold leading-none tracking-[-0.04em] tabular-nums">{fmtNum(after.length)}</p></div>
-            <div><p className={`text-[24px] font-semibold tabular-nums ${diff > 0 ? 'text-danger' : diff < 0 ? 'text-ok' : ''}`}>{diff ? signed(diff) : tx('No change')}</p><p className="text-[12px] text-muted">{tx('against {n} lines today', { n: fmtNum(before.length) })}</p></div>
+            <div><p className="text-[12px] text-muted">{tx('Lines that will not make it')}</p><p className="mt-1 text-[48px] font-semibold leading-none tracking-[-0.04em] tabular-nums">{fmtNum(after.length, 0)}</p></div>
+            <div><p className={`text-[24px] font-semibold tabular-nums ${diff > 0 ? 'text-danger' : diff < 0 ? 'text-ok' : ''}`}>{diff ? signed(diff) : tx('No change')}</p><p className="text-[12px] text-muted">{tx('against {n} lines today', { n: fmtNum(before.length, 0) })}</p></div>
             <div><p className="text-[24px] font-semibold tabular-nums">{shortUsd(total(after, (r) => r.l.usd))}</p><p className="text-[12px] text-muted">{tx('material affected')}</p></div>
             <div><p className="text-[24px] font-semibold tabular-nums">{worse}</p><p className="text-[12px] text-muted">{tx('projects get worse')}</p></div>
           </section>
@@ -85,7 +85,7 @@ export default function ScenarioDesk({ lines, projects, today, avgLead }: { line
           <section className="card">
             <header className="flex flex-wrap items-baseline gap-x-3 border-b border-border/70 px-4 py-3">
               <h2 className="text-[15px] font-semibold">{hit.length ? tx('Delayed by the scenario') : saved.length ? tx('Rescued by the scenario') : tx('Will not make it today')}</h2>
-              <span className="text-[12px] text-muted">{tx('{n} lines', { n: fmtNum(shown.length) })}</span>
+              <span className="text-[12px] text-muted">{tx('{n} lines', { n: fmtNum(shown.length, 0) })}</span>
             </header>
             <DataTable label={tx('Lines affected')} rows={shown.map((r) => ({ ...r.l, then: r.then }))} onOpen={(r) => setOpen(r)} empty={tx('Every line makes it')} cols={[
               c.item, c.project, c.stage, c.need,

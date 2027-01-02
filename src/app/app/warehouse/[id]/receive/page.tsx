@@ -1,11 +1,10 @@
 import { tx } from '@/lib/tx';
-import { numberInput } from '@/lib/number';
 import DateField from '@/components/DateField';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
-import { fmtNum } from '@/lib/format';
+import { fmtNum, amountInput } from '@/lib/format';
 import { receiveSelected } from '../../actions';
 
 /** "Take from shipment" (the SCN's inventory) or "Take from inventory"; multi-select → one form per item. */
@@ -41,7 +40,7 @@ export default async function Receive(props: { params: Promise<{ id: string }>; 
           <section key={i.id} className="card grid items-end gap-2 p-3 text-sm sm:grid-cols-4 xl:grid-cols-8">
             <input type="hidden" name="item" value={i.id} />
             <div className="sm:col-span-2"><p className="rounded bg-surface-2 p-2 text-[12px]"><b>{tx('Inv.')} {i.inv_no}</b> · {i.description}<br />{tx('ordered')} {fmtNum(i.qty, 3)} · {tx('received')} {fmtNum(i.received, 3)} {i.unit}</p></div>
-            <label className="text-[11px] text-muted">{tx('Received quantity *')}<input name={'q_' + i.id} defaultValue={i.po_id ? numberInput(Math.round(Math.min(Number(i.qty) - Number(i.received), packed.get(i.po_line_id) ?? Infinity) * 1000) / 1000) : ''} className="input" /></label>
+            <label className="text-[11px] text-muted">{tx('Received quantity *')}<input inputMode="decimal" name={'q_' + i.id} defaultValue={i.po_id ? amountInput(Math.round(Math.min(Number(i.qty) - Number(i.received), packed.get(i.po_line_id) ?? Infinity) * 1000) / 1000, 6) : ''} className="input" /></label>
             <label className="text-[11px] text-muted">{tx('Location')}<select name={'l_' + i.id} className="input"><option value="">—</option>{(locs ?? []).map((l) => <option key={l.id} value={l.id}>{l.code}</option>)}</select></label>
             <label className="text-[11px] text-muted">{tx('Serial no.')}<input name={'s_' + i.id} className="input" /></label>
             <label className="text-[11px] text-muted">{tx('Section')}<input name={'b_' + i.id} className="input" /></label>

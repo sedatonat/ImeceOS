@@ -25,7 +25,7 @@ export default async function Overage({ supabase, po, who }: { supabase: Supabas
       {o.lines.length > 0 && <div className="-mx-4 overflow-x-auto"><table className="tbl min-w-full">
         <thead><tr><th>{tx('Item description')}</th><th className="text-end">{tx('Approved qty')}</th><th className="text-end">{tx('Previously ordered')}</th><th className="text-end">{tx('This order')}</th><th className="text-end">{tx('Overage %')}</th></tr></thead>
         <tbody>{(o.lines as any[]).map((l) => (
-          <tr key={l.mr_line_id}><td>{l.description}<span className="block font-mono text-[11px] text-muted">{l.mr_number} #{fmtNum(l.item_no)}</span></td>
+          <tr key={l.mr_line_id}><td>{l.description}<span className="block font-mono text-[11px] text-muted">{l.mr_number} #{fmtNum(l.item_no, 0)}</span></td>
             <td className="num">{fmtNum(l.approved_qty, 3)} <span className="text-muted">{l.unit}</span></td><td className="num">{fmtNum(l.previous_qty, 3)}</td><td className="num">{fmtNum(l.this_qty, 3)}</td><td className="num font-semibold text-warn">{fmtNum(l.pct, 2)}</td></tr>))}</tbody></table></div>}
       {req && <p className="mt-3 text-[13px]"><b>{tx('Reason:')}</b> {req.reason} <span className="text-[11px] text-muted">· {who(req.requested_by)} · {fmtDateTime(req.created_at)}</span></p>}
       {stale && <p className="mt-1 text-[12px] text-warn">{tx('Quantities rose after this approval; it no longer counts.')}</p>}

@@ -4,11 +4,10 @@ import AmountInput from '@/components/AmountInput';
 import DateField from '@/components/DateField';
 import { Field, Pill } from '@/components/ui';
 import { addDays } from '@/lib/claims';
-import { fmtNum, fmtMoney } from '@/lib/format';
+import { fmtNum, fmtMoney, decimalInput } from '@/lib/format';
 import { against, netOf, type Incoming, type InOrder } from '@/lib/incoming';
 import { tx } from '@/lib/tx';
 import { takeInvoice } from './actions';
-import { numberInput } from '@/lib/number';
 
 type Named = { id: string; name: string };
 
@@ -20,7 +19,7 @@ export default function TakeForm({ i, projects, vendors, sites }: { i: Incoming;
   const Order = ({ o }: { o: InOrder }) => (
     <label className={`flex cursor-pointer items-start gap-2.5 px-3 py-2.5 text-[13px] ${po === o.id ? 'bg-gold/10' : ''}`}><input type="radio" name="po" value={o.id} checked={po === o.id} onChange={() => setPo(o.id)} className="mt-0.5" />
       <span className="min-w-0 flex-1"><b className="block truncate font-medium">{o.number}{o.named && <span className="ms-2 font-normal text-ok">{tx('named on the invoice')}</span>}</b><span className="block truncate text-[12px] text-muted">{[o.title, o.project ? sites[o.project] : null].filter(Boolean).join(' · ')}</span></span>
-      <span className="shrink-0 text-end text-[12px] tabular-nums text-muted">{tx('came, not invoiced')}<b className="block text-[13px] font-medium text-ink">{fmtNum(Math.max(o.received - o.invoiced, 0), 0)}</b></span></label>);
+      <span className="shrink-0 text-end text-[12px] tabular-nums text-muted">{tx('came, not invoiced')}<b className="block text-[13px] font-medium text-ink">{fmtNum(Math.max(o.received - o.invoiced, 0))}</b></span></label>);
   return (
     <form action={takeInvoice} className="space-y-3"><input type="hidden" name="id" value={i.id} />
       {i.orders.length > 0 && <fieldset><legend className="label">{tx('Which order is it for?')}</legend><div className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border">{i.orders.map((o) => <Order key={o.id} o={o} />)}
@@ -36,7 +35,7 @@ export default function TakeForm({ i, projects, vendors, sites }: { i: Incoming;
       </div>
       {Math.abs(off) > 0.05 && <p className="text-[13px] text-danger">{tx('Together they make {a}; the invoice says {b}.', { a: money((net ?? 0) + (vat ?? 0)), b: money(i.payable ?? 0) })}</p>}
       {i.twin && <Pill tone="danger">{tx('Same number is already recorded')}</Pill>}
-      <input type="hidden" name="net" value={numberInput(net)} /><input type="hidden" name="vat" value={numberInput(vat)} />
+      <input type="hidden" name="net" value={decimalInput(net)} /><input type="hidden" name="vat" value={decimalInput(vat)} />
       <button className="btn-gold w-full" disabled={!!i.twin || net === null || vat === null}>{tx('It is right, record the invoice')}</button>
     </form>
   );

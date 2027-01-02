@@ -3,10 +3,9 @@ import { May } from '@/components/ui';
 import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { requireActive } from '@/lib/session';
-import { fmtDateTime } from '@/lib/format';
+import { fmtDateTime, amountInput } from '@/lib/format';
 import { saveKpiDef } from '../actions';
 import { tx } from '@/lib/tx';
-import { numberInput } from '@/lib/number';
 
 /** KPI glossary: formula, source field, weighting, overlap, target, version history. When the formula changes the old version goes to history. */
 export default async function Sozluk() {
@@ -26,8 +25,8 @@ export default async function Sozluk() {
             <label className="block text-[11px] text-muted">{tx('Source fields')}<input name="source" defaultValue={d.source} disabled={!canEdit} className="input mt-1" /></label>
             <div className="grid grid-cols-4 gap-2">
               <label className="text-[11px] text-muted">{tx('Weighting')}<select name="weighting" defaultValue={d.weighting} disabled={!canEdit} className="input mt-1"><option value="both">{tx('Count + amount')}</option><option value="count">{tx('Count')}</option><option value="amount">{tx('Amount')}</option></select></label>
-              <label className="text-[11px] text-muted">{tx('Target %')}<input name="target_pct" defaultValue={numberInput(d.target_pct)} disabled={!canEdit} className="input mt-1" /></label>
-              <label className="text-[11px] text-muted">{tx('Composite weight')}<input name="weight" defaultValue={numberInput(d.weight)} disabled={!canEdit} className="input mt-1" /></label>
+              <label className="text-[11px] text-muted">{tx('Target %')}<input inputMode="decimal" name="target_pct" defaultValue={amountInput(d.target_pct, 6)} disabled={!canEdit} className="input mt-1" /></label>
+              <label className="text-[11px] text-muted">{tx('Composite weight')}<input inputMode="decimal" name="weight" defaultValue={amountInput(d.weight, 6)} disabled={!canEdit} className="input mt-1" /></label>
               <label className="flex items-end gap-2 text-[11px] text-muted"><input type="checkbox" name="active" defaultChecked={d.active} disabled={!canEdit} /> {tx('Active')}</label>
             </div>
             <label className="block text-[11px] text-muted">{tx('Overlap note')}<input name="overlap_note" defaultValue={d.overlap_note ?? ''} disabled={!canEdit} className="input mt-1" /></label>

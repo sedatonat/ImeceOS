@@ -124,7 +124,7 @@ export default async function StockDoc(props: { params: Promise<{ id: string }> 
             <form action={gateOk} className="mt-2 flex flex-wrap items-end gap-2 text-[12px]"><input type="hidden" name="id" value={d.id} />
               <label>{tx('Arrived at gate')}<input type="datetime-local" name="gate_arrived_at" defaultValue={d.gate_arrived_at ? new Date(Date.parse(d.gate_arrived_at) + 3 * 3600e3).toISOString().slice(0, 16) : ''} className="input mt-1" /></label>
               <label>{tx('Let in')}<input type="datetime-local" name="gate_entered_at" defaultValue={d.gate_entered_at ? new Date(Date.parse(d.gate_entered_at) + 3 * 3600e3).toISOString().slice(0, 16) : ''} className="input mt-1" /></label>
-              <label>{tx('Free waiting (min)')}<input name="free_minutes" defaultValue={numberInput(d.free_minutes ?? 120)} className="input mt-1 !w-24" /></label>
+              <label>{tx('Free waiting (min)')}<input inputMode="numeric" name="free_minutes" defaultValue={numberInput(d.free_minutes ?? 120)} className="input mt-1 !w-24" /></label>
               <label>{tx('Licence plate')}<input name="truck_no" defaultValue={d.truck_no ?? ''} className="input mt-1 !w-32" /></label>
               <button className="btn-ghost">{tx('Save')}</button></form>
             <p className="mt-1 text-[11px] text-muted">{tx('If the carrier invoices demurrage, this record is the evidence; overruns are in the "Truck waiting" report.')}</p>

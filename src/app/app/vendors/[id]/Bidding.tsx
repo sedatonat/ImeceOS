@@ -14,7 +14,7 @@ export default async function Bidding({ supabase, vendor, demo }: { supabase: Su
   if (!f?.asked && !list.length) return null;
   const rate = quoteRate(f), won = list.filter((a) => a.won && !a.given_up).length, over = list.filter((a) => a.phase === 'ended' && !a.given_up).length;
   const facts: [string, string, string?][] = [
-    [tx('Invitations'), fmtNum(f?.asked ?? 0, 0), tx('last 12 months')], [tx('Answered with a price'), rate === null ? '—' : pctText(fmtNum(rate, 0)), f ? tx('{n} quotes', { n: f.quoted }) : undefined],
+    [tx('Invitations'), fmtNum(f?.asked ?? 0, 0), tx('last 12 months')], [tx('Answered with a price'), rate === null ? '—' : pctText(fmtNum(rate)), f ? tx('{n} quotes', { n: f.quoted }) : undefined],
     [tx('First answer after'), answerTime(f?.hours)], [tx('Auctions won'), over ? `${won} / ${over}` : '—'],
   ];
   return (

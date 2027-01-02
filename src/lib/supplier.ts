@@ -1,6 +1,6 @@
 // The pages of a firm (/supplier): what sp_home(), sp_rfq() and sp_auction() answer, and where an RFQ stands for the firm.
-import { fmtDay, fmtMoney, pctText } from './format';
-import { L, tx, uiLocale } from './tx';
+import { fmtDay, fmtMoney, pctText, fmtNum } from './format';
+import { L, tx } from './tx';
 
 export type OwnRound = { round: number; reason: string; opened_at: string; due: string | null; sent_at: string | null; sealed: boolean; total: number | null; currency: string | null; carried: boolean };
 export type Brief = {
@@ -43,7 +43,7 @@ export const money = (v: number | null | undefined, cur?: string | null, d = 2) 
 /** A price of one unit: four decimals only where it has them. */
 export const unitMoney = (v: number | null | undefined, cur?: string | null) => money(v, cur, v != null && Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 ? 4 : 2);
 /** "4,2%" or "%4,2": how much lower `to` is than `from`. */
-export const lower = (from: number, to: number) => pctText(((1 - to / from) * 100).toLocaleString(uiLocale(), { maximumFractionDigits: 1 }));
+export const lower = (from: number, to: number) => pctText(fmtNum((1 - to / from) * 100));
 
 const over = (r: Pick<HomeRfq, 'closes_at'>, now: number) => !!r.closes_at && Date.parse(r.closes_at) <= now;
 const quoted = (r: Pick<HomeRfq, 'rounds'>) => r.rounds.filter((x) => x.total !== null && x.reason !== 'auction');

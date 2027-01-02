@@ -4,9 +4,8 @@ import DateField from '@/components/DateField';
 import { Empty, Pill, Section, SidePanel, Stat, StatGrid, StatusTabs, MoreFields, Select } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { accPerms, dbMessage } from '@/lib/accounting';
-import { fmtDay, fmtNum, fmtMoney } from '@/lib/format';
+import { fmtDay, fmtNum, fmtMoney, amountInput } from '@/lib/format';
 import { pickPeriod } from '@/lib/month-end';
-import { numberInput } from '@/lib/number';
 import { todayIst } from '@/lib/day';
 import { tx, uiLocale } from '@/lib/tx';
 import { PageTitle } from '../../supply-chain/PageTitle';
@@ -46,7 +45,7 @@ export default async function Page(props: { searchParams: Promise<{ id?: string;
       <PageTitle title={tx('Fixed assets')} sub={tx('Machines, vehicles and fixtures with their cost, depreciation and book value, in TRY.')}>{can && <Link href={at({ id: 'new' })} scroll={false} className="btn-gold">{tx('New card')}</Link>}</PageTitle>
       <div className="space-y-5 p-4 sm:p-6">
         <StatGrid cols={4}>
-          <Stat label={tx('Cards')} value={list.length} /><Stat label={tx('Cost')} value={fmtNum(sum('cost'), 0)} sub="TRY" /><Stat label={tx('Depreciation so far')} value={fmtNum(sum('accumulated'), 0)} sub="TRY" /><Stat label={tx('Net book value')} value={fmtNum(sum('book_value'), 0)} sub="TRY" />
+          <Stat label={tx('Cards')} value={list.length} /><Stat label={tx('Cost')} value={fmtNum(sum('cost'))} sub="TRY" /><Stat label={tx('Depreciation so far')} value={fmtNum(sum('accumulated'))} sub="TRY" /><Stat label={tx('Net book value')} value={fmtNum(sum('book_value'))} sub="TRY" />
         </StatGrid>
 
         <div className="grid items-start gap-5 xl:grid-cols-2">
@@ -65,7 +64,7 @@ export default async function Page(props: { searchParams: Promise<{ id?: string;
           {can && without > 0 && <Section title={tx('Machines without a card')} sub={tx('{n} own machines have a purchase cost but no fixed asset card', { n: without })}>
             <form action={fromEquipment} className="grid grid-cols-2 gap-2">
               <label className="text-[12px] text-muted">{tx('First month to book')}<DateField name="first" defaultValue={`${today.slice(0, 7)}-01`} className="input mt-1" /></label>
-              <label className="text-[12px] text-muted">{tx('Useful life (years)')}<input name="life_years" defaultValue="5" inputMode="decimal" required className="input mt-1 text-end" /></label>
+              <label className="text-[12px] text-muted">{tx('Useful life (years)')}<input name="life_years" defaultValue={amountInput(5)} inputMode="decimal" required className="input mt-1 text-end" /></label>
               <p className="col-span-2 text-[12px] text-muted">{tx('The cost is converted with the rate of the purchase date. Depreciation before the first month is taken as already booked, so nothing old is written. You can correct each card afterwards.')}</p>
               <ConfirmButton className="btn-ghost col-span-2" title={tx('Make {n} cards?', { n: without })} confirmLabel={tx('Make the cards')} message={tx('No journal entry is written. Cards without depreciation can be deleted one by one.')}>{tx('Make the cards')}</ConfirmButton>
             </form></Section>}
@@ -78,7 +77,7 @@ export default async function Page(props: { searchParams: Promise<{ id?: string;
         <section className="card overflow-x-auto">
           {rows.length ? <table className="tbl min-w-full">
             <thead><tr><th>{tx('No.')}</th><th>{tx('Fixed asset')}</th><th>{tx('Ledger account')}</th><th>{tx('Purchased')}</th><th className="text-end">{tx('Life (years)')}</th><th className="text-end">{tx('Cost')}</th><th className="text-end">{tx('Depreciation so far')}</th><th className="text-end">{tx('Net book value')}</th><th className="text-end">{p ? month(p.start_date) : tx('This month')}</th></tr></thead>
-            <tbody>{rows.map((a) => <tr key={a.id}><td className="whitespace-nowrap"><Link href={at({ id: a.id })} scroll={false} className="code text-gold hover:underline">{a.number}</Link></td><td className="min-w-[180px]">{a.name}{a.disposed_on && <span className="ms-2"><Pill>{tx('Left on {d}', { d: fmtDay(a.disposed_on) })}</Pill></span>}</td><td className="whitespace-nowrap text-[12px]">{a.account_code} {accName.get(a.account_code) ?? a.account_name}</td><td className="whitespace-nowrap">{fmtDay(a.acquired_on)}</td><td className="num">{fmtNum(a.life_months / 12, 1)}</td><td className="num">{fmtNum(Number(a.cost), 0)}</td><td className="num">{fmtNum(Number(a.accumulated), 0)}</td><td className="num font-semibold">{fmtNum(Number(a.book_value), 0)}</td><td className="num">{dueOf.has(a.id) ? fmtNum(dueOf.get(a.id)!, 0) : '—'}</td></tr>)}</tbody>
+            <tbody>{rows.map((a) => <tr key={a.id}><td className="whitespace-nowrap"><Link href={at({ id: a.id })} scroll={false} className="code text-gold hover:underline">{a.number}</Link></td><td className="min-w-[180px]">{a.name}{a.disposed_on && <span className="ms-2"><Pill>{tx('Left on {d}', { d: fmtDay(a.disposed_on) })}</Pill></span>}</td><td className="whitespace-nowrap text-[12px]">{a.account_code} {accName.get(a.account_code) ?? a.account_name}</td><td className="whitespace-nowrap">{fmtDay(a.acquired_on)}</td><td className="num">{fmtNum(a.life_months / 12, 1)}</td><td className="num">{fmtNum(Number(a.cost))}</td><td className="num">{fmtNum(Number(a.accumulated))}</td><td className="num font-semibold">{fmtNum(Number(a.book_value))}</td><td className="num">{dueOf.has(a.id) ? fmtNum(dueOf.get(a.id)!) : '—'}</td></tr>)}</tbody>
           </table> : list.length ? <Empty title={tx('No records match the filter')} /> : <Empty title={tx('No fixed asset card yet')} text={tx('Open a card for each machine, vehicle or fixture you depreciate.')} />}
         </section>
       </div>
@@ -90,13 +89,13 @@ export default async function Page(props: { searchParams: Promise<{ id?: string;
             <label className="col-span-2">{tx('Fixed asset')} *<input name="name" required maxLength={200} defaultValue={cur?.name} className="input mt-1" /></label>
             <label>{tx('Ledger account')} *<Select name="account_id" required defaultValue={cur?.account_id ?? group(['253'])[0]?.id} className="input mt-1">{group(['25', '26']).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</Select></label>
             <label>{tx('Purchased')} *<DateField name="acquired_on" required defaultValue={cur?.acquired_on ?? today} className="input mt-1" /></label>
-            <label>{tx('Cost')} (TRY) *<input name="cost" required inputMode="decimal" defaultValue={numberInput(cur?.cost)} className="input mt-1 text-end" /></label>
-            <label>{tx('Useful life (years)')} *<input name="life_years" required inputMode="decimal" defaultValue={cur ? numberInput(Math.round((cur.life_months / 12) * 100) / 100) : '5'} className="input mt-1 text-end" /></label>
+            <label>{tx('Cost')} (TRY) *<input name="cost" required inputMode="decimal" defaultValue={amountInput(cur?.cost, 6)} className="input mt-1 text-end" /></label>
+            <label>{tx('Useful life (years)')} *<input name="life_years" required inputMode="decimal" defaultValue={cur ? amountInput(Math.round((cur.life_months / 12) * 100) / 100, 6) : amountInput(5)} className="input mt-1 text-end" /></label>
             <label>{tx('Project')}<Select name="project_id" defaultValue={cur?.project_id ?? ''} className="input mt-1"><option value="">—</option>{(projects.data ?? []).map((x) => <option key={x.id} value={x.id}>{x.job_no} · {x.name}</option>)}</Select></label>
             <MoreFields what={[tx('Expense ledger account'), tx('Depreciation starts'), tx('Depreciation booked before this card'), tx('Sold or scrapped on'), tx('Note')].join(', ')}>
               <label>{tx('Expense ledger account')}<Select name="expense_account_id" defaultValue={cur?.expense_account_id ?? ''} className="input mt-1"><option value="">{tx('By the posting rule')}</option>{group(['73', '74', '76', '77']).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</Select></label>
               <label>{tx('Depreciation starts')}<DateField name="start_on" defaultValue={cur?.start_on ?? ''} className="input mt-1" /></label>
-              <label className="col-span-2">{tx('Depreciation booked before this card')} (TRY)<input name="opening_amount" inputMode="decimal" defaultValue={numberInput(cur?.opening_amount ?? 0)} className="input mt-1 text-end" /></label>
+              <label className="col-span-2">{tx('Depreciation booked before this card')} (TRY)<input name="opening_amount" inputMode="decimal" defaultValue={amountInput(cur?.opening_amount ?? 0, 6)} className="input mt-1 text-end" /></label>
               <label>{tx('Sold or scrapped on')}<DateField name="disposed_on" defaultValue={cur?.disposed_on ?? ''} className="input mt-1" /></label>
               <label className="col-span-2">{tx('Note')}<textarea name="note" rows={2} maxLength={1000} defaultValue={cur?.note ?? ''} className="input mt-1" /></label>
             </MoreFields>

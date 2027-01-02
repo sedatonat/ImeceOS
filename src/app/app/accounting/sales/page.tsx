@@ -5,7 +5,6 @@ import { PageHead } from '@/components/Shell';
 import { Empty, Field, FilterChips, Section, StatusPill, StatusTabs, MoreFields, Select } from '@/components/ui';
 import { requireActive } from '@/lib/session';
 import { amountInput, fmtDate } from '@/lib/format';
-import { numberInput } from '@/lib/number';
 import { accPerms, money, SALES_STATUS_TR, todayIso } from '@/lib/accounting';
 import { NoAccess } from '../nav';
 import { saveSalesInvoice } from '../actions';
@@ -53,7 +52,7 @@ export default async function Satis(props: { searchParams: Promise<SP> }) {
               <Field label={tx('Due date')}><DateField name="due_date" /></Field>
               <Field label={tx('Description')} required wide><input name="description" required defaultValue={old?.description ?? ''} className="input" placeholder={tx('e.g. Extra work fee')} /></Field>
               <Field label={tx('Amount (excl. VAT)')} required><input name="net_amount" required defaultValue={amountInput(old?.net_amount)} inputMode="decimal" className="input text-end" /></Field>
-              <Field label={tx('VAT %')}><input name="vat_pct" defaultValue={numberInput(old?.vat_pct ?? 20)} inputMode="decimal" className="input text-end" /></Field>
+              <Field label={tx('VAT %')}><input name="vat_pct" defaultValue={amountInput(old?.vat_pct ?? 20, 6)} inputMode="decimal" className="input text-end" /></Field>
               <Field label={tx('Currency')}><Select name="currency" defaultValue={old?.currency ?? 'TRY'} className="input"><option>TRY</option><option>EUR</option><option>USD</option><option>GBP</option></Select></Field>
               <MoreFields open={share !== '0'} what={[tx('VAT withholding'), tx('Retention deduction'), tx('Withholding tax'), tx('Advance recovery'), tx('Other deduction')].join(', ')}>
                 <Field label={tx('VAT withholding')}><select name="vat_wh_ratio" defaultValue={['0.4', '0.5', '0.7', '0.9'].includes(share) ? share : '0'} className="input"><option value="0">{tx('None')}</option><option value="0.4">{tx('4/10 (construction work)')}</option><option value="0.5">5/10</option><option value="0.7">7/10</option><option value="0.9">9/10</option></select></Field>

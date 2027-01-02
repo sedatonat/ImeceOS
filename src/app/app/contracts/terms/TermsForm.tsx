@@ -1,4 +1,5 @@
 'use client';
+import { amountInput } from '@/lib/format';
 import { useState } from 'react';
 import { Field, MoreFields } from '@/components/ui';
 import { FORMS, PRESETS, type Form, type Terms } from '@/lib/claims';
@@ -18,14 +19,14 @@ export default function TermsForm({ id, init, action }: { id: string; init: Init
       <Field label={tx('Detailed claim (days)')}>{n('claim_days', tx('Empty: no separate limit'))}</Field>
       <Field label={tx('Their answer (days)')}>{n('answer_days', tx('Empty: no separate limit'))}</Field>
       <Field label={tx('Verbal instruction in writing (days)')} required>{n('confirm_days', undefined, true)}</Field>
-      <Field label={tx('Delay penalty per day (% of the contract)')}><input name="delay_rate_pct" inputMode="decimal" className="input" defaultValue={numberInput(init?.delay_rate_pct)} /></Field>
-      <Field label={tx('Highest delay penalty (%)')}><input name="delay_cap_pct" inputMode="decimal" className="input" defaultValue={numberInput(init?.delay_cap_pct)} /></Field>
+      <Field label={tx('Delay penalty per day (% of the contract)')}><input name="delay_rate_pct" inputMode="decimal" className="input" defaultValue={amountInput(init?.delay_rate_pct, 6)} /></Field>
+      <Field label={tx('Highest delay penalty (%)')}><input name="delay_cap_pct" inputMode="decimal" className="input" defaultValue={amountInput(init?.delay_cap_pct, 6)} /></Field>
       <Field label={tx('Defects period (months)')}><input name="defects_months" inputMode="numeric" className="input" defaultValue={numberInput(init?.defects_months)} /></Field>
       <MoreFields what={[tx('Their silence after our letter (days)'), tx('What their silence means'), tx('Limit of extra work (%)'), tx('Interest for late payment (% a year)'), tx('Work may stop after (days)'), tx('Law'), tx('Where disputes are settled'), tx('Points to remember')].join(', ')}>
         <Field label={tx('Their silence after our letter (days)')}>{n('silence_days', tx('Empty: silence means nothing'))}</Field>
         <Field label={tx('What their silence means')}><select name="silence_means" className="input" value={v.silence_means ?? 'accepted'} disabled={!v.silence_days} onChange={(e) => setV({ ...v, silence_means: e.target.value as Terms['silence_means'] })}><option value="accepted">{tx('The instruction is confirmed')}</option><option value="withdrawn">{tx('The instruction is withdrawn')}</option></select></Field>
         <Field label={tx('Limit of extra work (%)')}>{n('quantity_limit_pct', tx('Beyond it the price opens or a new contract is needed'))}</Field>
-        <Field label={tx('Interest for late payment (% a year)')}><input name="late_pct" inputMode="decimal" className="input" defaultValue={numberInput(init?.late_pct)} /></Field>
+        <Field label={tx('Interest for late payment (% a year)')}><input name="late_pct" inputMode="decimal" className="input" defaultValue={amountInput(init?.late_pct, 6)} /></Field>
         <Field label={tx('Work may stop after (days)')} hint={tx('Days after the due date of an unpaid bill')}><input name="stop_days" inputMode="numeric" className="input" defaultValue={numberInput(init?.stop_days)} /></Field>
         <Field label={tx('Law')}><input name="law" maxLength={120} className="input" defaultValue={init?.law ?? ''} /></Field>
         <Field label={tx('Where disputes are settled')}><input name="forum" maxLength={200} className="input" defaultValue={init?.forum ?? ''} /></Field>

@@ -49,6 +49,7 @@ export function parseMoney(raw: string | null | undefined, lang: Lang = uiLang()
 /** A percentage, a rate of exchange or a size in millimetres never has a thousands separator: "7.112" and "7,112" are the same. NaN when it is no number. */
 export function parseSmall(raw: string | null | undefined): number | null {
   const v = (raw ?? '').replace(/\s/g, '');
+  if (v.includes('.') && v.includes(',')) return parseNumber(v); // 1,200.00, as the box itself writes it
   return !v ? null : /^[+-]?\d*[.,]?\d+$/.test(v) ? Number(v.replace(',', '.')) : NaN;
 }
 

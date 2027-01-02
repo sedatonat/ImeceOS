@@ -19,7 +19,7 @@ import TicketPanel from './TicketPanel';
 
 type SP = { p?: string; tab?: string; id?: string; new?: string; from?: string };
 const TONE: Record<TicketStatus, Tone> = { open: 'warn', signed: 'gold', refused: 'danger', passed: 'ok', dropped: 'muted' };
-const sums = (list: [string, number][]) => { const m = new Map<string, number>(); for (const [c, n] of list) m.set(c, (m.get(c) ?? 0) + n); return [...m].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${fmtNum(n, 0)} ${c}`).join(' + '); };
+const sums = (list: [string, number][]) => { const m = new Map<string, number>(); for (const [c, n] of list) m.set(c, (m.get(c) ?? 0) + n); return [...m].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${fmtNum(n)} ${c}`).join(' + '); };
 
 /** Work outside the contract: on a ticket the same day, signed the same day, and turned into a change before it is forgotten. */
 export default async function ExtraWork(props: { searchParams: Promise<SP> }) {
@@ -50,7 +50,7 @@ export default async function ExtraWork(props: { searchParams: Promise<SP> }) {
           <li key={t.id} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5 text-[13px] lg:grid-cols-[minmax(0,1fr)_240px_130px_190px] ${sel?.id === t.id ? 'bg-gold/10' : ''}`}>
             <Link href={url({ id: t.id, tab })} scroll={false} className="min-w-0 hover:text-gold"><span className="block truncate font-medium">{t.work.split('\n')[0]}</span><span className="block truncate text-[12px] text-muted">{t.number} · {fmtDay(t.work_date)}{p ? ` · ${p.name}` : ''}</span></Link>
             <span className="hidden min-w-0 truncate text-[12px] text-muted lg:block">{t.side === 'firm' ? vendors.name(t.vendor_id) : t.asked_by ?? ''}</span>
-            <span className="hidden text-end tabular-nums lg:block">{price && s && s.priced === s.lines ? `${fmtNum(worth(t), 0)} ${t.currency}` : <span className="text-[12px] text-muted">{t.status === 'open' || !price ? '' : tx('not priced')}</span>}</span>
+            <span className="hidden text-end tabular-nums lg:block">{price && s && s.priced === s.lines ? `${fmtNum(worth(t))} ${t.currency}` : <span className="text-[12px] text-muted">{t.status === 'open' || !price ? '' : tx('not priced')}</span>}</span>
             <span className="text-end"><Pill tone={lateToSign(t, today) || lateToPass(t, today) ? 'danger' : TONE[t.status]}>{t.status === 'open' && age > 1 ? tx('unsigned for {n} days', { n: age }) : lateToPass(t, today) ? tx('waiting for {n} days', { n: age }) : TICKET_STATUS[t.status]}</Pill></span>
           </li>); })}</ul>
           : <Empty title={tab === 'open' ? tx('Every ticket is signed') : tx('Nothing here')} text={tab === 'open' && create ? tx('Write the next one on the phone, next to the work.') : undefined} />}</section>

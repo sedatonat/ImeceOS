@@ -80,5 +80,5 @@ export function unitOf(values: number[]): { by: number; name: string } {
 /** 412.300.000 reads "412 million", 3.370.000 reads "3,4 million". */
 export function shortMoney(v: number): string {
   const by = Math.abs(v) >= 1e6 ? 1e6 : Math.abs(v) >= 1e5 ? 1e3 : 1, x = v / by;
-  return `${fmtNum(x, by === 1 || Math.abs(x) >= 100 ? 0 : 1)}${by === 1 ? '' : ` ${by === 1e6 ? tx('million') : tx('thousand')}`}`;
+  return `${fmtNum(x)}${by === 1 ? '' : ` ${by === 1e6 ? tx('million') : tx('thousand')}`}`;
 }

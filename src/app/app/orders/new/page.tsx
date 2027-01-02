@@ -3,7 +3,7 @@ import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
 import { Field, FormBar, FormSection, MoreFields, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtNum } from '@/lib/format';
+import { fmtNum, amountInput } from '@/lib/format';
 import { createPo } from '../actions';
 import CodePicker from '@/components/CodePicker';
 import { displayName } from '@/lib/session';
@@ -20,7 +20,6 @@ import { BIDDING } from '@/lib/grids';
 import { SOLE_REASONS } from '@/lib/grids';
 import { tx, sys } from '@/lib/tx';
 import { INCOTERM_CODES } from '@/lib/incoterms';
-import { numberInput } from '@/lib/number';
 import { only } from '@/lib/only';
 
 export default async function NewPo(props: { searchParams: Promise<{ mr?: string }> }) {
@@ -64,7 +63,7 @@ export default async function NewPo(props: { searchParams: Promise<{ mr?: string
           <FormSection n={2} title={tx('Requisition items')} hint={tx('Select the items to order. More than the remaining quantity needs an overage approval, if the company rules allow it.')} cols={1}>
             <div className="-mx-1 overflow-x-auto rounded-xl border border-border">
             <table className="tbl min-w-full">
-              <thead><tr><th /><th>#</th><th>{tx('Item description')}</th><th className="text-end">{tx('Remaining')}</th><th>{tx('Qty')}</th><th>{tx('Unit price')}</th></tr></thead>
+              <thead><tr><th /><th>#</th><th>{tx('Item description')}</th><th className="text-end">{tx('Remaining')}</th><th className="text-end">{tx('Qty')}</th><th className="text-end">{tx('Unit price')}</th></tr></thead>
               <tbody>
                 {lines.map((l) => {
                   const b = bal.find((x) => x.mr_line_id === l.id);
@@ -72,11 +71,11 @@ export default async function NewPo(props: { searchParams: Promise<{ mr?: string
                   return (
                     <tr key={l.id} className={rem <= 0 ? 'text-muted' : ''}>
                       <td><input type="checkbox" name={`sel_${l.id}`} defaultChecked={rem > 0} disabled={rem <= 0} className="h-4 w-4 accent-[#c9a227]" /></td>
-                      <td className="code">{fmtNum(l.item_no)}</td>
+                      <td className="code">{fmtNum(l.item_no, 0)}</td>
                       <td>{l.description}</td>
                       <td className="num">{fmtNum(rem, 3)} <span className="text-muted">{l.unit}</span></td>
-                      <td><input name={`qty_${l.id}`} defaultValue={numberInput(rem > 0 ? rem : '')} inputMode="decimal" className="input w-28" /></td>
-                      <td><input name={`price_${l.id}`} defaultValue={numberInput(l.est_unit_price)} inputMode="decimal" className="input w-32" /></td>
+                      <td className="text-end"><input name={`qty_${l.id}`} defaultValue={amountInput(rem > 0 ? rem : '', 6)} inputMode="decimal" className="input w-28" /></td>
+                      <td className="text-end"><input name={`price_${l.id}`} defaultValue={amountInput(l.est_unit_price, 6)} inputMode="decimal" className="input w-32" /></td>
                     </tr>
                   );
                 })}
@@ -101,11 +100,11 @@ export default async function NewPo(props: { searchParams: Promise<{ mr?: string
           <Field label={tx('Single source justification')}><input name="sole_reason" list="sole-reasons" className="input" /><datalist id="sole-reasons">{SOLE_REASONS.map((r) => <option key={r} value={r} />)}</datalist></Field>
         </FormSection>
         <FormSection title={tx('Commercial terms')} hint={tx('The payment plan is entered on the order detail; it cannot go to approval until its total equals the amount incl. VAT.')} cols={2}>
-          <Field label={tx('VAT %')}><input name="vat_pct" defaultValue="20" inputMode="decimal" className="input" /></Field>
+          <Field label={tx('VAT %')}><input name="vat_pct" defaultValue={amountInput(20)} inputMode="decimal" className="input" /></Field>
           <Field label={tx('Delivery terms (Incoterms)')}><select name="incoterm_code" defaultValue="" className="input"><option value="">—</option>{INCOTERM_CODES.map((c) => <option key={c} value={c}>{c}</option>)}</select></Field>
           <Field label={tx('Named place')}><input name="incoterm_place" className="input" placeholder="Mersin" /></Field>
-          <Field label={tx('Advance %')}><input name="advance_pct" defaultValue="0" inputMode="decimal" className="input" /></Field>
-          <Field label={tx('Retention deduction %')}><input name="retention_pct" defaultValue="0" inputMode="decimal" className="input" /></Field>
+          <Field label={tx('Advance %')}><input name="advance_pct" defaultValue={amountInput(0)} inputMode="decimal" className="input" /></Field>
+          <Field label={tx('Retention deduction %')}><input name="retention_pct" defaultValue={amountInput(0)} inputMode="decimal" className="input" /></Field>
           <Field label={tx('Country')}><input name="country" list="dl-country" autoComplete="off" className="input" /><datalist id="dl-country">{lk.countries.map((c) => <option key={c} value={c} />)}</datalist></Field>
           <Field label={tx('City')}><input name="city" list="dl-city" autoComplete="off" className="input" /><datalist id="dl-city">{lk.cities.map((c) => <option key={c} value={c} />)}</datalist></Field>
           <Field label={tx('Delivery address')} wide><textarea name="delivery_address" rows={2} className="input" /></Field>

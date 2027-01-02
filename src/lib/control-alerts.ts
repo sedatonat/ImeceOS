@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Alert, ARow } from './alerts';
 import { tx } from './tx';
 import { MILESTONE_KIND_LABEL, milestoneState, type MilestoneKind } from './milestones';
-import { fmtDay } from './format';
+import { fmtDay, fmtMoney } from './format';
 import { istDay } from './day';
 
 /** A row may carry a second action (e.g. open a prefilled task); screens that do not know it show only the link. */
@@ -69,7 +69,7 @@ export async function orderContractAlerts(s: SupabaseClient, today: string): Pro
       rows: ((uns ?? []) as any[]).map((u) => ({ label: u.number, sub: `${u.title ?? ''} · ${u.reason === 'payment' ? tx('invoice approved or paid') : tx('approved {d}', { d: fmtDay(u.approved_on) })}`, href: `/app/orders/${u.po_id}?sekme=sozlesme`, when: u.since ?? u.approved_on })) },
     { key: 'tedarikci-alacak', group: tx('Finance'), level: 'a', title: tx('Vendor claim past its due date'), owner: tx('Buyer · finance'),
       why: tx('A vendor owes us money (return, over-invoicing, damage …) and the due date has passed.'),
-      rows: ((claims ?? []) as any[]).map((c) => ({ label: c.vendors?.name ?? tx('Vendor'), sub: `${Number(c.amount).toLocaleString()} ${c.currency}`, href: '/app/vendors/claims', when: c.due_date })) },
+      rows: ((claims ?? []) as any[]).map((c) => ({ label: c.vendors?.name ?? tx('Vendor'), sub: `${fmtMoney(c.amount)} ${c.currency}`, href: '/app/vendors/claims', when: c.due_date })) },
     { key: 'kabul-bekleyen', group: tx('Warehouse'), level: 'a', title: tx('Receipt waiting for the requisition originator'), owner: tx('Requisition originator'),
       why: tx('The receipt has items of a critical-category requisition; it cannot be approved before the originator accepts them.'),
       rows: ((acc ?? []) as any[]).map((r) => ({ label: r.doc_number, sub: `${tx('Requisition')} ${r.mr_number}`, href: `/app/requisitions/${r.mr_id}`, when: r.doc_date })) },

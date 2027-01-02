@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Shell';
 import { Facts, MoreFields, StatusPill, StatusMark } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtNum } from '@/lib/format';
+import { fmtDate, fmtNum, amountInput } from '@/lib/format';
 import { saveDaily, addDailyLine, delDailyLine, setDailyStatus } from '../../actions';
 import ConfirmButton from '@/components/ConfirmButton';
 import { withOk } from '@/lib/fail';
@@ -42,7 +42,7 @@ export default async function GunlukDetay(props: { params: Promise<{ id: string 
   const trade = tradeNames();
   const mh = (ts ?? []).reduce((a, t) => a + t.headcount * (Number(t.hours) + Number(t.overtime_hours)), 0);
   const day: [ReactNode, ReactNode][] = [
-    [tx('Weather'), [r.weather, [r.temp_min, r.temp_max].filter((x) => x !== null).map((x) => `${fmtNum(x, 0)}°`).join(' / ')].filter(Boolean).join(' · ')], [tx('Wind'), r.wind],
+    [tx('Weather'), [r.weather, [r.temp_min, r.temp_max].filter((x) => x !== null).map((x) => `${fmtNum(x)}°`).join(' / ')].filter(Boolean).join(' · ')], [tx('Wind'), r.wind],
     [tx('Summary of work done'), r.work_done], [tx('Planned for tomorrow'), r.planned_tomorrow],
     [tx('Stoppage (hours)'), Number(r.work_stopped_hours) ? fmtNum(r.work_stopped_hours, 1) : null], [tx('Delays / obstacles / pending information'), r.delays], [tx('Incidents'), r.incidents], [tx('Visitors / inspections'), r.visitors],
   ];
@@ -60,25 +60,25 @@ export default async function GunlukDetay(props: { params: Promise<{ id: string 
         {done ? <section className="card self-start p-4">{day.some((x) => x[1]) ? <Facts rows={day} /> : <p className="text-[12px] text-muted">{tx('No records.')}</p>}</section> : <form action={saveOk} className="card grid content-start gap-3 p-4 sm:grid-cols-4">
           <input type="hidden" name="_id" value={r.id} /><input type="hidden" name="project_id" value={r.project_id} /><input type="hidden" name="report_date" value={d} />
           <label className="text-[12px] text-muted sm:col-span-2">{tx('Weather')}<input name="weather" defaultValue={r.weather ?? ''} className="input mt-1" /></label>
-          <label className="text-[12px] text-muted">{tx('Min °C')}<input name="temp_min" defaultValue={numberInput(r.temp_min)} className="input mt-1" /></label>
-          <label className="text-[12px] text-muted">{tx('Max °C')}<input name="temp_max" defaultValue={numberInput(r.temp_max)} className="input mt-1" /></label>
+          <label className="text-[12px] text-muted">{tx('Min °C')}<input inputMode="numeric" name="temp_min" defaultValue={numberInput(r.temp_min)} className="input mt-1" /></label>
+          <label className="text-[12px] text-muted">{tx('Max °C')}<input inputMode="numeric" name="temp_max" defaultValue={numberInput(r.temp_max)} className="input mt-1" /></label>
           <A n="work_done" l={tx('Summary of work done')} /><A n="planned_tomorrow" l={tx('Planned for tomorrow')} />
           <MoreFields what={tx('Wind, stoppage, delays, incidents, visitors')} open={!!(r.wind || Number(r.work_stopped_hours) || r.delays || r.incidents || r.visitors)}>
           <label className="text-[12px] text-muted">{tx('Wind')}<input name="wind" defaultValue={r.wind ?? ''} className="input mt-1" /></label>
-          <label className="text-[12px] text-muted">{tx('Stoppage (hours)')}<input name="work_stopped_hours" defaultValue={numberInput(r.work_stopped_hours ?? 0)} className="input mt-1" /></label>
+          <label className="text-[12px] text-muted">{tx('Stoppage (hours)')}<input inputMode="decimal" name="work_stopped_hours" defaultValue={amountInput(r.work_stopped_hours ?? 0, 6)} className="input mt-1" /></label>
             <A half n="delays" l={tx('Delays / obstacles / pending information')} /><A half n="incidents" l={tx('Incidents')} /><A half n="visitors" l={tx('Visitors / inspections')} />
           </MoreFields>
           <div className="sm:col-span-4"><button className="btn-gold">{tx('Save')}</button></div>
         </form>}
         <div className="space-y-4">
           <section className="card p-4">
-            <p className="mb-2 font-semibold">{tx('Manpower ·')}{' '}{(ts ?? []).reduce((a, t) => a + t.headcount, 0)}{' '}{tx('people ·')}{' '}{fmtNum(mh, 0)}{' '}{tx('man-hours')}{' '}<Link href={`/app/site/puantaj?yeni=1&p=${r.project_id}`} className="ms-2 text-[12px] text-gold">{tx('+ timesheet')}</Link><Link href={`/app/site/result?p=${r.project_id}&d=${d}`} className="ms-3 text-[12px] text-gold">{tx('Result of the crews')}</Link></p>
+            <p className="mb-2 font-semibold">{tx('Manpower ·')}{' '}{(ts ?? []).reduce((a, t) => a + t.headcount, 0)}{' '}{tx('people ·')}{' '}{fmtNum(mh)}{' '}{tx('man-hours')}{' '}<Link href={`/app/site/puantaj?yeni=1&p=${r.project_id}`} className="ms-2 text-[12px] text-gold">{tx('+ timesheet')}</Link><Link href={`/app/site/result?p=${r.project_id}&d=${d}`} className="ms-3 text-[12px] text-gold">{tx('Result of the crews')}</Link></p>
             {!ts?.length ? <p className="text-[12px] text-muted">{tx('Nobody is written down for this day yet.')}</p> : <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>{tx('Crew')}</th><th>{tx('Trade')}</th><th>{tx('Company')}</th><th>{tx('WPS')}</th><th className="text-end">{tx('Headcount')}</th><th className="text-end">{tx('Hours')}</th></tr></thead>
               <tbody>{(ts ?? []).map((t: any, i) => <tr key={i}><td>{t.crew}</td><td>{trade(t.trade)}</td><td>{t.vendors?.name ?? tx('Own')}</td><td>{t.wps_code}</td><td className="text-end">{t.headcount}</td><td className="text-end">{fmtNum(Number(t.hours) + Number(t.overtime_hours), 1)}</td></tr>)}</tbody></table></div>}
           </section>
           <section className="card p-4">
             <p className="mb-2 font-semibold">{tx('Equipment')}</p>
-            <div className="overflow-x-auto"><table className="tbl">{!!eq?.length && <thead><tr><th>{tx('Machine')}</th><th className="text-end">{tx('Worked')}</th><th className="text-end">{tx('Waited')}</th><th className="text-end">{tx('Broken')}</th><th className="hidden text-end sm:table-cell">{tx('Fuel, l')}</th></tr></thead>}<tbody>{(eq ?? []).map((e: any, i) => <tr key={i}><td>{e.eq_assets?.name}<span className="block text-[11px] text-muted">{[e.eq_assets?.code, e.operator_name].filter(Boolean).join(' · ')}</span></td><td className="text-end">{fmtNum(e.work_hours, 1)}</td><td className="text-end">{fmtNum(e.standby_hours, 1)}</td><td className={`text-end ${Number(e.breakdown_hours) > 0 ? 'text-danger' : ''}`}>{fmtNum(e.breakdown_hours, 1)}</td><td className="hidden text-end sm:table-cell">{fmtNum(e.fuel_lt, 0)}</td></tr>)}</tbody></table></div>
+            <div className="overflow-x-auto"><table className="tbl">{!!eq?.length && <thead><tr><th>{tx('Machine')}</th><th className="text-end">{tx('Worked')}</th><th className="text-end">{tx('Waited')}</th><th className="text-end">{tx('Broken')}</th><th className="hidden text-end sm:table-cell">{tx('Fuel, l')}</th></tr></thead>}<tbody>{(eq ?? []).map((e: any, i) => <tr key={i}><td>{e.eq_assets?.name}<span className="block text-[11px] text-muted">{[e.eq_assets?.code, e.operator_name].filter(Boolean).join(' · ')}</span></td><td className="text-end">{fmtNum(e.work_hours, 1)}</td><td className="text-end">{fmtNum(e.standby_hours, 1)}</td><td className={`text-end ${Number(e.breakdown_hours) > 0 ? 'text-danger' : ''}`}>{fmtNum(e.breakdown_hours, 1)}</td><td className="hidden text-end sm:table-cell">{fmtNum(e.fuel_lt)}</td></tr>)}</tbody></table></div>
             {!eq?.length && <p className="text-[12px] text-muted">{tx('No equipment records on this date.')}</p>}
           </section>
           <section className="card p-4 text-[13px]">

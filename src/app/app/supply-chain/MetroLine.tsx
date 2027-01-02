@@ -43,9 +43,9 @@ export default function MetroLine({ lines, projects, today }: { lines: SupplyLin
       </PageTitle>
       <div className="space-y-5 p-4 sm:p-6">
         <StatGrid>
-          <Stat label={tx('Open lines')} value={fmtNum(openLines.length)} sub={tx('from requisition to warehouse gate')} />
-          <Stat label={tx('Past the need date')} value={fmtNum(late.length)} tone={late.length ? 'danger' : 'ok'} sub={shortUsd(total(late, (l) => l.usd))} />
-          <Stat label={tx('Will not make it')} value={fmtNum(risk.length)} tone={risk.length ? 'warn' : 'ok'} sub={shortUsd(total(risk, (l) => l.usd))} />
+          <Stat label={tx('Open lines')} value={fmtNum(openLines.length, 0)} sub={tx('from requisition to warehouse gate')} />
+          <Stat label={tx('Past the need date')} value={fmtNum(late.length, 0)} tone={late.length ? 'danger' : 'ok'} sub={shortUsd(total(late, (l) => l.usd))} />
+          <Stat label={tx('Will not make it')} value={fmtNum(risk.length, 0)} tone={risk.length ? 'warn' : 'ok'} sub={shortUsd(total(risk, (l) => l.usd))} />
           <Stat label={tx('Value on the way')} value={shortUsd(total(openLines, (l) => l.usd))} sub={tx('estimated amount of open lines')} />
         </StatGrid>
 
@@ -58,7 +58,7 @@ export default function MetroLine({ lines, projects, today }: { lines: SupplyLin
                 return (
                   <button key={s} type="button" onClick={() => choose(s)} aria-pressed={on} className={`mx-0.5 rounded-lg px-1 py-2 text-center ${on ? 'pressed' : 'hover:bg-surface-2/60'}`}>
                     <span className="block text-[13px] font-semibold leading-tight">{STATION[s]}</span>
-                    <span className="block text-[12px] text-muted">{tx('{n} lines', { n: fmtNum(n) })}</span>
+                    <span className="block text-[12px] text-muted">{tx('{n} lines', { n: fmtNum(n, 0) })}</span>
                   </button>);
               })}
               {shownProjects.map((p) => (
@@ -88,7 +88,7 @@ export default function MetroLine({ lines, projects, today }: { lines: SupplyLin
         <section className="card">
           <header className="flex flex-wrap items-baseline gap-x-3 border-b border-border/70 px-4 py-3">
             <h2 className="text-[15px] font-semibold">{at ? `${name(at)} · ${STATION[station]}` : STATION[station]}</h2>
-            <span className="text-[12px] text-muted">{tx('{n} lines', { n: fmtNum(list.length) })}, {tx('most urgent first')}</span>
+            <span className="text-[12px] text-muted">{tx('{n} lines', { n: fmtNum(list.length, 0) })}, {tx('most urgent first')}</span>
           </header>
           <DataTable key={pick} label={STATION[station]} rows={list} onOpen={setOpen} empty={tx('No lines at this station')} cols={[c.item, c.project, c.need, c.state, c.vendor, c.buyer, c.usd]} />
         </section>

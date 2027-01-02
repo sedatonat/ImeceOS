@@ -123,7 +123,7 @@ export default async function ProjectCard(props: { params: Promise<{ id: string 
             <Stat label={tx('Overdue on critical path')} value={sch ? lateCrit : '—'} icon={Route} tone={lateCrit ? 'danger' : 'ok'} sub={sch ? tx('late starts included, {n} in total', { n: late.length }) : undefined} href={`/app/planning?p=${p.id}&f=late`} />
             <Stat label={tx('Open NCRs')} value={openNcr.length} icon={ShieldAlert} tone={openNcr.some((n) => n.severity === 'critical') ? 'danger' : lateNcr ? 'warn' : undefined} sub={tx('{n} past due', { n: lateNcr }) + (effDue ? ` · ${tx('{n} awaiting effectiveness check', { n: effDue })}` : '')} href="/app/site/ncr" />
             <Stat label={tx('Open work permits')} value={(pmts ?? []).length} icon={KeyRound} tone={pmLate ? 'danger' : undefined} sub={pmLate ? tx('{n} expired', { n: pmLate }) : tx('none expired')} href={`/app/site/permits?p=${p.id}&s=open`} />
-            <Stat label="LTIFR" value={R.ltifr === null || R.ltifr === undefined ? '—' : fmtNum(R.ltifr, 2)} icon={ShieldCheck} tone={Number(R.lti) ? 'danger' : 'ok'} sub={`TRIR ${R.trir == null ? '—' : fmtNum(R.trir, 2)} · ${fmtNum(R.man_hours ?? 0, 0)} ${tx('man-hours')}`} href="/app/mod/hse" />
+            <Stat label="LTIFR" value={R.ltifr === null || R.ltifr === undefined ? '—' : fmtNum(R.ltifr, 2)} icon={ShieldCheck} tone={Number(R.lti) ? 'danger' : 'ok'} sub={`TRIR ${R.trir == null ? '—' : fmtNum(R.trir, 2)} · ${fmtNum(R.man_hours ?? 0)} ${tx('man-hours')}`} href="/app/mod/hse" />
             <Stat label={tx('Lost time incidents')} value={R.lti ?? 0} icon={AlertTriangle} tone={Number(R.lti) ? 'danger' : 'ok'} sub={tx('lost days {n}', { n: R.lost_days ?? 0 })} href="/app/site/isg?t=lti" />
           </StatGrid>
         </Section>

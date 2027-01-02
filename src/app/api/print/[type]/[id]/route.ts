@@ -1,10 +1,11 @@
+import { fmtNum } from '@/lib/format';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { tx, uiLang, uiLocale } from '@/lib/tx';
+import { tx, uiLang } from '@/lib/tx';
 import { payWay } from '@/lib/pay-way';
 
 const e = (v: any) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
-const nf = (v: any, d = 2) => (v == null ? '' : Number(v).toLocaleString(uiLocale(), { maximumFractionDigits: d }));
+const nf = (v: any, d = 2) => (v == null ? '' : fmtNum(v, d));
 const page = (title: string, head: string, cols: string[], rows: any[][], foot = '') => `<!DOCTYPE html><html lang="${uiLang()}"><head><meta charset="utf-8"><title>${e(title)}</title>
 <style>body{font:12px/1.45 -apple-system,Segoe UI,Arial,sans-serif;color:#111;margin:28px}h1{font-size:18px;margin:0 0 4px}.k{color:#666;font-size:11px;text-transform:uppercase;letter-spacing:.12em}
 .g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0;border:1px solid #ddd;padding:10px}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #ccc;padding:5px 7px;text-align:left}th{background:#f3f3f3;font-size:11px}

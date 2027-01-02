@@ -63,14 +63,14 @@ export default async function Usage(props: { searchParams: Promise<{ p?: string;
           <input type="hidden" name="project_id" value={p} /><input type="hidden" name="work_date" value={d} />
           <div className="card overflow-x-auto">
             <table className="w-full min-w-[1000px] text-[12px]">
-              <thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Equipment'), tx('Meter'), tx('Work h'), tx('Standby h'), tx('Breakdown h'), tx('Fuel lt'), tx('End-of-day meter'), tx('Operator'), tx('Status')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
+              <thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Equipment'), tx('Meter'), tx('Work h'), tx('Standby h'), tx('Breakdown h'), tx('Fuel lt'), tx('End-of-day meter'), tx('Operator'), tx('Status')].map((h, i) => <th key={h} className={`px-3 py-2 font-medium ${[1, 2, 3, 4, 5, 6].includes(i) ? 'text-end' : ''}`}>{h}</th>)}</tr></thead>
               <tbody>{machines.map((a: any) => {
                 const u = have[a.id];
                 return (
                   <tr key={a.id} className={`border-t border-border/70 ${u ? 'bg-ok/5' : ''}`}>
                     <td className="px-3 py-1.5"><Link className="font-mono text-gold" href={`/app/equipment/assets/${a.code}?tab=usage`}>{a.code}</Link> {a.name} {locked.has(a.id) && <span className="pill border-danger/60 text-danger">{tx('Locked')}</span>}</td>
-                    <td className="px-3 py-1.5">{num(a.hour_meter, 0)}</td>
-                    {u ? <><td className="px-3 py-1.5">{num(u.work_hours)}</td><td className="px-3 py-1.5">{num(u.standby_hours)}</td><td className="px-3 py-1.5">{num(u.breakdown_hours)}</td><td className="px-3 py-1.5">{num(u.fuel_lt)}</td><td className="px-3 py-1.5">{num(u.meter_end, 0)}</td><td className="px-3 py-1.5">{u.operator_name ?? '—'}</td><td className="px-3 py-1.5 text-ok">{tx('entered')} · {u.source}</td></>
+                    <td className="text-end px-3 py-1.5">{num(a.hour_meter)}</td>
+                    {u ? <><td className="text-end px-3 py-1.5">{num(u.work_hours)}</td><td className="text-end px-3 py-1.5">{num(u.standby_hours)}</td><td className="text-end px-3 py-1.5">{num(u.breakdown_hours)}</td><td className="text-end px-3 py-1.5">{num(u.fuel_lt)}</td><td className="text-end px-3 py-1.5">{num(u.meter_end)}</td><td className="px-3 py-1.5">{u.operator_name ?? '—'}</td><td className="px-3 py-1.5 text-ok">{tx('entered')} · {u.source}</td></>
                       : <>
                         <td className="px-2 py-1"><input type="hidden" name="asset" value={a.id} /><input name={`w_${a.id}`} className="input !py-1" inputMode="decimal" /></td>
                         <td className="px-2 py-1"><input name={`s_${a.id}`} className="input !py-1" inputMode="decimal" /></td>
@@ -88,8 +88,8 @@ export default async function Usage(props: { searchParams: Promise<{ p?: string;
 
         <section className="card p-4">
           <p className="font-semibold">{tx('Last 7 days · all projects')}</p>
-          <div className="mt-2 overflow-x-auto"><table className="tbl min-w-[860px] text-[12px]"><thead><tr><th>{tx('Date')}</th><th>{tx('Equipment')}</th><th>{tx('Project')}</th><th>{tx('Work')}</th><th>{tx('Standby')}</th><th>{tx('Breakdown')}</th><th>{tx('Fuel used')}</th><th>{tx('Operator')}</th><th>{tx('WPS · cost code')}</th><th>{tx('Source')}</th></tr></thead>
-            <tbody>{(recent.data ?? []).map((u: any) => <tr key={u.id}><td className="whitespace-nowrap">{fmtDay(u.work_date)}</td><td className="font-mono">{u.eq_assets?.code}</td><td>{L.pj[u.project_id]?.job_no ?? '—'}</td><td>{num(u.work_hours)}</td><td>{num(u.standby_hours)}</td><td className={Number(u.breakdown_hours) ? 'text-danger' : ''}>{num(u.breakdown_hours)}</td><td>{num(u.fuel_lt)}</td><td>{u.operator_name ?? '—'}</td><td>{u.wps_code ?? '—'} · {u.cost_code ?? '—'}</td><td className="text-muted">{u.source}</td></tr>)}</tbody></table></div>
+          <div className="mt-2 overflow-x-auto"><table className="tbl min-w-[860px] text-[12px]"><thead><tr><th>{tx('Date')}</th><th>{tx('Equipment')}</th><th>{tx('Project')}</th><th className="text-end">{tx('Work')}</th><th className="text-end">{tx('Standby')}</th><th className="text-end">{tx('Breakdown')}</th><th className="text-end">{tx('Fuel used')}</th><th>{tx('Operator')}</th><th>{tx('WPS · cost code')}</th><th>{tx('Source')}</th></tr></thead>
+            <tbody>{(recent.data ?? []).map((u: any) => <tr key={u.id}><td className="whitespace-nowrap">{fmtDay(u.work_date)}</td><td className="font-mono">{u.eq_assets?.code}</td><td>{L.pj[u.project_id]?.job_no ?? '—'}</td><td className="text-end">{num(u.work_hours)}</td><td className="text-end">{num(u.standby_hours)}</td><td className={`text-end ${Number(u.breakdown_hours) ? 'text-danger' : ''}`}>{num(u.breakdown_hours)}</td><td className="text-end">{num(u.fuel_lt)}</td><td>{u.operator_name ?? '—'}</td><td>{u.wps_code ?? '—'} · {u.cost_code ?? '—'}</td><td className="text-muted">{u.source}</td></tr>)}</tbody></table></div>
         </section>
       </div>
     </div>

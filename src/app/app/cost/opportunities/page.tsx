@@ -5,7 +5,7 @@ import Reminders from '@/components/Reminders';
 import { PageHead } from '@/components/Shell';
 import { Empty, Field, Select, SidePanel } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtNum, pctText } from '@/lib/format';
+import { fmtDate, fmtNum, pctText, amountInput } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { saveTender } from './actions';
 import { tx, L } from '@/lib/tx';
@@ -42,13 +42,13 @@ export default async function Tenders(props: { searchParams: Promise<{ id?: stri
             {STAGES.map(([k, label]) => { const xs = list.filter((t) => t.stage === k); return (
               <section key={k} className="rounded-xl border border-border bg-surface p-2">
                 <p className="flex justify-between px-1 text-[13px] font-semibold">{label}<span className="num text-muted">{xs.length}</span></p>
-                <p className="min-h-[18px] px-1 text-[11px] text-muted">{sums(xs).map(([c, v]) => `${fmtNum(v as number, 0)} ${c}`).join(' · ')}</p>
+                <p className="min-h-[18px] px-1 text-[11px] text-muted">{sums(xs).map(([c, v]) => `${fmtNum(v as number)} ${c}`).join(' · ')}</p>
                 <div className="mt-2 grid gap-2">
                   {xs.map((t) => { const late = t.due_date && t.due_date < today && (k === 'lead' || k === 'preparing'); return (
                     <Link key={t.id} href={`/app/cost/opportunities?id=${t.id}`} scroll={false} className="rounded-lg border border-border p-2 hover:border-gold">
                       <span className="block text-[13px] font-medium">{t.title}</span>
                       <span className="block text-[12px] text-muted">{t.client}</span>
-                      <span className="mt-1 flex justify-between text-[12px]"><span className="num">{t.amount === null ? '—' : `${fmtNum(t.amount, 0)} ${t.currency}`}</span>{k !== 'won' && k !== 'lost' && <span className="text-muted">{pctText(t.probability)}</span>}</span>
+                      <span className="mt-1 flex justify-between text-[12px]"><span className="num">{t.amount === null ? '—' : `${fmtNum(t.amount)} ${t.currency}`}</span>{k !== 'won' && k !== 'lost' && <span className="text-muted">{pctText(t.probability)}</span>}</span>
                       {t.due_date && <span className={`block text-[11px] ${late ? 'text-danger' : 'text-muted'}`}>{tx('Bid deadline: {due_date}', { due_date: fmtDate(t.due_date) })}</span>}
                     </Link>); })}
                 </div>
@@ -65,7 +65,7 @@ export default async function Tenders(props: { searchParams: Promise<{ id?: stri
             <Field label={tx('Contact person')}><input name="contact" defaultValue={sel.contact ?? ''} className="input" /></Field>
             <Field label={tx('Stage')}><Select name="stage" defaultValue={sel.stage ?? 'lead'} className="input">{STAGES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
             <Field label={tx('Bid due date')}><DateField name="due_date" defaultValue={sel.due_date ?? ''} /></Field>
-            <Field label={tx('Bid amount')}><input name="amount" inputMode="decimal" defaultValue={numberInput(sel.amount)} className="input" /></Field>
+            <Field label={tx('Bid amount')}><input name="amount" inputMode="decimal" defaultValue={amountInput(sel.amount, 6)} className="input" /></Field>
             <Field label={tx('Currency')}><Select name="currency" defaultValue={sel.currency ?? 'TRY'} className="input"><option>TRY</option><option>EUR</option><option>USD</option><option>GBP</option></Select></Field>
             <Field label={tx('Win probability (%)')}><input name="probability" inputMode="numeric" defaultValue={numberInput(sel.probability ?? 50)} className="input" /></Field>
             <Field label={tx('Reason if lost')}><input name="lost_reason" defaultValue={sel.lost_reason ?? ''} className="input" /></Field>

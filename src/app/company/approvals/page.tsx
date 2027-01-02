@@ -59,7 +59,7 @@ export default async function CompanyApprovals() {
                   <li key={s.role_name} className="pressed min-w-[170px] rounded-xl px-3 py-2 text-[13px]">
                     <b className="block">{n + 1}. {roleLabel(s.role_name)}</b>
                     <span className="block text-[12px] text-muted">{who.length ? some(who) : tx('An administrator approves: {names}', { names: some(lead) || '—' })}</span>
-                    {Number(s.min_amount) > 0 && <span className="block text-[12px] text-muted">{tx('only from {n} TRY', { n: fmtNum(s.min_amount, 0) })}</span>}
+                    {Number(s.min_amount) > 0 && <span className="block text-[12px] text-muted">{tx('only from {n} TRY', { n: fmtNum(s.min_amount) })}</span>}
                   </li>); })}
               </ol>) : <p className="text-[13px] text-muted">{tx('No approval: the record counts as approved when it is sent.')}</p>}
             {leads && (

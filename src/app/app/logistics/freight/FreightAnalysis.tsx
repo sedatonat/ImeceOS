@@ -57,7 +57,7 @@ export default function FreightAnalysis({ trips, projects, today }: { trips: Tri
                   <button key={t.code} type="button" onClick={() => setOpen(t)} aria-label={`${t.origin} → ${t.destination}, ${euro(t.rate, 2)}`} title={`${t.origin} → ${t.destination}\n${euro(t.rate, 2)} / km${t.peer ? `, ${tx('peers')}: ${euro(t.peer, 2)}` : ''}\n${LTL[t.load] ?? t.load}, ${tons(t.kg)}, ${euro(t.freight)}`}
                     className={`absolute -translate-x-1/2 translate-y-1/2 rounded-full border border-surface shadow-sm hover:z-10 hover:scale-125 ${t.over ? 'bg-gold' : 'bg-ink/60'} ${dim ? 'opacity-10' : ''}`} style={{ left: `${(t.km / maxKm) * 100}%`, bottom: `${y(t.rate)}%`, width: d, height: d }} />); })}
               </div>
-              <div aria-hidden className="relative ms-10 mt-2 h-5 text-[12px] text-muted">{marks(maxKm).map((k) => <span key={k} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${(k / maxKm) * 100}%` }}>{fmtNum(k)} km</span>)}</div>
+              <div aria-hidden className="relative ms-10 mt-2 h-5 text-[12px] text-muted">{marks(maxKm).map((k) => <span key={k} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${(k / maxKm) * 100}%` }}>{fmtNum(k, 0)} km</span>)}</div>
               <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-muted"><span className="flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-full bg-gold" />{tx('more than 10% dearer than its peers')}</span><span className="flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-full bg-ink/60" />{tx('normal')}</span><span>{tx('Dot size: weight')}</span></p>
             </>}
           </section>

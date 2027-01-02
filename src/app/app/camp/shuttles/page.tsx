@@ -3,7 +3,7 @@ import { Bus, Combine, Users, Wallet } from 'lucide-react';
 import DateField from '@/components/DateField';
 import { Bar, Empty, Field, Pill, Section, SidePanel, Stat, StatGrid, MoreFields, Select } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay, fmtNum, amountInput } from '@/lib/format';
 import { joinable, routeStats, type RouteStat } from '@/lib/camp';
 import { loadProjects } from '@/lib/design-server';
 import { loadRides, loadRouteCosts, loadRoutes } from '@/lib/camp-server';
@@ -42,21 +42,21 @@ export default async function Shuttles(props: { searchParams: Promise<SP> }) {
             <Stat label={tx('Buses a day')} value={live.length} icon={Bus} sub={tx('{n} seats', { n: seats })} />
             <Stat label={tx('Seats in use')} value={seats ? tx('{n}%', { n: Math.round((riders / seats) * 100) }) : '—'} icon={Users} tone={seats && riders / seats < 0.6 ? 'warn' : undefined} sub={tx('{n} passengers on an average day', { n: Math.round(riders) })} />
             <Stat label={tx('Two could be one')} value={joins.length} icon={Combine} tone={joins.length ? 'gold' : undefined} sub={joins.length ? tx('same place, same half hour') : tx('nothing to join')} href={joins.length ? '#join' : undefined} />
-            {money && cheap ? <Stat label={tx('Dearest seat')} value={`${fmtNum(cheap.perHead!, 0)} ${cheap.currency}`} icon={Wallet} sub={tx('{r}, a person a day', { r: cheap.name })} href={url({ id: cheap.id })} /> : <Stat label={tx('Emptiest bus')} value={live.length ? tx('{n}%', { n: Math.min(...live.filter((r) => r.days).map(fill)) }) : '—'} icon={Users} sub={[...live].filter((r) => r.days).sort((a, b) => fill(a) - fill(b))[0]?.name ?? ''} />}
+            {money && cheap ? <Stat label={tx('Dearest seat')} value={`${fmtNum(cheap.perHead!)} ${cheap.currency}`} icon={Wallet} sub={tx('{r}, a person a day', { r: cheap.name })} href={url({ id: cheap.id })} /> : <Stat label={tx('Emptiest bus')} value={live.length ? tx('{n}%', { n: Math.min(...live.filter((r) => r.days).map(fill)) }) : '—'} icon={Users} sub={[...live].filter((r) => r.days).sort((a, b) => fill(a) - fill(b))[0]?.name ?? ''} />}
           </StatGrid>
 
           {joins.length > 0 && <div id="join" className="scroll-mt-4"><Section title={tx('These could share a bus')} sub={tx('Even on their busiest day all passengers fit into the larger one')} pad={false}>
             <ul className="divide-y divide-border/60">{joins.map((j) => <li key={j.keep.id} className="grid grid-cols-1 items-center gap-x-5 gap-y-1 px-4 py-3 text-[13px] lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_280px]">
               <span className="min-w-0"><span className="block text-[14px] font-medium">{j.keep.name} + {j.drop.name}</span><span className="block text-[12px] text-muted">{name(j.keep.project_id)}</span></span>
               <span className="text-muted">{tx('{a} and {b}, both to {p}', { a: j.keep.leaves_at.slice(0, 5), b: j.drop.leaves_at.slice(0, 5), p: j.keep.to_place })}</span>
-              <span className="lg:text-end">{tx('{n} people, {s} seats', { n: j.riders, s: j.keep.seats })}{money && j.saves ? <span className="block font-medium text-ok">{tx('saves about {v} a month', { v: `${fmtNum(j.saves * 26, 0)} ${j.drop.currency}` })}</span> : null}</span></li>)}</ul></Section></div>}
+              <span className="lg:text-end">{tx('{n} people, {s} seats', { n: j.riders, s: j.keep.seats })}{money && j.saves ? <span className="block font-medium text-ok">{tx('saves about {v} a month', { v: `${fmtNum(j.saves * 26)} ${j.drop.currency}` })}</span> : null}</span></li>)}</ul></Section></div>}
 
           {by.map(({ p, rs }) => <Section key={p.id} title={p.name} sub={p.job_no} pad={false}>
             <ul className="divide-y divide-border/60">{rs.map((r) => <li key={r.id}><Link href={url({ id: r.id })} scroll={false} className="grid grid-cols-1 items-center gap-x-5 gap-y-1.5 px-4 py-2.5 text-[13px] hover:bg-gold/5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_190px]">
               <span className="min-w-0"><span className="block text-[14px] font-medium">{r.name}{!r.is_active && <> <Pill>{tx('stopped')}</Pill></>}</span><span className="block text-[12px] text-muted">{r.from_place} → {r.to_place}</span></span>
               <span className="tabular-nums text-muted">{r.leaves_at.slice(0, 5)}{r.back_at && ` – ${r.back_at.slice(0, 5)}`}{r.plate && ` · ${r.plate}`}</span>
               <span>{r.days ? <Bar value={r.avg} max={r.seats} tone={fill(r) >= 95 ? 'danger' : fill(r) < 55 ? 'warn' : 'gold'} ticks={false} /> : null}<span className="mt-1 block text-[12px] tabular-nums text-muted">{r.days ? tx('{a} of {b} seats on average', { a: Math.round(r.avg), b: r.seats }) : tx('{n} seats, not counted yet', { n: r.seats })}</span></span>
-              <span className="tabular-nums lg:text-end">{money && r.perHead !== null ? tx('{v} a person', { v: `${fmtNum(r.perHead, 0)} ${r.currency}` }) : r.last ? tx('{n} on {d}', { n: r.last.riders, d: fmtDay(r.last.day) }) : ''}</span></Link></li>)}</ul></Section>)}
+              <span className="tabular-nums lg:text-end">{money && r.perHead !== null ? tx('{v} a person', { v: `${fmtNum(r.perHead)} ${r.currency}` }) : r.last ? tx('{n} on {d}', { n: r.last.riders, d: fmtDay(r.last.day) }) : ''}</span></Link></li>)}</ul></Section>)}
         </>}
       </div>
 
@@ -77,7 +77,7 @@ export default async function Shuttles(props: { searchParams: Promise<SP> }) {
           <Field label={tx('Leaves at')} required><input type="time" name="leaves_at" required defaultValue={sel?.leaves_at.slice(0, 5)} className="input" /></Field>
           <Field label={tx('Back at')}><input type="time" name="back_at" defaultValue={sel?.back_at?.slice(0, 5)} className="input" /></Field>
           <Field label={tx('Seats')} required><input name="seats" required inputMode="numeric" defaultValue={numberInput(sel?.seats ?? 46)} className="input" /></Field>
-          {money && <><Field label={tx('Price of a day')}><input name="day_price" inputMode="decimal" defaultValue={numberInput(sel?.price)} className="input" /></Field><Field label={tx('Currency')}><Select name="currency" defaultValue={sel?.currency ?? 'TRY'} className="input">{['TRY', 'EUR', 'USD'].map((c) => <option key={c}>{c}</option>)}</Select></Field></>}
+          {money && <><Field label={tx('Price of a day')}><input name="day_price" inputMode="decimal" defaultValue={amountInput(sel?.price, 6)} className="input" /></Field><Field label={tx('Currency')}><Select name="currency" defaultValue={sel?.currency ?? 'TRY'} className="input">{['TRY', 'EUR', 'USD'].map((c) => <option key={c}>{c}</option>)}</Select></Field></>}
           <MoreFields what={[tx('Plate'), tx('Bus company'), tx('This route has been stopped')].join(', ')}>
             <Field label={tx('Plate')}><input name="plate" maxLength={20} defaultValue={sel?.plate ?? ''} className="input" /></Field>
             <Field label={tx('Bus company')} wide><Select name="vendor_id" defaultValue={sel?.vendor_id ?? ''} className="input"><option value="">{tx('Our own vehicle')}</option>{vendors.list.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</Select></Field>

@@ -211,6 +211,8 @@ a.text-gold, button.text-gold { text-decoration: underline; text-decoration-colo
 .btn-gold:active { box-shadow: inset 3px 4px 9px rgb(170 50 5 / .55); }
 .btn:active { transform: scale(.97); }
 .btn { transition: transform .4s var(--spring), box-shadow .16s, filter .16s; }
+/* A figure stands on the right of its box, as in the tables. `data-code`: digits that are a code, such as a tax number or a date. */
+input:is([inputmode="decimal"], [inputmode="numeric"], [type="number"]):not([data-code]) { text-align: end; font-variant-numeric: tabular-nums; }
 .input { border-color: transparent; border-radius: var(--r-inner); background-color: rgb(var(--c-surface-2)); box-shadow: var(--in); }
 select.input { border-radius: var(--r-btn); padding-inline: 1rem; }
 :root[data-palette^="classic"] .input:focus { box-shadow: var(--in), 0 0 0 2.5px rgb(var(--c-gold) / .75); }

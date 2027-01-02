@@ -40,9 +40,9 @@ export default async function StockHealth(props: { searchParams: Promise<{ t?: s
       <PageHead title={tx('Stock health')} back={{ href: '/app/warehouse', label: tx('Warehouse') }} kicker={tx('Days of cover · annual turns · dead stock (no consumption in {n} days) · project-reserved lines excluded', { n: deadDays })} />
       <div className="px-4 pt-4 sm:px-6 sm:pt-6"><StatGrid>
         <Stat label={tx('Materials in free stock')} value={fmtNum(all.length, 0)} href={href({ t: 'all' })} />
-        <Stat label={tx('Dead stock')} value={fmtNum(dead.length, 0)} tone={dead.length ? 'danger' : undefined} href={href({ t: 'dead' })} sub={totalValue > 0 ? tx('{p}% of stock value', { p: fmtNum((deadValue / totalValue) * 100, 0) }) : undefined} />
-        <Stat label={`${tx('Dead stock value')} (TRY)`} value={fmtNum(deadValue, 0)} tone={deadValue ? 'warn' : undefined} />
-        <Stat label={`${tx('Free stock value')} (TRY)`} value={fmtNum(totalValue, 0)} sub={heldTotal ? tx('{n} materials partly on QC hold', { n: heldTotal }) : undefined} href={heldTotal ? '/app/warehouse/qc-hold' : undefined} />
+        <Stat label={tx('Dead stock')} value={fmtNum(dead.length, 0)} tone={dead.length ? 'danger' : undefined} href={href({ t: 'dead' })} sub={totalValue > 0 ? tx('{p}% of stock value', { p: fmtNum((deadValue / totalValue) * 100) }) : undefined} />
+        <Stat label={`${tx('Dead stock value')} (TRY)`} value={fmtNum(deadValue)} tone={deadValue ? 'warn' : undefined} />
+        <Stat label={`${tx('Free stock value')} (TRY)`} value={fmtNum(totalValue)} sub={heldTotal ? tx('{n} materials partly on QC hold', { n: heldTotal }) : undefined} href={heldTotal ? '/app/warehouse/qc-hold' : undefined} />
       </StatGrid></div>
       <section className="card m-4 overflow-x-auto p-4 sm:m-6">
         <StatusTabs cur={t} href={(k) => href({ t: k })} tabs={[{ k: 'all', l: tx('All'), n: all.length }, { k: 'slow', l: tx('Slow (cover > 180 days)'), n: all.filter((x) => !x.h.dead && x.h.cover > 180).length, tone: 'warn' }, { k: 'dead', l: tx('Dead'), n: dead.length, tone: 'danger' }, { k: 'exp', l: tx('Due to expire'), n: exp.filter((x) => Number(x.days_left) <= win).length, tone: 'warn' }]} />
@@ -62,7 +62,7 @@ export default async function StockHealth(props: { searchParams: Promise<{ t?: s
                   <td><Link href={`/app/warehouse/envanter/${x.inventory_item_id}`} className="hover:text-gold"><span className="font-mono text-muted">{x.inv_no}</span> {x.description}</Link></td>
                   <td>{x.warehouse_code}</td><td>{x.location_code ?? '—'}</td><td>{fmtDate(x.expiry_date)}</td>
                   <td className={`text-end font-mono ${b === 'expired' ? 'font-semibold' : b === '30' ? 'text-warn' : ''}`}>{b === 'expired' ? tx('past expiry') : fmtNum(x.days_left, 0)}</td>
-                  <td className="text-end font-mono">{fmtNum(x.qty, 0)} {x.unit}</td><td className="text-end font-mono">{fmtNum(x.free_qty, 0)}</td>
+                  <td className="text-end font-mono">{fmtNum(x.qty)} {x.unit}</td><td className="text-end font-mono">{fmtNum(x.free_qty)}</td>
                 </tr>); })}</tbody></table>
           ) : <Empty compact text={tx('Nothing expires within {n} days.', { n: win })} />}
           <p className="mt-3 text-[11px] text-muted">{tx('Remaining quantity per use-by date is estimated first expired, first out: what is still in stock is taken to be the latest-expiring lots. Issuing expired stock needs the expired-issue right.')}</p>
@@ -72,11 +72,11 @@ export default async function StockHealth(props: { searchParams: Promise<{ t?: s
               <tr key={r.item_key} className={h.dead ? 'text-danger' : ''}>
                 <td><AbcBadge cls={r.abc_class} /></td>
                 <td><Link href={`/app/warehouse/envanter?q=${encodeURIComponent(r.description ?? '')}`} className="hover:text-gold">{r.description ?? r.item_key}</Link>{h.dead && <span className="ms-1 pill border-danger text-danger">{tx('dead')}</span>}</td>
-                <td className="text-end font-mono">{fmtNum(r.on_hand, 0)} {r.unit}</td>
-                <td className="text-end font-mono text-muted">{Number(r.reserved_qty) ? fmtNum(r.reserved_qty, 0) : '—'}</td>
-                <td className="text-end font-mono">{Number(r.held_qty) ? <Link href={`/app/warehouse/qc-hold?q=${encodeURIComponent(r.description ?? '')}`} className="text-warn hover:underline">{fmtNum(r.held_qty, 0)}</Link> : <span className="text-muted">—</span>}</td>
-                <td className="text-end font-mono">{fmtNum(r.stock_value, 0)}</td>
-                <td className="text-end font-mono">{fmtNum(r.cons365, 0)}</td>
+                <td className="text-end font-mono">{fmtNum(r.on_hand)} {r.unit}</td>
+                <td className="text-end font-mono text-muted">{Number(r.reserved_qty) ? fmtNum(r.reserved_qty) : '—'}</td>
+                <td className="text-end font-mono">{Number(r.held_qty) ? <Link href={`/app/warehouse/qc-hold?q=${encodeURIComponent(r.description ?? '')}`} className="text-warn hover:underline">{fmtNum(r.held_qty)}</Link> : <span className="text-muted">—</span>}</td>
+                <td className="text-end font-mono">{fmtNum(r.stock_value)}</td>
+                <td className="text-end font-mono">{fmtNum(r.cons365)}</td>
                 <td className="text-end font-mono">{Number.isFinite(h.cover) ? fmtNum(h.cover, 0) : '∞'}</td>
                 <td className="text-end font-mono">{h.turns === null ? '—' : fmtNum(h.turns, 1)}</td>
                 <td className="text-[12px]">{r.last_issue ? fmtDate(r.last_issue) : '—'}</td>

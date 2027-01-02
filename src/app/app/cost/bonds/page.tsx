@@ -3,13 +3,12 @@ import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
 import { Empty, Field, FilterChips, Section, StatusPill, StatusTabs, MoreFields, Select } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtMoney } from '@/lib/format';
+import { fmtDate, fmtMoney, amountInput } from '@/lib/format';
 import { saveBond } from '../procure-fin-actions';
 import MoreRows from '@/components/MoreRows';
 import { firstRows } from '@/lib/first-rows';
 import { tx, L } from '@/lib/tx';
 import { dayIst, todayIst } from '@/lib/day';
-import { numberInput } from '@/lib/number';
 import { percent } from '@/lib/supply-chain';
 
 const TYPES: Record<string, string> = L({ bid: 'Bid bond', advance: 'Advance payment guarantee', performance: 'Performance bond', warranty: 'Warranty bond', retention: 'Retention bond' });
@@ -78,7 +77,7 @@ export default async function Bonds(props: { searchParams: Promise<{ all?: strin
               <Field label={tx('Direction')}><select name="direction" defaultValue={f.direction ?? 'received'} className="input"><option value="received">{tx('Received')}</option><option value="given">{tx('Given by us')}</option></select></Field>
               <Field label={tx('Bond number')}><input name="bond_no" defaultValue={f.bond_no ?? ''} className="input" /></Field>
               <Field label={tx('Issuer bank')}><input name="issuer_bank" list="dl-issuer" defaultValue={f.issuer_bank ?? ''} className="input" /><datalist id="dl-issuer">{issuers.map((b) => <option key={b} value={b} />)}</datalist></Field>
-              <Field label={tx('Amount')} required><input name="amount" inputMode="decimal" required defaultValue={numberInput(f.amount)} className="input" /></Field>
+              <Field label={tx('Amount')} required><input name="amount" inputMode="decimal" required defaultValue={amountInput(f.amount, 6)} className="input" /></Field>
               <Field label={tx('Currency')}><Select name="currency" defaultValue={f.currency ?? 'TRY'} className="input">{['TRY', 'EUR', 'USD', 'GBP'].map((c) => <option key={c}>{c}</option>)}</Select></Field>
               <Field label={tx('Issue date')}><DateField name="issue_date" defaultValue={f.issue_date ?? ''} /></Field>
               <Field label={tx('Expiry date')}><DateField name="expiry_date" defaultValue={f.expiry_date ?? ''} /></Field>
@@ -89,7 +88,7 @@ export default async function Bonds(props: { searchParams: Promise<{ all?: strin
                 <Field label={tx('Order (PO)')}><Select name="po_id" defaultValue={f.po_id ?? ''} className="input"><option value="">—</option>{(pos ?? []).map((p) => <option key={p.id} value={p.id}>{p.number}</option>)}</Select></Field>
                 <Field label={tx('Client contract')}><Select name="contract_id" defaultValue={f.contract_id ?? ''} className="input"><option value="">—</option>{(contracts ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.number ?? c.title}</option>)}</Select></Field>
                 <Field label={tx('Released on')}><DateField name="released_at" defaultValue={f.released_at ?? ''} /></Field>
-                <Field label={tx('Commission a year, %')} hint={tx('What the bank takes for a letter given by us; it stands in the weekly cash.')}><input name="commission_pct" inputMode="decimal" defaultValue={numberInput(f.commission_pct)} className="input" /></Field>
+                <Field label={tx('Commission a year, %')} hint={tx('What the bank takes for a letter given by us; it stands in the weekly cash.')}><input name="commission_pct" inputMode="decimal" defaultValue={amountInput(f.commission_pct, 6)} className="input" /></Field>
                 <Field label={tx('The bank takes it')}><select name="commission_every" defaultValue={f.commission_every ?? 3} className="input">{[1, 3, 6, 12].map((m) => <option key={m} value={m}>{m === 1 ? tx('Every month') : m === 12 ? tx('Once a year') : tx('Every {n} months', { n: m })}</option>)}</select></Field>
                 <Field label={tx('Notes')} wide><input name="notes" defaultValue={f.notes ?? ''} className="input" /></Field>
               </MoreFields>

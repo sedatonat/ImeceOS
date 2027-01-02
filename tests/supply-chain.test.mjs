@@ -51,8 +51,8 @@ test('scorecard: target and alarm line in both directions', () => {
 });
 
 test('short amounts and days', () => {
-  assert.equal(S.shortUsd(38_460_000), '$38.5 M');
-  assert.equal(S.shortUsd(-124_400), '-$124 K');
+  assert.equal(S.shortUsd(38_460_000), '$38.46 M');
+  assert.equal(S.shortUsd(-124_400), '-$124.40 K');
   assert.equal(S.shortUsd(null), '—');
   assert.equal(S.addDays('2026-12-30', 3), '2027-01-02');
   assert.equal(S.daysBetween('2026-12-30', '2027-01-02'), 3);

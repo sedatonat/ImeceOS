@@ -14,7 +14,6 @@ import { loadProjects } from '@/lib/design-server';
 import { checksOf, doneOf, MARKS, sidesOf, STAGE, stageOf, toPay, type Bills, type Check as Fact, type Final, type Point, type Stage, type SubRow } from '@/lib/final-account';
 import { loadFinals } from '@/lib/final-account-server';
 import { amountInput, fmtDay, fmtMoney, fmtNum, pctText } from '@/lib/format';
-import { numberInput } from '@/lib/number';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import { tx } from '@/lib/tx';
@@ -37,7 +36,7 @@ const next = ({ r, f, pts, st }: Item, bills: Bills): string => {
   if (st === 'release') return f!.release_id ? tx('the retention bill waits for payment') : tx('the defects period is over: give the retention back');
   if (st === 'finish') return tx('everything is paid: close it');
   if (st === 'closed') return tx('closed on {d}', { d: fmtDay(f!.closed_on) });
-  return tx('{p} of the contract is done', { p: pctText(fmtNum(doneOf(r), 0)) });
+  return tx('{p} of the contract is done', { p: pctText(fmtNum(doneOf(r))) });
 };
 
 /** Final accounts of the subcontractors: what is still open before the last money goes out. */
@@ -127,7 +126,7 @@ async function Panel({ supabase, x, bills, marks, project, close, can, agree, to
         {f && can && !f.closed_on && <Section title={tx('Dates and their figure')}><form key={`${f.theirs}${f.keep_pct}${f.defects_until}`} action={saveFinal} className="grid items-start gap-3 sm:grid-cols-2"><input type="hidden" name="id" value={f.id} />
           <Field label={tx('They say the whole work is worth')} hint={tx('Without VAT, with everything they ask for')}><input name="theirs" inputMode="decimal" defaultValue={amountInput(f.theirs)} readOnly={f.agreed !== null} className="input text-end" /></Field>
           <Field label={tx('Day we took the work over')}><DateField name="taken_on" defaultValue={f.taken_on ?? ''} /></Field>
-          <Field label={tx('Retention that stays with us (% of the work)')} hint={tx('Until the defects period is over')}><input name="keep_pct" inputMode="decimal" defaultValue={numberInput(f.keep_pct)} readOnly={f.agreed !== null} className="input text-end" /></Field>
+          <Field label={tx('Retention that stays with us (% of the work)')} hint={tx('Until the defects period is over')}><input name="keep_pct" inputMode="decimal" defaultValue={amountInput(f.keep_pct, 6)} readOnly={f.agreed !== null} className="input text-end" /></Field>
           <Field label={tx('Defects period until')}><DateField name="defects_until" defaultValue={f.defects_until ?? ''} /></Field>
           <Field label={tx('In charge')}><Select name="owner" defaultValue={f.owner_id ?? ''} className="input"><option value="">—</option>{people.list.map((p) => <option key={p.id} value={p.id}>{p.name}{p.title ? ` · ${p.title}` : ''}</option>)}</Select></Field>
           <Field label={tx('Note')}><input name="note" maxLength={1000} defaultValue={f.note ?? ''} className="input" /></Field>
@@ -136,7 +135,7 @@ async function Panel({ supabase, x, bills, marks, project, close, can, agree, to
           <Field label={tx('Agreed worth of the whole work')} required hint={tx('Without VAT')}><input name="agreed" required inputMode="decimal" defaultValue={amountInput(s.agreed)} className="input text-end" /></Field><Field label={tx('Who signed for the subcontractor')} required><input name="signed_by" required maxLength={160} className="input" /></Field><Field label={tx('Day')}><DateField name="on" defaultValue={today} /></Field>
           <div className="self-end"><ConfirmButton className={s.undecided.length ? 'btn-ghost' : 'btn-gold'} title={tx('Fix the amount?')} message={facts.some((c) => !c.ok) ? tx('Some points above are still open. The amount can be fixed all the same.') : tx('It can be opened again until the closing bill is written.')} confirmLabel={tx('Yes, it is agreed')}>{tx('It is agreed')}</ConfirmButton></div></form></Section>}
         {f && st === 'agreed' && pay && <Section title={tx('The closing bill')} sub={tx('Written as a draft progress payment, with the same approval as every other.')}><form action={billFinal}><input type="hidden" name="id" value={f.id} />
-          <Row l={tx('Work not billed yet')} v={pay.more} cur={r.currency} />{pay.vat !== 0 && <Row l={tx('VAT {p}', { p: pctText(fmtNum(r.vat_pct, 0)) })} v={pay.vat} cur={r.currency} />}<Row l={f.keep_pct > 0 ? tx('Retention given back; {a} stays until {d}', { a: money(pay.held, r.currency), d: fmtDay(f.defects_until) }) : tx('Retention given back')} v={pay.back} cur={r.currency} />
+          <Row l={tx('Work not billed yet')} v={pay.more} cur={r.currency} />{pay.vat !== 0 && <Row l={tx('VAT {p}', { p: pctText(fmtNum(r.vat_pct)) })} v={pay.vat} cur={r.currency} />}<Row l={f.keep_pct > 0 ? tx('Retention given back; {a} stays until {d}', { a: money(pay.held, r.currency), d: fmtDay(f.defects_until) }) : tx('Retention given back')} v={pay.back} cur={r.currency} />
           {mine.map((c) => <label key={c.id} className="flex items-baseline justify-between gap-4 py-1.5 text-[13px]"><span className="flex min-w-0 items-baseline gap-2"><input type="checkbox" name="claim" value={c.id} defaultChecked /><span>{tx('Deduct')}: {claimKindLabel(c.kind)}{c.notes && ` · ${c.notes}`}</span></span><span className="whitespace-nowrap tabular-nums">−{money(c.amount, c.currency)}</span></label>)}
           <Row l={chosen ? tx('To be paid with all deductions') : tx('To be paid')} v={pay.total - chosen} cur={r.currency} strong />{pay.unpaid > 0.5 && <Row l={tx('Earlier bills not paid yet, on top')} v={pay.unpaid} cur={r.currency} muted />}
           <div className="mt-3 flex flex-wrap gap-2">{can && <button className="btn-gold">{tx('Write the closing bill')}</button>}{agree && <button formAction={reopenFinal} className="btn-ghost">{tx('Open the amount again')}</button>}</div></form></Section>}

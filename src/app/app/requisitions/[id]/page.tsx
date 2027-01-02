@@ -132,7 +132,7 @@ importance (status actions first, then outputs). */}
                   const b: any = bal.get(l.id);
                   return (
                     <tr key={l.id} className={l.deleted ? 'text-muted line-through' : ''}>
-                      <td className="font-mono">{fmtNum(l.item_no)}</td>{mr.rev > 0 && <td>{l.rev}</td>}
+                      <td className="font-mono">{fmtNum(l.item_no, 0)}</td>{mr.rev > 0 && <td>{l.rev}</td>}
                       <td className="min-w-[220px]">{l.description}<span className="block text-[11px] text-muted">{[l.stock_code, l.cost_code && `${tx('Cost code')} ${l.cost_code}`, MAT_TYPE.find(([k]) => k === l.material_type)?.[1], l.buyer && `${tx('Buyer')} ${who(l.buyer)}`, l.tag_no && tx('Tag') + ' ' + l.tag_no, l.drawing_no && tx('Dwg ') + l.drawing_no, l.manufacturer, l.notes, l.brand, l.model, l.category_code, l.third_party_code, l.item_code !== l.stock_code && l.item_code, l.classification_1, l.classification_2].filter(Boolean).join(' · ')}</span>
                         {draft && !l.deleted && <details className="mt-1"><summary className="cursor-pointer text-[11px] text-gold">{tx('Edit line fields')}</summary>
                           <form action={updateMrLine} className="mt-2 grid gap-2 sm:grid-cols-2"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="mr_id" value={mr.id} />
@@ -144,7 +144,7 @@ importance (status actions first, then outputs). */}
                       <td className="num">{fmtMoney(l.est_unit_price)} <span className="text-muted">{l.currency}</span></td>
                       {!draft && <td className="num min-w-[120px]">{b ? <span className="block"><span className="block">{fmtNum(b.ordered, 3)} / {fmtNum(b.remaining, 3)}</span><span className="mt-1 block"><Bar value={Number(b.ordered)} max={Math.max(Number(b.ordered) + Number(b.remaining), 1)} tone={Number(b.remaining) <= 0 ? 'ok' : 'gold'} h={4} /></span></span> : '—'}</td>}
                       <td>{fmtDate(l.ros_date)}</td>
-                      {draft && <td>{!l.deleted && <form action={removeLine}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="mr_id" value={mr.id} /><ConfirmButton className="text-[12px] text-danger" title={tx('Remove item {a}?', { a: fmtNum(l.item_no) })} message={<>{tx('“{description}” is removed from this revision; it stays struck through in history.', { description: l.description })}</>} confirmLabel={tx('Remove item')}>{tx('Remove')}</ConfirmButton></form>}</td>}
+                      {draft && <td>{!l.deleted && <form action={removeLine}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="mr_id" value={mr.id} /><ConfirmButton className="text-[12px] text-danger" title={tx('Remove item {a}?', { a: fmtNum(l.item_no, 0) })} message={<>{tx('“{description}” is removed from this revision; it stays struck through in history.', { description: l.description })}</>} confirmLabel={tx('Remove item')}>{tx('Remove')}</ConfirmButton></form>}</td>}
                     </tr>
                   );
                 })}
@@ -294,7 +294,7 @@ importance (status actions first, then outputs). */}
               <ul className="mt-2 divide-y divide-border/60 text-[13px]">
                 {(lines ?? []).filter((l: any) => !l.deleted && l.rev === mr.rev).map((l: any) => (
                   <li key={l.id} className="py-2">
-                    <p><span className="font-mono">{fmtNum(l.item_no)}</span> <span className="text-muted">{l.description}</span></p>
+                    <p><span className="font-mono">{fmtNum(l.item_no, 0)}</span> <span className="text-muted">{l.description}</span></p>
                     <form action={saveLineQuality} className="mt-1 grid gap-1 sm:grid-cols-6"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="mr_id" value={mr.id} />
                       <input name="standard_ref" defaultValue={l.standard_ref ?? ''} aria-label={tx('Standard / specification')} placeholder={tx('Standard / specification')} className={`input !py-1 text-[12px] sm:col-span-2 ${l.standard_ref || l.spec_doc_id ? '' : 'border-warn/60'}`} />
                       <input name="acceptance_test" defaultValue={l.acceptance_test ?? ''} aria-label={tx('Acceptance test on arrival')} placeholder={tx('Acceptance test on arrival')} className="input !py-1 text-[12px] sm:col-span-2" />
@@ -332,7 +332,7 @@ importance (status actions first, then outputs). */}
             <ul className="mt-2 divide-y divide-border/60 text-[13px]">
               {supplyHitRows.map(({ r, hits }) => (
                 <li key={r.mr_line_id} className="py-2">
-                  <p><span className="font-mono">{fmtNum(r.item_no)}</span> · <span className="code">{r.stock_code}</span> <span className="text-muted">{r.description}</span></p>
+                  <p><span className="font-mono">{fmtNum(r.item_no, 0)}</span> · <span className="code">{r.stock_code}</span> <span className="text-muted">{r.description}</span></p>
                   <p className="mt-0.5 text-[12px] text-warn">{hits.map((h) => `${({ own_stock: tx('Free in own warehouse'), central_stock: tx('Free in other warehouses'), open_mr: tx('Open requests'), open_po: tx('In transit / open order') } as Record<string, string>)[h.kind]} ${fmtNum(h.qty, 3)}`).join(' · ')}</p>
                   {draft ? (
                     <form action={setStockReason} className="mt-1 flex gap-1"><input type="hidden" name="id" value={r.mr_line_id} /><input type="hidden" name="mr_id" value={mr.id} />

@@ -78,7 +78,7 @@ export function DataTable<T extends { id: string }>({ cols, rows, onOpen, label,
             {cols.map((c, i) => <td key={c.key} className={c.num ? 'num text-end tabular-nums' : ''}>{i === 0 && onOpen ? <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(r); }} className="text-start">{c.cell(r)}</button> : c.cell(r)}</td>)}
           </tr>))}</tbody>
       </table>
-      {!all && sorted.length > shown.length && <div className="p-3 text-center"><button type="button" onClick={() => setAll(true)} className="btn-ghost">{tx('Show all {n} rows', { n: fmtNum(sorted.length) })}</button></div>}
+      {!all && sorted.length > shown.length && <div className="p-3 text-center"><button type="button" onClick={() => setAll(true)} className="btn-ghost">{tx('Show all {n} rows', { n: fmtNum(sorted.length, 0) })}</button></div>}
     </div>
   );
 }

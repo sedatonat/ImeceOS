@@ -28,7 +28,7 @@ import { moneyAlerts } from './money-alerts';
 import { ventureAlerts } from './ventures-alerts';
 import { financingAlerts } from './financing-alerts';
 import { istDay, dayIst, todayIst } from './day';
-import { fmtDay } from './format';
+import { fmtDay, fmtMoney } from './format';
 
 /** Lightweight alert center: for each process only a count and a list that opens on click. Fetched once with plain queries so the home screen stays fast. */
 export type ARow = { label: string; sub?: string; href: string; when?: string | null };
@@ -171,7 +171,7 @@ export async function alertCenter(s: SupabaseClient, only?: string[]): Promise<A
   A.push(
     { key: 'float-negatif', group: tx('Purchasing'), level: 'r', title: tx('Negative procurement float'), owner: tx('Buyer · expeditor'), why: tx('ROS minus lead time and buffers is already behind: order now or agree a new ROS.'), rows: floats.filter((f) => f.float !== null && f.float < 0 && f.basis !== 'forecast').map(pkgRow) },
     { key: 'teslim-ros-sonra', group: tx('Purchasing'), level: 'r', title: tx('Expected delivery later than ROS'), owner: tx('Expeditor · buyer'), why: tx('The vendor forecast or PO delivery date is after the required-on-site date.'), rows: floats.filter((f) => f.lateVsRos && f.basis === 'forecast').map(pkgRow) },
-    { key: 'teminat-bitis', group: tx('Finance'), level: 'a', title: tx('Bond or guarantee expiring within 30 days'), owner: tx('Bond owner · finance'), why: tx('Extend, release or call it before it expires.'), rows: ((bonds ?? []) as any[]).map((b) => ({ label: b.bond_no ?? b.bond_type, sub: `${b.vendors?.name ?? ''} · ${Number(b.amount).toLocaleString()} ${b.currency} · ${nm(b.owner) ?? tx('no owner')}`, href: `/app/cost/bonds?id=${b.id}&durum=all`, when: b.expiry_date })) },
+    { key: 'teminat-bitis', group: tx('Finance'), level: 'a', title: tx('Bond or guarantee expiring within 30 days'), owner: tx('Bond owner · finance'), why: tx('Extend, release or call it before it expires.'), rows: ((bonds ?? []) as any[]).map((b) => ({ label: b.bond_no ?? b.bond_type, sub: `${b.vendors?.name ?? ''} · ${fmtMoney(b.amount)} ${b.currency} · ${nm(b.owner) ?? tx('no owner')}`, href: `/app/cost/bonds?id=${b.id}&durum=all`, when: b.expiry_date })) },
   );
   const [supplyRisk, earnedValue, vendorDocs, chronicNcr, contracts, tenders, design, handover, camps, people, property, siteDay, rentLabour, cashDesk, supplyGaps, oversight, financing, fabrication, land, ventures, moneyOpen, material, crews, management] = await more;
   // Single-source strategic/bottleneck packages and supply risks past review (0080).

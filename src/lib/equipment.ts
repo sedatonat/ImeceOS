@@ -1,5 +1,5 @@
 import { tx, L, uiLocale } from './tx';
-import { pctText } from './format';
+import { pctText, fmtMoney, fmtNum } from './format';
 // Equipment · dictionary and calculation helpers. The code base is English (G-07); Turkish lives in the locale files.
 
 export const GROUPS: Record<string, string> = L({ HEAVY: 'Heavy machinery', LIFT: 'Lifting', POWER: 'Power · air · welding', TRANSPORT: 'Transport', TOOL: 'Small tools · measuring' });
@@ -60,9 +60,9 @@ export const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'E
 export const addDays = (d: string, n: number) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 export const daysBetween = (a: string, b: string) => Math.round((new Date(b + 'T12:00:00Z').getTime() - new Date(a + 'T12:00:00Z').getTime()) / 86400000);
 export const money = (v: number | string | null | undefined, cur = 'EUR') =>
-  v === null || v === undefined || v === '' ? '—' : `${Number(v).toLocaleString(uiLocale(), { maximumFractionDigits: 0 })} ${cur === 'EUR' ? '€' : cur === 'USD' ? '$' : cur === 'TRY' ? '₺' : cur}`;
-export const num = (v: number | string | null | undefined, d = 1) => (v === null || v === undefined || v === '' ? '—' : Number(v).toLocaleString(uiLocale(), { maximumFractionDigits: d }));
-export const pct = (v: number | null | undefined) => (v === null || v === undefined || !isFinite(v) ? '—' : pctText(Math.round(v * 100)));
+  v === null || v === undefined || v === '' ? '—' : `${fmtMoney(v)} ${cur === 'EUR' ? '€' : cur === 'USD' ? '$' : cur === 'TRY' ? '₺' : cur}`;
+export const num = (v: number | string | null | undefined, d = 1) => (v === null || v === undefined || v === '' ? '—' : fmtNum(v, d));
+export const pct = (v: number | null | undefined) => (v === null || v === undefined || !isFinite(v) ? '—' : pctText(v * 100));
 export const pill = (m: Record<string, { l: string; c: string }>, k?: string | null) => (k && m[k]) || { l: k ?? '—', c: 'border-border text-muted' };
 
 /** Asset rate: the class rate when the equipment has no rate of its own. */

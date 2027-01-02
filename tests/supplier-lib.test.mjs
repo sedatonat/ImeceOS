@@ -46,14 +46,14 @@ test('first and last price, and what is new', () => {
 
 test('time and money are written the way they are read', () => {
   assert.deepEqual([0, 59.2, 522, 4122].map(clock), ['00:00', '01:00', '08:42', '1:08:42']); assert.deepEqual([45, 180, 5400, 60, 3600].map(span), ['45 seconds', '3 minutes', '1 hour 30 minutes', '1 minute', '1 hour']);
-  assert.equal(leftText(-5), 'Time is up'); assert.equal(leftText(3e4), '1 minute left'); assert.equal(lower(200, 150), '25%'); assert.equal(money(null, 'EUR'), '—'); assert.match(money(1234.5, 'TRY'), /^1,234\.50? ₺$/); assert.match(money(5, 'KZT'), / KZT$/);
+  assert.equal(leftText(-5), 'Time is up'); assert.equal(leftText(3e4), '1 minute left'); assert.equal(lower(200, 150), '25.00%'); assert.equal(money(null, 'EUR'), '—'); assert.match(money(1234.5, 'TRY'), /^1,234\.50? ₺$/); assert.match(money(5, 'KZT'), / KZT$/);
   assert.equal(portal('/rfq/1', undefined, { view: 'auction' }), '/supplier/rfq/1?view=auction'); assert.equal(portal('', 'v9'), '/supplier?as=v9');
 });
 
 test('a typed bid is checked with the words of the rules', () => {
   const i = { last: 1000, max: 990 }, r = { big_drop: 20 };
   assert.deepEqual([null, NaN, 995, 990, 700].map((v) => { const c = checkBid(v, i, r, 'EUR'); return [c.ok, c.tone, c.sure]; }), [[false, '', false], [false, 'danger', false], [false, 'danger', false], [true, '', false], [true, 'warn', true]]);
-  assert.match(checkBid(990, i, r, 'EUR').text, /^1% below your last price \(10 € less\)\.$/); assert.match(checkBid(995, i, r, 'EUR').text, /at most 990 €/);
+  assert.match(checkBid(990, i, r, 'EUR').text, /^1\.00% below your last price \(10\.00 € less\)\.$/); assert.match(checkBid(995, i, r, 'EUR').text, /at most 990\.00 €/);
   assert.equal(checkBid(5, {}, r, 'EUR').text, 'This is your first price.');
 });
 

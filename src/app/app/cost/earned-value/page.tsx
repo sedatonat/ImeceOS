@@ -2,8 +2,7 @@ import { canWrite } from '@/lib/rights';
 import { PageHead } from '@/components/Shell';
 import { Empty, Pill, Section, Stat, StatGrid, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtNum, pctText } from '@/lib/format';
-import { numberInput } from '@/lib/number';
+import { fmtNum, pctText, amountInput } from '@/lib/format';
 import { loadProjects, resolveCur, thisMonth } from '@/lib/finance';
 import { loadEvm, evmThresholds } from '@/lib/evm-load';
 import { evmFlags } from '@/lib/evm';
@@ -47,7 +46,7 @@ export default async function EarnedValue(props: { searchParams: Promise<{ p?: s
               <tbody>{rows.map((r) => (
                 <tr key={r.code}>
                   <td><span className="code">{r.code}</span> <span className="text-muted">{r.name}</span>{!r.planned && <span className="ms-1 text-[10px] text-muted">{tx('(no planned months)')}</span>}</td>
-                  <td className="num">{r.pct === null ? '—' : pctText(fmtNum(r.pct, 0))}</td>
+                  <td className="num">{r.pct === null ? '—' : pctText(fmtNum(r.pct))}</td>
                   <td className="num">{A(r.bac)}</td><td className="num">{A(r.pv)}</td><td className="num">{A(r.ev)}</td><td className="num">{A(r.ac)}</td>
                   <td className={`num ${r.cv !== null && r.cv < 0 ? 'text-danger' : ''}`}>{A(r.cv)}</td><td className={`num ${r.sv !== null && r.sv < 0 ? 'text-warn' : ''}`}>{A(r.sv)}</td>
                   <td className={`num ${tone(r.cpi, th.cpi)}`}>{I(r.cpi)}</td><td className={`num ${tone(r.spi, th.spi)}`}>{I(r.spi)}</td>
@@ -61,8 +60,8 @@ export default async function EarnedValue(props: { searchParams: Promise<{ p?: s
         <Section title={tx('Alert thresholds')} sub={tx('A cost code with CPI below the threshold appears in the alert centre.')}>
           <May write={may('fin_settings')}><form action={saveEvmThresholds} className="flex flex-wrap items-end gap-2 text-[12px] text-muted">
             <input type="hidden" name="project_id" value={pid} />
-            <label>{tx('CPI alert below')}<input name="evm_cpi_alert" inputMode="decimal" defaultValue={numberInput(th.cpi)} className="input mt-1 !w-28" /></label>
-            <label>{tx('SPI alert below')}<input name="evm_spi_alert" inputMode="decimal" defaultValue={numberInput(th.spi)} className="input mt-1 !w-28" /></label>
+            <label>{tx('CPI alert below')}<input name="evm_cpi_alert" inputMode="decimal" defaultValue={amountInput(th.cpi, 6)} className="input mt-1 !w-28" /></label>
+            <label>{tx('SPI alert below')}<input name="evm_spi_alert" inputMode="decimal" defaultValue={amountInput(th.spi, 6)} className="input mt-1 !w-28" /></label>
             <button className="btn-ghost">{tx('Save')}</button>
             {flagged.length > 0 && <Pill tone="danger">{tx('{n} cost codes over-running', { n: flagged.length })}</Pill>}
           </form></May>

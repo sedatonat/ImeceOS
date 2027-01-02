@@ -2,11 +2,11 @@ import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { Empty, Props, Section, StatusPill } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate } from '@/lib/format';
+import { fmtDate, fmtNum } from '@/lib/format';
 import { under } from '@/lib/cost';
 import { ctFromPo, ctName, loadCost, loadProjects, resolveCur, METHODS, rollup, STATUS_TR } from '@/lib/finance';
 import { N0, Nz, P0 } from '../../nav';
-import { tx, uiLocale } from '@/lib/tx';
+import { tx } from '@/lib/tx';
 
 /** WPS source breakdown: which records each column in the report comes from (Procore "budget detail" pattern). */
 export default async function WpsDetail(props: { params: Promise<{ code: string }>; searchParams: Promise<{ p?: string; pb?: string; kur?: string }> }) {
@@ -49,7 +49,7 @@ export default async function WpsDetail(props: { params: Promise<{ code: string 
           <Section title={tx('Commitment changes · CCO (G, I)')} pad={false}><T cols={[tx('No.'), tx('Contract'), 'WPS', tx('Status'), tx('Amount')]} empty={tx('No commitment changes.')} rows={((ccol.data ?? []) as any[]).filter((l) => inNode(l.wps_code)).map((l) => [<Link key="n" href={`/app/cost/contracts${q}&sekme=taahhut&cco=${l.fin_commitment_cos.id}`} className="code text-gold">{l.fin_commitment_cos.number}</Link>, `${l.fin_commitment_cos.po?.number ?? ''} · ${l.description ?? l.fin_commitment_cos.title}`, <span key="w" className="code">{l.wps_code}</span>, <StatusPill key="s" s={l.fin_commitment_cos.status} label={STATUS_TR[l.fin_commitment_cos.status]} />, Number(l.amount)])} /></Section>
           <Section title={tx('Actual: invoices and progress payments (K)')} pad={false}>
             <T cols={[tx('Document'), tx('Date'), 'WPS', tx('Status'), tx('Amount')]} empty={tx('No invoices.')} rows={((inv.data ?? []) as any[]).filter((l) => inNode(l.wps_code ?? lineWps.get(l.po_line_id))).map((l) => [<Link key="n" href={`/app/cost/invoices/${l.invoices.id}`} className="code text-gold">{l.invoices.invoice_no}</Link>, fmtDate(l.invoices.invoice_date), <span key="w" className="code">{l.wps_code ?? lineWps.get(l.po_line_id)}</span>, <StatusPill key="s" s={l.invoices.status} />, Number(l.qty) * Number(l.unit_price) * d.rate(l.invoices.currency)])} />
-            <T cols={[tx('Progress payment'), tx('Item'), 'WPS', tx('Cumulative quantity'), tx('Amount')]} empty={tx('No progress payment lines.')} rows={((hk.data ?? []) as any[]).filter((l) => inNode(l.wps_code) && Number(l.cum_qty)).map((l) => [<Link key="n" href={`/app/cost/progress-payments/${l.hakedis_id}`} className="code text-gold">#{l.period_no}</Link>, l.description, <span key="w" className="code">{l.wps_code}</span>, Number(l.cum_qty).toLocaleString(uiLocale()), Number(l.cum_qty) * Number(l.unit_price)])} />
+            <T cols={[tx('Progress payment'), tx('Item'), 'WPS', tx('Cumulative quantity'), tx('Amount')]} empty={tx('No progress payment lines.')} rows={((hk.data ?? []) as any[]).filter((l) => inNode(l.wps_code) && Number(l.cum_qty)).map((l) => [<Link key="n" href={`/app/cost/progress-payments/${l.hakedis_id}`} className="code text-gold">#{l.period_no}</Link>, l.description, <span key="w" className="code">{l.wps_code}</span>, fmtNum(l.cum_qty), Number(l.cum_qty) * Number(l.unit_price)])} />
           </Section>
           <Section title={tx('Direct cost (H)')} pad={false}><T cols={[tx('No.'), tx('Date'), tx('Type'), tx('Description'), tx('Status'), tx('Amount')]} empty={tx('No direct costs.')} rows={(dcs.data ?? []).filter((x) => inNode(x.wps_code)).map((x) => [<span key="n" className="code">{x.number}</span>, fmtDate(x.cost_date), x.dc_type, x.description, <StatusPill key="s" s={x.status} label={STATUS_TR[x.status]} />, Number(x.amount) * d.rate(x.currency)])} /></Section>
         </div>

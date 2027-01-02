@@ -42,7 +42,7 @@ export default function BuyerDesks({ lines, projects, today, canAssign, asked }:
   const legend = (cls: string, text: string) => <span className="flex items-center gap-1.5"><i aria-hidden className={`h-2 w-3.5 rounded-sm ${cls}`} />{text}</span>;
   return (
     <div>
-      <PageTitle title={tx('Buyer desks')} sub={tx('{a} open lines, {b} of them with nobody', { a: fmtNum(work.length), b: fmtNum(free.length) })}><ProjectSelect projects={projects} value={project} onChange={setProject} /></PageTitle>
+      <PageTitle title={tx('Buyer desks')} sub={tx('{a} open lines, {b} of them with nobody', { a: fmtNum(work.length, 0), b: fmtNum(free.length, 0) })}><ProjectSelect projects={projects} value={project} onChange={setProject} /></PageTitle>
       <div className="space-y-5 p-4 sm:p-6">
         <AssignNote note={note} busy={busy} />
         {!desks.length && <Empty title={tx('No line has a buyer yet')} />}
@@ -52,11 +52,11 @@ export default function BuyerDesks({ lines, projects, today, canAssign, asked }:
             return (
               <section key={b.id} className="card" aria-label={b.name}>
                 <div className="p-4">
-                  <div className="flex items-start justify-between"><h2 className="text-[18px] font-semibold">{b.name}</h2><p className="text-end"><span className="block text-[24px] font-semibold leading-none tabular-nums">{fmtNum(own.length)}</span><span className="text-[12px] text-muted">{tx('lines')}</span></p></div>
+                  <div className="flex items-start justify-between"><h2 className="text-[18px] font-semibold">{b.name}</h2><p className="text-end"><span className="block text-[24px] font-semibold leading-none tabular-nums">{fmtNum(own.length, 0)}</span><span className="text-[12px] text-muted">{tx('lines')}</span></p></div>
                   <div aria-hidden className="track mt-3 flex h-4 overflow-hidden rounded-md">
                     <span className="bg-danger" style={{ width: `${(late / max) * 100}%` }} /><span className="bg-gold" style={{ width: `${(risk / max) * 100}%` }} /><span className="bg-muted/50" style={{ width: `${((own.length - late - risk) / max) * 100}%` }} />
                   </div>
-                  <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">{legend('bg-danger', tx('{n} overdue', { n: fmtNum(late) }))}{legend('bg-gold', tx('{n} will not make it', { n: fmtNum(risk) }))}<span>{shortUsd(known(own, (l) => l.usd))}</span></p>
+                  <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">{legend('bg-danger', tx('{n} overdue', { n: fmtNum(late, 0) }))}{legend('bg-gold', tx('{n} will not make it', { n: fmtNum(risk, 0) }))}<span>{shortUsd(known(own, (l) => l.usd))}</span></p>
                 </div>
                 <h3 className="border-t border-border px-4 pt-3 text-[14px] font-semibold">{tx('First jobs of today')}</h3>
                 <ul className="divide-y divide-border">

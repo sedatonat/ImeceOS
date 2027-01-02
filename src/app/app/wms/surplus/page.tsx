@@ -5,7 +5,7 @@ import DateField from '@/components/DateField';
 import { Empty, Field, Pill, Props, Section, SidePanel, Stat, StatGrid, StatusTabs } from '@/components/ui';
 import { dayDiff } from '@/lib/claims';
 import { loadPeople } from '@/lib/claims-server';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay, fmtNum, amountInput } from '@/lib/format';
 import { sums } from '@/lib/money-sums';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
@@ -18,10 +18,9 @@ import { fold } from '@/lib/wms-pages';
 import { loadStock } from '@/lib/wms-pages-server';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { answerAsk, askSite, cancelAsk, sendAsk } from './actions';
-import { numberInput } from '@/lib/number';
 
 type SP = { v?: string; p?: string; mr?: string; line?: string; id?: string };
-const nq = (n: number) => fmtNum(n, n % 1 ? 2 : 0);
+const nq = (n: number) => fmtNum(n);
 
 /** What one site wants to buy while another site has more of it than it uses. */
 export default async function Surplus(props: { searchParams: Promise<SP> }) {
@@ -84,11 +83,11 @@ export default async function Surplus(props: { searchParams: Promise<SP> }) {
           <Props rows={[[tx('Still needed'), `${nq(n.qty)} ${n.unit}`], [tx('Needed on'), n.need_on ? fmtDay(n.need_on) : '—'], [tx('Requested by'), people.name(n.who)], ...(n.code ? [[tx('Stock code'), n.code] as [string, string]] : [])]} />
           <Section title={tx('Who has it?')} sub={tx('To spare = in stock, less what that site used in the last 90 days, what it still needs itself and what it promised')} pad={false}><ul className="divide-y divide-border/60">{spots.map((s) => { const v = saved(n, s); return (
             <li key={s.project_id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13px]"><span className="min-w-0"><b className="block truncate font-medium">{name(s.project_id)}</b><span className="block truncate text-[12px] text-muted">{[house(s.warehouse_id), near(n, s) ? '' : tx('in another country: customs is needed'), s.moved_on ? tx('last movement {d}', { d: fmtDay(s.moved_on) }) : ''].filter(Boolean).join(' · ')}</span></span>
-              <span className="shrink-0 text-end tabular-nums"><b className="font-medium">{nq(s.spare)} {n.unit}</b><span className="block text-[12px] text-muted">{v ? tx('saves {a}', { a: `${fmtNum(v.amount, 0)} ${v.cur}` }) : tx('of {n} in stock', { n: nq(s.here) })}</span></span></li>); })}</ul></Section>
+              <span className="shrink-0 text-end tabular-nums"><b className="font-medium">{nq(s.spare)} {n.unit}</b><span className="block text-[12px] text-muted">{v ? tx('saves {a}', { a: `${fmtNum(v.amount)} ${v.cur}` }) : tx('of {n} in stock', { n: nq(s.here) })}</span></span></li>); })}</ul></Section>
           {said.length > 0 && <Section title={tx('Requests between sites')} pad={false}><ul className="divide-y divide-border/60">{said.map((a) => <li key={a.id}><Link href={url({ v: 'asks', line: undefined, id: a.id })} scroll={false} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13px] hover:bg-surface-2/50"><span>{name(a.from_project_id)} · {nq(a.given_qty ?? a.qty)} {a.unit}</span><Pill tone={ASK_TONE[a.status]}>{ASK_STATUS[a.status]}</Pill></Link></li>)}</ul></Section>}
           {ask && <Section title={tx('Ask for it')}><form action={askSite} className="grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="line" value={n.id} />
             <div className="sm:col-span-2"><Field label={tx('Which site?')} required><select name="place" className="input">{spots.map((s) => <option key={s.project_id} value={`${s.project_id}|${s.warehouse_id}`}>{name(s.project_id)} · {tx('{n} to spare', { n: `${nq(s.spare)} ${n.unit}` })}</option>)}</select></Field></div>
-            <Field label={`${tx('How much?')} (${n.unit})`} required><input name="qty" required inputMode="decimal" defaultValue={numberInput(canGive(n, spots[0]))} className="input" /></Field><Field label={tx('Needed on')}><DateField name="needed_on" min={today} defaultValue={n.need_on && n.need_on > today ? n.need_on : undefined} /></Field>
+            <Field label={`${tx('How much?')} (${n.unit})`} required><input name="qty" required inputMode="decimal" defaultValue={amountInput(canGive(n, spots[0]), 6)} className="input" /></Field><Field label={tx('Needed on')}><DateField name="needed_on" min={today} defaultValue={n.need_on && n.need_on > today ? n.need_on : undefined} /></Field>
             <div className="sm:col-span-2"><Field label={tx('Note')}><input name="note" maxLength={500} className="input" /></Field></div><button className="btn-gold sm:col-span-2">{tx('Ask the site')}</button></form></Section>}
         </div></SidePanel>);
   }
@@ -99,7 +98,7 @@ export default async function Surplus(props: { searchParams: Promise<SP> }) {
           <Pill tone={ASK_TONE[a.status]}>{ASK_STATUS[a.status]}</Pill>
           <Props rows={[[tx('Quantity asked for'), `${nq(a.qty)} ${a.unit}`], ...(a.given_qty ? [[tx('Will be given'), `${nq(a.given_qty)} ${a.unit}`] as [string, string]] : []), [tx('Needed on'), a.needed_on ? fmtDay(a.needed_on) : '—'], ...(a.send_on ? [[a.status === 'agreed' ? tx('Leaves on') : tx('Left on'), fmtDay(a.send_on)] as [string, string]] : []), [tx('Who asked'), `${people.name(a.asked_by)} · ${fmtDay(a.asked_at)}`], ...(a.note ? [[tx('Note'), a.note] as [string, string]] : []), ...(a.answered_by ? [[tx('Answered by'), `${people.name(a.answered_by)} · ${fmtDay(a.answered_at)}`] as [string, string]] : []), ...(a.answer ? [[tx('Answer'), a.answer] as [string, string]] : [])]} />
           {give && a.status === 'asked' && <Section title={tx('Can this site give it?')}><form action={answerAsk} className="grid grid-cols-1 items-end gap-3 sm:grid-cols-3"><input type="hidden" name="id" value={a.id} /><input type="hidden" name="yes" value="1" />
-            <Field label={`${tx('How much?')} (${a.unit})`} required><input name="qty" required inputMode="decimal" defaultValue={numberInput(a.qty)} className="input" /></Field><Field label={tx('Leaves on')} required><DateField name="on" required min={today} defaultValue={today} /></Field><button className="btn-gold">{tx('Yes, we send it')}</button></form>
+            <Field label={`${tx('How much?')} (${a.unit})`} required><input name="qty" required inputMode="decimal" defaultValue={amountInput(a.qty, 6)} className="input" /></Field><Field label={tx('Leaves on')} required><DateField name="on" required min={today} defaultValue={today} /></Field><button className="btn-gold">{tx('Yes, we send it')}</button></form>
             <details className="mt-4"><summary className="cursor-pointer select-none text-[13px] text-danger">{tx('No, we need it ourselves')}</summary><form action={answerAsk} className="mt-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"><input type="hidden" name="id" value={a.id} /><input type="hidden" name="yes" value="0" /><Field label={tx('Reason')} required><input name="note" required maxLength={500} className="input" /></Field><button className="btn-ghost">{tx('Send the answer')}</button></form></details></Section>}
           {give && a.status === 'agreed' && <Section title={tx('The goods leave')} sub={tx('A transfer between the two projects is written and the stock goes down here')}><form action={sendAsk} className="flex flex-wrap items-end gap-3"><input type="hidden" name="id" value={a.id} /><Field label={tx('Date')}><DateField name="on" max={today} defaultValue={today} /></Field><button className="btn-gold">{tx('It leaves now')}</button></form></Section>}
           {ask && ['asked', 'agreed'].includes(a.status) && <form action={cancelAsk}><input type="hidden" name="id" value={a.id} /><ConfirmButton className="text-[13px] text-danger hover:underline" title={tx('Take the request back?')} message={tx('The line can be asked again or bought.')} confirmLabel={tx('Take it back')}>{tx('We do not need it any more')}</ConfirmButton></form>}

@@ -7,8 +7,7 @@ import { AlertTriangle, CalendarDays, CheckCircle2, Clock, Columns3, Flame, Gaug
 import { PageHead } from '@/components/Shell';
 import { Bar, Empty, FilterChips, MoreFields, Pill, Section, SidePanel, Spark, Stat, StatGrid, StatusPill, StatusTabs, Stepper, flowSteps, toneOf, Select, type Tone, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtNum, pctText, fmtDateTimeS } from '@/lib/format';
-import { numberInput } from '@/lib/number';
+import { fmtDate, fmtNum, pctText, fmtDateTimeS, figureInput, figureMode } from '@/lib/format';
 import { LATER, START, regByKey, type RF, type Reg } from '@/lib/registers';
 import { roles, isClosed, weekBuckets } from '@/lib/reg-view';
 import { loadEff } from '@/lib/perms';
@@ -122,7 +121,7 @@ export default async function Register(props: { params: Promise<{ reg: string }>
         {o ? <Select name={fd.key} disabled={ro} defaultValue={v === null || v === undefined ? '' : String(v)} className="input mt-1"><option value="">—</option>{o.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
           : fd.type === 'area' ? <textarea name={fd.key} disabled={ro} defaultValue={v ?? ''} rows={3} className="input mt-1" />
           : fd.type === 'date' ? <DateField name={fd.key} disabled={ro} defaultValue={v ?? ''} className="input mt-1" />
-          : <input name={fd.key} disabled={ro} defaultValue={fd.type === 'datetime' ? utcToZoned(v, SITE_TZ) : fd.type === 'num' || fd.type === 'int' ? numberInput(v) : v ?? ''} type={fd.type === 'datetime' ? 'datetime-local' : 'text'} inputMode={fd.type === 'num' || fd.type === 'int' ? 'decimal' : undefined} placeholder={fd.key === 'number' && r.prefix ? tx('{v0}-{v1}-#### (automatic if empty)', { v0: r.prefix, v1: today.slice(0, 4) }) : ''} className="input mt-1" />}
+          : <input name={fd.key} disabled={ro} defaultValue={fd.type === 'datetime' ? utcToZoned(v, SITE_TZ) : fd.type === 'num' || fd.type === 'int' ? figureInput(fd.key, v, fd.type === 'int') : v ?? ''} type={fd.type === 'datetime' ? 'datetime-local' : 'text'} inputMode={fd.type === 'num' || fd.type === 'int' ? figureMode(fd.key, fd.type === 'int') : undefined} placeholder={fd.key === 'number' && r.prefix ? tx('{v0}-{v1}-#### (automatic if empty)', { v0: r.prefix, v1: today.slice(0, 4) }) : ''} className="input mt-1" />}
       </label>
     );
   };
@@ -284,7 +283,7 @@ export default async function Register(props: { params: Promise<{ reg: string }>
           {r.key === 'ekipman' && rec && (
             <div className="mt-5 border-t border-border pt-4">
               <p className="mb-2 font-semibold">{tx('Usage / fuel / service records')}</p>
-              {rec.next_service_hours && Number(rec.hour_meter) >= Number(rec.next_service_hours) && <p className="mb-2 text-sm text-warn">{tx('Service is due (meter')}{' '}{fmtNum(rec.hour_meter, 0)} ≥ {fmtNum(rec.next_service_hours, 0)}).</p>}
+              {rec.next_service_hours && Number(rec.hour_meter) >= Number(rec.next_service_hours) && <p className="mb-2 text-sm text-warn">{tx('Service is due (meter')}{' '}{fmtNum(rec.hour_meter)} ≥ {fmtNum(rec.next_service_hours)}).</p>}
               <May write={may('equipment_logs')} hide><form action={addEqLog} className="grid gap-2 sm:grid-cols-9">
                 <input type="hidden" name="equipment_id" value={rec.id} />
                 <DateField name="log_date" defaultValue={today} className="input" />
@@ -293,8 +292,8 @@ export default async function Register(props: { params: Promise<{ reg: string }>
                 <input name="fuel_lt" placeholder={tx('Fuel l')} className="input" /><input name="operator" placeholder={tx('Operator')} className="input" /><input name="wps_code" placeholder="WPS" className="input" /><button className="btn-gold">{tx('Add')}</button>
               </form></May>
               <div className="overflow-x-auto"><table className="tbl mt-3"><thead><tr><th>{tx('Date')}</th><th>{tx('Type / kind')}</th><th className="text-end">{tx('Meter')}</th><th className="text-end">{tx('Run hours')}</th><th className="text-end">{tx('Idle')}</th><th className="text-end">{tx('Fuel use')}</th><th>{tx('Operator')}</th><th>WPS</th></tr></thead>
-                <tbody>{((logs as any).data ?? []).map((l: any) => <tr key={l.id}><td>{fmtDate(l.log_date)}</td><td>{({ usage: tx('Usage'), fuel: tx('Fuel use'), service: tx('Service'), breakdown: tx('Breakdown') } as any)[l.kind]}</td><td className="text-end">{fmtNum(l.meter_reading, 0)}</td><td className="text-end">{fmtNum(l.hours, 1)}</td><td className="text-end">{fmtNum(l.idle_hours, 1)}</td><td className="text-end">{fmtNum(l.fuel_lt, 0)}</td><td>{l.operator}</td><td>{l.wps_code}</td></tr>)}</tbody></table></div>
-              {(() => { const L = (logs as any).data ?? []; const h = L.reduce((a: number, l: any) => a + Number(l.hours ?? 0), 0), i = L.reduce((a: number, l: any) => a + Number(l.idle_hours ?? 0), 0), fu = L.reduce((a: number, l: any) => a + Number(l.fuel_lt ?? 0), 0); return <p className="mt-2 text-[12px] text-muted">{tx('Total working')}{' '}{fmtNum(h, 1)}{' '}{tx('h · idle')}{' '}{fmtNum(i, 1)}{' '}{tx('h · utilisation')}{' '}{h + i ? fmtNum((h / (h + i)) * 100, 0) : '—'}{tx('% · fuel')}{' '}{fmtNum(fu, 0)}{' '}{tx('l')}{h ? tx(' · {n} l/h', { n: fmtNum(fu / h, 1) }) : ''}</p>; })()}
+                <tbody>{((logs as any).data ?? []).map((l: any) => <tr key={l.id}><td>{fmtDate(l.log_date)}</td><td>{({ usage: tx('Usage'), fuel: tx('Fuel use'), service: tx('Service'), breakdown: tx('Breakdown') } as any)[l.kind]}</td><td className="text-end">{fmtNum(l.meter_reading)}</td><td className="text-end">{fmtNum(l.hours, 1)}</td><td className="text-end">{fmtNum(l.idle_hours, 1)}</td><td className="text-end">{fmtNum(l.fuel_lt)}</td><td>{l.operator}</td><td>{l.wps_code}</td></tr>)}</tbody></table></div>
+              {(() => { const L = (logs as any).data ?? []; const h = L.reduce((a: number, l: any) => a + Number(l.hours ?? 0), 0), i = L.reduce((a: number, l: any) => a + Number(l.idle_hours ?? 0), 0), fu = L.reduce((a: number, l: any) => a + Number(l.fuel_lt ?? 0), 0); return <p className="mt-2 text-[12px] text-muted">{tx('Total working')}{' '}{fmtNum(h, 1)}{' '}{tx('h · idle')}{' '}{fmtNum(i, 1)}{' '}{tx('h · utilisation')}{' '}{h + i ? fmtNum((h / (h + i)) * 100) : '—'}{tx('% · fuel')}{' '}{fmtNum(fu)}{' '}{tx('l')}{h ? tx(' · {n} l/h', { n: fmtNum(fu / h, 1) }) : ''}</p>; })()}
             </div>)}
         </SidePanel>)}
     </div>
@@ -321,7 +320,7 @@ function Ago({ v, fd, today }: { v: any; fd: RF; today: string }) {
 
 function lateText(r: Reg, x: any, today: string, nowIso: string) {
   if (r.key === 'izin' && x.valid_to) { const h = Math.round((Date.parse(nowIso) - Date.parse(x.valid_to)) / 36e5); return h < 48 ? tx('expired {h} hours ago', { h }) : tx('expired {v0} days ago', { v0: Math.round(h / 24) }); }
-  if (r.key === 'ekipman') return tx('service overdue · meter {v0}', { v0: fmtNum(x.hour_meter, 0) });
+  if (r.key === 'ekipman') return tx('service overdue · meter {v0}', { v0: fmtNum(x.hour_meter) });
   const due = x[r.due ?? 'due_date'];
   if (!due) return tx('late');
   const d = Math.round((Date.parse(today) - Date.parse(istDay(String(due)))) / DAY);
@@ -372,7 +371,7 @@ function kpis(r: Reg, all: any[], c: { lateRows: any[]; openRows: any[]; weeks: 
         { label: tx('Working'), value: `${work}/${live.length}`, icon: Gauge, tone: 'ok', ring: live.length ? (work / live.length) * 100 : 0, sub: tx('equipment on site'), href: c.href({ s: 'working' }) },
         { label: tx('Broken / in service'), value: all.filter((x) => ['breakdown', 'service'].includes(x.status)).length, icon: Wrench, tone: 'danger', href: c.href({ s: 'breakdown' }) },
         { ...lateS, label: tx('Due for service') },
-        { label: tx('Daily cost'), value: fmtNum(sum('daily_rate', live), 0), icon: Scale, sub: tx('total of equipment on site') },
+        { label: tx('Daily cost'), value: fmtNum(sum('daily_rate', live)), icon: Scale, sub: tx('total of equipment on site') },
       ];
     }
     case 'puantaj': {
@@ -381,7 +380,7 @@ function kpis(r: Reg, all: any[], c: { lateRows: any[]; openRows: any[]; weeks: 
       const thisWk = all.filter((x) => x.work_date >= wk), td = all.filter((x) => x.work_date === c.today);
       const ot = thisWk.reduce((a, x) => a + Number(x.headcount ?? 0) * Number(x.overtime_hours ?? 0), 0);
       return [
-        { label: tx('Man-hours this week'), value: fmtNum(mh(thisWk), 0), icon: Timer, tone: 'gold', spark: c.weeks.slice(-8), sub: tx('total {n}', { n: fmtNum(mh(all), 0) }) },
+        { label: tx('Man-hours this week'), value: fmtNum(mh(thisWk)), icon: Timer, tone: 'gold', spark: c.weeks.slice(-8), sub: tx('total {n}', { n: fmtNum(mh(all)) }) },
         { label: tx('On site today'), value: fmtNum(sum('headcount', td), 0), icon: Users, sub: tx('{n} crews', { n: new Set(td.map((x) => x.crew)).size }) },
         { label: tx('Overtime ratio'), value: pctText(mh(thisWk) ? Math.round((ot / mh(thisWk)) * 100) : 0), icon: Clock, tone: ot / Math.max(1, mh(thisWk)) > 0.2 ? 'warn' : 'muted', sub: tx('this week') },
         { label: tx('Subcontractor share'), value: pctText(all.length ? Math.round((mh(all.filter((x) => x.vendor_id)) / Math.max(1, mh(all))) * 100) : 0), icon: ListChecks, sub: tx('of man-hours') },

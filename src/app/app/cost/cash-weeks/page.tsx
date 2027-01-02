@@ -9,8 +9,7 @@ import { loadCashBase, loadCashCheck, loadCashItems, loadCashLines, loadTills, t
 import { CASH_KIND, currenciesOf, IN_KINDS, lastDay, lowestOf, mondayOf, OUT_KINDS, rescue, shortage, shortMoney, SURE, unitOf, weeksOf, type CashKind, type Item, type Week } from '@/lib/cash-weeks';
 import { addDays, dayDiff } from '@/lib/claims';
 import { loadProjects } from '@/lib/design-server';
-import { fmtDay, fmtNum } from '@/lib/format';
-import { numberInput } from '@/lib/number';
+import { fmtDay, fmtNum, amountInput } from '@/lib/format';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import { percent, shortDay } from '@/lib/supply-chain';
@@ -32,13 +31,13 @@ export default async function CashWeeks(props: { searchParams: Promise<SP> }) {
   const url = (o: Partial<SP>) => `/app/cost/cash-weeks?${new URLSearchParams(Object.entries({ c: cur, s: sure ? 'sure' : undefined, ...o }).filter(([, v]) => v) as [string, string][])}`;
   const site = (id: string | null) => (id ? projects.of(id)?.name ?? '' : ''), weeks = weeksOf(items, base, cur, !sure), floor = base.floors[cur] ?? 0, low = lowestOf(weeks), gap = shortage(weeks, floor), help = gap && rescue(items, base, cur, weeks, gap);
   const mine = items.filter((x) => x.currency === cur), held = mine.filter((x) => x.held), kinds = (list: readonly CashKind[]) => list.filter((k) => weeks.some((w) => w.by[k]));
-  const unit = unitOf(weeks.flatMap((w) => [w.close, w.in, w.out])), n = (v: number | undefined) => (v ? fmtNum(v / unit.by, unit.by === 1 ? 0 : 1) : ''), range = (w: Week) => `${shortDay(w.start)} – ${shortDay(w.end)}`;
+  const unit = unitOf(weeks.flatMap((w) => [w.close, w.in, w.out])), n = (v: number | undefined) => (v ? fmtNum(v / unit.by) : ''), range = (w: Week) => `${shortDay(w.start)} – ${shortDay(w.end)}`;
   // Two drawings over the same thirteen columns: the balance at the end of each week, and what comes in and goes out
   const top = Math.max(floor, ...weeks.map((w) => w.close), 1), bottom = Math.min(0, ...weeks.map((w) => w.close)), H = 96, y = (v: number) => ((v - bottom) / (top - bottom)) * H;
   const flow = Math.max(1, ...weeks.flatMap((w) => [w.in, w.out])), F = 42;
   const sel = weeks.find((w) => w.start === sp.w), kind = (sp.k ?? '') as CashKind | '', chosen = sel ? mine.filter((x) => !x.held && x.plan_on >= sel.start && x.plan_on <= sel.end && (!kind || x.kind === kind) && (!sure || x.sure !== 'estimate')).sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)) : [];
   const check = heldUp(past.shots, past.moved, cur, today), kept = Math.max(0, ...check.map((c) => c.held[1].weeks)), far = worst(check, 4), miss = far ?? worst(check, 1), lesson = miss?.held[far ? 4 : 1];
-  const here = url({ w: sel?.start, k: kind || undefined }), money = (v: number) => `${fmtNum(v, 0)} ${cur}`, late = (x: Item) => dayDiff(x.due_on, today);
+  const here = url({ w: sel?.start, k: kind || undefined }), money = (v: number) => `${fmtNum(v)} ${cur}`, late = (x: Item) => dayDiff(x.due_on, today);
 
   const Move = ({ x, to, back }: { x: Item; to?: string | null; back: string }) => (
     <form action={moveItem} className="mt-2 grid grid-cols-2 gap-2 rounded-lg border border-border bg-canvas p-2.5 sm:grid-cols-[150px_minmax(0,1fr)_auto_auto]">
@@ -110,7 +109,7 @@ export default async function CashWeeks(props: { searchParams: Promise<SP> }) {
             <Section title={tx('Money to ask for')} pad={false} sub={tx('Due before that week ends, but expected after it')}>
               {help.late.length || help.spare.length ? <ul className="divide-y divide-border/60">
                 {help.late.map((x) => <li key={x.item} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 px-4 py-2.5 text-[13px]"><span className="min-w-0">{x.href ? <Link href={x.href} className="block truncate font-medium hover:text-gold">{x.who ?? x.ref}</Link> : x.who}<span className="block truncate text-[12px] text-muted">{[x.ref, site(x.project_id), late(x) > 0 ? tx('{n} days past due', { n: late(x) }) : tx('due {d}', { d: fmtDay(x.due_on) }), tx('expected {d}', { d: fmtDay(x.plan_on) })].filter(Boolean).join(' · ')}</span></span><b className="font-medium tabular-nums">{money(x.amount)}</b></li>)}
-                {help.spare.map((v) => <li key={v.currency} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 px-4 py-2.5 text-[13px]"><span className="min-w-0"><b className="block font-medium">{tx('The {c} account can spare', { c: v.currency })}</b><span className="block text-[12px] text-muted">{tx('without falling below its own floor in 13 weeks')}</span></span><b className="font-medium tabular-nums">{fmtNum(v.amount, 0)} {v.currency}</b></li>)}</ul>
+                {help.spare.map((v) => <li key={v.currency} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 px-4 py-2.5 text-[13px]"><span className="min-w-0"><b className="block font-medium">{tx('The {c} account can spare', { c: v.currency })}</b><span className="block text-[12px] text-muted">{tx('without falling below its own floor in 13 weeks')}</span></span><b className="font-medium tabular-nums">{fmtNum(v.amount)} {v.currency}</b></li>)}</ul>
                 : <Empty compact title={tx('No client money is late')} />}
             </Section></div>}
 
@@ -127,7 +126,7 @@ export default async function CashWeeks(props: { searchParams: Promise<SP> }) {
 
       {sel && !sp.set && <SidePanel wide title={kind ? CASH_KIND[kind] : tx('Week of {d}', { d: shortDay(sel.start) })} sub={`${range(sel)} · ${tx('{n} lines', { n: chosen.length })} · ${money(chosen.reduce((a, x) => a + x.amount, 0))}`} close={url({})}>
         <div className="space-y-4">
-          {!kind && <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">{([[tx('Start'), sel.open], [tx('Comes in'), sel.in], [tx('Goes out'), -sel.out], [tx('End of the week'), sel.close]] as [string, number][]).map(([l, v]) => <div key={l} className="rounded-lg border border-border px-3 py-2"><dt className="text-[11px] text-muted">{l}</dt><dd className={`text-[14px] font-semibold tabular-nums ${v < floor && l === tx('End of the week') ? 'text-danger' : ''}`}>{fmtNum(v, 0)}</dd></div>)}</dl>}
+          {!kind && <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">{([[tx('Start'), sel.open], [tx('Comes in'), sel.in], [tx('Goes out'), -sel.out], [tx('End of the week'), sel.close]] as [string, number][]).map(([l, v]) => <div key={l} className="rounded-lg border border-border px-3 py-2"><dt className="text-[11px] text-muted">{l}</dt><dd className={`text-[14px] font-semibold tabular-nums ${v < floor && l === tx('End of the week') ? 'text-danger' : ''}`}>{fmtNum(v)}</dd></div>)}</dl>}
           {(kind ? [kind] : [...IN_KINDS, ...OUT_KINDS]).map((k) => { const list = chosen.filter((x) => x.kind === k); return list.length ? <Section key={k} title={CASH_KIND[k]} n={list.length} pad={false} sub={money(list.reduce((a, x) => a + x.amount, 0))}><ul className="divide-y divide-border/60">{list.slice(0, kind ? 60 : 8).map((x) => <Row key={x.item} x={x} />)}</ul>
             {list.length > (kind ? 60 : 8) && <p className="border-t border-border/60 px-4 py-2 text-[12px] text-muted">{kind ? tx('{n} smaller ones are not listed', { n: list.length - 60 }) : <Link href={url({ w: sel.start, k })} scroll={false} className="text-gold hover:underline">{tx('All {n}', { n: list.length })}</Link>}</p>}</Section> : null; })}
           {!chosen.length && <Empty compact title={tx('Nothing is expected in this week')} />}
@@ -137,12 +136,12 @@ export default async function CashWeeks(props: { searchParams: Promise<SP> }) {
         <div className="space-y-5">
           <form action={saveBalances} className="space-y-3"><input type="hidden" name="back" value={url({ set: '1' })} /><input type="hidden" name="on" value={today} />
             <Section title={tx('What the bank shows today')} sub={tx('The weeks start from this balance. Left empty, they start from the books')} pad={false}><ul className="divide-y divide-border/60">{base.accounts.map((a) => <li key={a.id} className="grid grid-cols-1 items-center gap-x-3 gap-y-1.5 px-4 py-2.5 text-[13px] sm:grid-cols-[minmax(0,1fr)_190px]">
-              <span className="min-w-0"><b className="block truncate font-medium">{a.name}</b><span className="block text-[12px] text-muted">{tx('in the books {a}', { a: `${fmtNum(a.books, 0)} ${a.currency}` })}{a.on ? ` · ${tx('bank on {d}: {a}', { d: fmtDay(a.on), a: fmtNum(a.counted, 0) })}` : ''}</span></span>
-              <input name={`bal:${a.id}`} inputMode="decimal" defaultValue={a.on === today ? numberInput(a.counted) : ''} placeholder={a.currency} aria-label={tx('Balance of {a}', { a: a.name })} className="input text-end" /></li>)}</ul></Section>
-            <Section title={tx('Cash floor')} sub={tx('The least you want to keep; a week below it is shown in red')}><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{all.map((c) => <Field key={c} label={c}><input name={`floor:${c}`} inputMode="decimal" defaultValue={numberInput(base.floors[c])} className="input text-end" /></Field>)}</div></Section>
+              <span className="min-w-0"><b className="block truncate font-medium">{a.name}</b><span className="block text-[12px] text-muted">{tx('in the books {a}', { a: `${fmtNum(a.books)} ${a.currency}` })}{a.on ? ` · ${tx('bank on {d}: {a}', { d: fmtDay(a.on), a: fmtNum(a.counted) })}` : ''}</span></span>
+              <input name={`bal:${a.id}`} inputMode="decimal" defaultValue={a.on === today ? amountInput(a.counted, 6) : ''} placeholder={a.currency} aria-label={tx('Balance of {a}', { a: a.name })} className="input text-end" /></li>)}</ul></Section>
+            <Section title={tx('Cash floor')} sub={tx('The least you want to keep; a week below it is shown in red')}><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{all.map((c) => <Field key={c} label={c}><input name={`floor:${c}`} inputMode="decimal" defaultValue={amountInput(base.floors[c], 6)} className="input text-end" /></Field>)}</div></Section>
             <button className="btn-gold w-full">{tx('Save')}</button></form>
           <Section title={tx('Own lines')} n={lines.length} sub={tx('Only what no record knows: a loan instalment, a dividend, the rent of the head office')} pad={false}>
-            {lines.length > 0 && <ul className="divide-y divide-border/60">{lines.map((l) => <li key={l.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 px-4 py-2 text-[13px]"><span className="min-w-0"><b className="block truncate font-medium">{l.name}</b><span className="block text-[12px] text-muted">{EVERY[l.every]} · {fmtDay(l.first_on)}{l.until ? ` – ${fmtDay(l.until)}` : ''} · {SURE[l.sure]}</span></span><span className="tabular-nums">{fmtNum(l.amount, 0)} {l.currency}</span>
+            {lines.length > 0 && <ul className="divide-y divide-border/60">{lines.map((l) => <li key={l.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 px-4 py-2 text-[13px]"><span className="min-w-0"><b className="block truncate font-medium">{l.name}</b><span className="block text-[12px] text-muted">{EVERY[l.every]} · {fmtDay(l.first_on)}{l.until ? ` – ${fmtDay(l.until)}` : ''} · {SURE[l.sure]}</span></span><span className="tabular-nums">{fmtNum(l.amount)} {l.currency}</span>
               <form action={dropLine}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={url({ set: '1' })} /><ConfirmButton className="text-[12px] text-danger" title={tx('Delete this line?')} message={tx('It is taken out of all weeks.')}>{tx('Delete')}</ConfirmButton></form></li>)}</ul>}
             <details className="border-t border-border/60 px-4 py-3" open={!lines.length}><summary className="cursor-pointer select-none text-[13px] font-medium text-gold">{tx('Add a line')}</summary>
               <form action={addLine} data-reset className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"><input type="hidden" name="back" value={url({ set: '1' })} />

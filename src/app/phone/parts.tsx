@@ -1,7 +1,8 @@
 'use client';
+import { amountInput, decimalInput } from '@/lib/format';
 import type { PhoneItem, PhonePlace } from '@/lib/phone-codes';
 import type { Kind } from '@/lib/phone-store';
-import { amountOf as num, numberInput } from '@/lib/number';
+import { amountOf as num } from '@/lib/number';
 import { tx } from '@/lib/tx';
 
 /** What the phone keeps for work without a connection. */
@@ -28,11 +29,11 @@ export function Chips({ label, value, rows, onChange }: { label: string; value?:
   return <fieldset><legend className="mb-1.5 text-[13px] font-medium">{label}</legend><div className="flex flex-wrap gap-2">{rows.map(([k, l]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)} className={value === k ? 'btn-gold min-h-[44px]' : 'btn-ghost relief-sm min-h-[44px]'}>{l}</button>)}</div></fieldset>;
 }
 export function Step({ name, value, onChange, big }: { name: string; value: unknown; onChange: (v: string) => void; big?: boolean }) {
-  const b = 'btn-ghost relief-sm !h-12 !w-12 !px-0 text-[22px]', by = (n: number) => onChange(numberInput(Math.max(0, Math.round((num(value) + n) * 1e6) / 1e6)));
+  const b = 'btn-ghost relief-sm !h-12 !w-12 !px-0 text-[22px]', by = (n: number) => onChange(decimalInput(Math.max(0, Math.round((num(value) + n) * 1e6) / 1e6)));
   return (
     <span className="flex items-center gap-2">
       <button type="button" className={b} onClick={() => by(-1)} aria-label={tx('{v0}: one less', { v0: name })}>−</button>
-      <input inputMode="decimal" value={typeof value === 'number' ? numberInput(value) : String(value ?? '')} onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, ''))} onFocus={(e) => e.target.select()} aria-label={name} placeholder="0" className={`input !min-h-[48px] text-center font-semibold tabular-nums ${big ? '!w-32 !text-[26px]' : '!w-20 !text-[18px]'}`} />
+      <input inputMode="decimal" value={typeof value === 'number' ? amountInput(value, 6) : String(value ?? '')} onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, ''))} onFocus={(e) => e.target.select()} aria-label={name} placeholder="0" className={`input !min-h-[48px] text-center font-semibold tabular-nums ${big ? '!w-32 !text-[26px]' : '!w-20 !text-[18px]'}`} />
       <button type="button" className={b} onClick={() => by(1)} aria-label={tx('{v0}: one more', { v0: name })}>+</button>
     </span>
   );

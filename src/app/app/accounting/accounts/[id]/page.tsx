@@ -44,7 +44,7 @@ export default async function Cari(props: { params: Promise<{ id: string }>; sea
               <Field label={tx('Name / title')} required><input name="name" required defaultValue={p.name} className="input" /></Field>
               <Field label={tx('Type')}><Select name="kind" defaultValue={p.kind} className="input">{Object.entries(PARTY_KIND_TR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
               <Field label={tx('Tax no. / national ID')}><input name="tax_no" defaultValue={p.tax_no ?? ''} className="input" /></Field>
-              <Field label={tx('Payment term (days)')}><input name="payment_days" defaultValue={numberInput(p.payment_days)} className="input" /></Field>
+              <Field label={tx('Payment term (days)')}><input inputMode="numeric" name="payment_days" defaultValue={numberInput(p.payment_days)} className="input" /></Field>
               <Field label="IBAN"><input name="iban" defaultValue={p.iban ?? ''} className="input" /></Field>
               <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="is_active" defaultChecked={p.is_active} /> {tx('Active')}</label>
               <MoreFields what={[tx('Tax office'), tx('Email'), tx('Phone'), tx('Address'), tx('Note')].join(', ')}>

@@ -21,7 +21,7 @@ import { closeMany, closeShort, followUp } from './actions';
 
 type SP = { v?: string; p?: string; id?: string };
 const TONE: Record<CloseGroup, Tone> = { ready: 'ok', rest: 'gold', invoice: 'warn', silent: 'danger', running: 'muted' };
-const nq = (n: number) => fmtNum(n, n % 1 ? 2 : 0);
+const nq = (n: number) => fmtNum(n);
 
 /** Approved orders that stay open after the work is over: they keep money tied up in the budget and hide the ones that are really late. */
 export default async function Closing(props: { searchParams: Promise<SP> }) {
@@ -37,7 +37,7 @@ export default async function Closing(props: { searchParams: Promise<SP> }) {
   const cells = (o: OpenOrder & { group: CloseGroup }) => <>
     <span className="min-w-0"><b className="block truncate font-medium">{o.title}</b><span className="block truncate text-[12px] text-muted">{[o.vendor, o.number, projects.of(o.project_id)?.name].filter(Boolean).join(' · ')}</span></span>
     <span className="hidden text-[12px] lg:block">{share(o)}</span>
-    <span className="text-end tabular-nums">{o.group === 'invoice' ? (o.unbilled_worth ? `${fmtNum(o.unbilled_worth, 0)} ${o.cur}` : '—') : o.group === 'ready' ? (o.worth === null ? '—' : `${fmtNum(o.worth, 0)} ${o.cur}`) : o.open_worth === null ? '—' : `${fmtNum(o.open_worth, 0)} ${o.cur}`}</span>
+    <span className="text-end tabular-nums">{o.group === 'invoice' ? (o.unbilled_worth ? `${fmtNum(o.unbilled_worth)} ${o.cur}` : '—') : o.group === 'ready' ? (o.worth === null ? '—' : `${fmtNum(o.worth)} ${o.cur}`) : o.open_worth === null ? '—' : `${fmtNum(o.open_worth)} ${o.cur}`}</span>
     <span className="max-lg:col-span-2 lg:text-end"><Pill tone={TONE[o.group]}>{says(o)}</Pill>{o.group === 'silent' && <span className={`mt-0.5 block text-[12px] ${followed(o, today) ? 'text-muted' : 'text-danger'}`}>{o.note_on ? tx('last note {d}', { d: fmtDay(o.note_on) }) : tx('nobody wrote about it')}</span>}</span></>;
   const grid = 'grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 lg:grid-cols-[minmax(0,1fr)_120px_150px_200px]';
   return (
@@ -66,7 +66,7 @@ export default async function Closing(props: { searchParams: Promise<SP> }) {
       {sel && <SidePanel wide title={sel.title} sub={[sel.number, sel.vendor, projects.of(sel.project_id)?.name].filter(Boolean).join(' · ')} close={url({ id: undefined })} actions={<Link href={`/app/orders/${sel.id}`} className="btn-ghost">{tx('Order')}</Link>}>
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-2"><Pill tone={TONE[sel.group]}>{says(sel)}</Pill><span className="text-[13px] text-muted">{CLOSE_TEXT[sel.group]}</span></div>
-          <Props rows={[[tx('Delivery date'), fmtDay(sel.due)], sel.service ? [tx('Last invoice'), sel.last_on ? fmtDay(sel.last_on) : tx('none yet')] : [tx('Last goods'), sel.last_on ? fmtDay(sel.last_on) : tx('nothing came')], [tx('Buyer'), people.name(sel.buyer)], ...(sel.worth === null ? [] : [[tx('Order value'), `${fmtNum(sel.worth, 0)} ${sel.cur}`], [tx('Not delivered'), `${fmtNum(sel.open_worth ?? 0, 0)} ${sel.cur}`]] as [string, string][]), ...(sel.note ? [[tx('Last note'), `${fmtDay(sel.note_on)}: ${sel.note}`] as [string, string]] : []), ...(sel.next_on ? [[tx('Look again on'), fmtDay(sel.next_on)] as [string, string]] : [])]} />
+          <Props rows={[[tx('Delivery date'), fmtDay(sel.due)], sel.service ? [tx('Last invoice'), sel.last_on ? fmtDay(sel.last_on) : tx('none yet')] : [tx('Last goods'), sel.last_on ? fmtDay(sel.last_on) : tx('nothing came')], [tx('Buyer'), people.name(sel.buyer)], ...(sel.worth === null ? [] : [[tx('Order value'), `${fmtNum(sel.worth)} ${sel.cur}`], [tx('Not delivered'), `${fmtNum(sel.open_worth ?? 0)} ${sel.cur}`]] as [string, string][]), ...(sel.note ? [[tx('Last note'), `${fmtDay(sel.note_on)}: ${sel.note}`] as [string, string]] : []), ...(sel.next_on ? [[tx('Look again on'), fmtDay(sel.next_on)] as [string, string]] : [])]} />
           <Section title={tx('Lines')} n={lines.length} pad={false}><ul className="divide-y divide-border/60">{lines.map((l) => { const left = Math.max(l.qty - l.got, 0), bill = Math.max(l.got - l.billed, 0); return (
             <li key={l.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13px]"><span className="min-w-0"><span className="block truncate">{l.description}</span><span className="block text-[12px] text-muted">{l.service ? tx('{a} of {b} {u} invoiced', { a: nq(l.got), b: nq(l.qty), u: l.unit ?? '' }) : tx('{a} of {b} {u} came', { a: nq(l.got), b: nq(l.qty), u: l.unit ?? '' })}</span></span>
               <span className="shrink-0 text-end">{left > 0 ? <Pill tone="gold">{l.service ? tx('{n} {u} not invoiced', { n: nq(left), u: l.unit ?? '' }) : tx('{n} {u} missing', { n: nq(left), u: l.unit ?? '' })}</Pill> : bill > 0 ? <Pill tone="warn">{tx('{n} {u} not invoiced', { n: nq(bill), u: l.unit ?? '' })}</Pill> : <Pill tone="ok">{l.service ? tx('invoiced in full') : tx('came in full')}</Pill>}</span></li>); })}</ul></Section>

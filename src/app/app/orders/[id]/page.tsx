@@ -26,7 +26,6 @@ import Reminders from '@/components/Reminders';
 import LessonsPanel from '@/components/LessonsPanel';
 import ConfirmButton from '@/components/ConfirmButton';
 import { withOk } from '@/lib/fail';
-import { numberInput } from '@/lib/number';
 import { tx, L } from '@/lib/tx';
 import { payWay } from '@/lib/pay-way';
 import IncotermStrip from '@/components/IncotermStrip';
@@ -123,15 +122,15 @@ export default async function PoDetail(props: { params: Promise<{ id: string }>;
         <section className="card m-4 overflow-x-auto p-4 sm:m-6">
           <p className="kicker">{tx('Packing list (PO package items)')}</p>
           <p className="mt-1 text-[12px] text-muted">{tx('Opened automatically for each PO item; these go into shipment packages. The weight factor is used to spread trip and shipment cost across items. Split: write piece quantities like "10; 15".')}</p>
-          <table className="tbl mt-2"><thead><tr><th>#</th><th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th><th>{tx('Weight factor')}</th><th>{tx('Net kg')}</th><th>{tx('Gross kg')}</th><th>{tx('Note')}</th><th /><th>{tx('Split')}</th></tr></thead>
+          <table className="tbl mt-2"><thead><tr><th>#</th><th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th><th className="text-end">{tx('Weight factor')}</th><th className="text-end">{tx('Net kg')}</th><th className="text-end">{tx('Gross kg')}</th><th>{tx('Note')}</th><th /><th>{tx('Split')}</th></tr></thead>
             <tbody>{(packs ?? []).map((k: any) => (
               <tr key={k.id}>
-                <td className="font-mono">{fmtNum(k.item_no)}</td>
+                <td className="font-mono">{fmtNum(k.item_no, 0)}</td>
                 <td><input form={'pk' + k.id} name="description" defaultValue={k.description} className="input !py-1" /></td>
                 <td className="text-end">{fmtNum(k.qty, 3)} {k.unit}</td>
-                <td><input form={'pk' + k.id} name="weight_coef" defaultValue={numberInput(k.weight_coef)} className="input !w-20 !py-1" /></td>
-                <td><input form={'pk' + k.id} name="net_weight" defaultValue={numberInput(k.net_weight)} className="input !w-20 !py-1" /></td>
-                <td><input form={'pk' + k.id} name="gross_weight" defaultValue={numberInput(k.gross_weight)} className="input !w-20 !py-1" /></td>
+                <td className="text-end"><input inputMode="decimal" form={'pk' + k.id} name="weight_coef" defaultValue={amountInput(k.weight_coef, 6)} className="input !w-20 !py-1" /></td>
+                <td className="text-end"><input inputMode="decimal" form={'pk' + k.id} name="net_weight" defaultValue={amountInput(k.net_weight, 6)} className="input !w-20 !py-1" /></td>
+                <td className="text-end"><input inputMode="decimal" form={'pk' + k.id} name="gross_weight" defaultValue={amountInput(k.gross_weight, 6)} className="input !w-20 !py-1" /></td>
                 <td><input form={'pk' + k.id} name="notes" defaultValue={k.notes ?? ''} className="input !py-1" /></td>
                 <td><May write={may('po_pack_items')}><form id={'pk' + k.id} action={savePackItem}><input type="hidden" name="id" value={k.id} /><input type="hidden" name="po_id" value={po.id} /><button className="text-[12px] text-gold">{tx('Save')}</button></form></May></td>
                 <td><May write={may('po_pack_items')}><form action={splitPackItem} className="flex gap-1"><input type="hidden" name="id" value={k.id} /><input type="hidden" name="po_id" value={po.id} /><input name="parts" placeholder="10; 15" className="input !w-20 !py-1" /><button className="text-[12px] text-gold">{tx('Split')}</button></form></May></td>
@@ -152,7 +151,7 @@ export default async function PoDetail(props: { params: Promise<{ id: string }>;
             <thead><tr><th>#</th><th>{tx('Item description')}</th><th className="text-end">{tx('Qty')}</th><th className="text-end">{tx('Unit price')}</th><th className="text-end">{tx('VAT')}</th><th className="text-end">{tx('Amount')}</th><th>ROS</th>{editable && <th />}</tr></thead>
             <tbody>{(lines ?? []).map((l: any) => (
               <tr key={l.id} className={l.deleted ? 'text-muted line-through' : ''}>
-                <td className="font-mono">{fmtNum(l.item_no)}</td><td className="min-w-[220px]">{l.description}<span className="block text-[11px] text-muted">{[l.tag_no, l.stock_code, l.stock_code_2, l.third_party_code, MAT_TYPE.find(([k]) => k === l.material_type)?.[1], l.manufacturer, l.brand, l.model, l.supplier_part_no, l.notes, (l.cost_code || l.wps_code) && `${tx('Cost / WPS')} ${l.cost_code ?? '—'} / ${l.wps_code ?? '—'}`, l.current_eta && `ETA ${fmtDate(l.current_eta)}`].filter(Boolean).join(' · ')}</span>
+                <td className="font-mono">{fmtNum(l.item_no, 0)}</td><td className="min-w-[220px]">{l.description}<span className="block text-[11px] text-muted">{[l.tag_no, l.stock_code, l.stock_code_2, l.third_party_code, MAT_TYPE.find(([k]) => k === l.material_type)?.[1], l.manufacturer, l.brand, l.model, l.supplier_part_no, l.notes, (l.cost_code || l.wps_code) && `${tx('Cost / WPS')} ${l.cost_code ?? '—'} / ${l.wps_code ?? '—'}`, l.current_eta && `ETA ${fmtDate(l.current_eta)}`].filter(Boolean).join(' · ')}</span>
                   {l.mr_lines?.mr?.number && <Link href={`/app/requisitions/${l.mr_lines.mr_id}`} className="font-mono text-[11px] text-gold hover:underline">{l.mr_lines.mr.number}</Link>}
                   {!l.deleted && <details className="mt-1"><summary className="cursor-pointer text-[11px] text-gold">{tx('Edit line fields')}</summary>
                     <form action={updatePoLine} className="mt-2 grid gap-2 sm:grid-cols-2"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="po_id" value={po.id} />
@@ -162,7 +161,7 @@ export default async function PoDetail(props: { params: Promise<{ id: string }>;
                 </td>
                 <td className="num">{fmtNum(l.qty, 3)} <span className="text-muted">{l.unit}</span></td><td className="num">{fmtMoney(l.unit_price, 4)}</td><td className="num">{pctText(fmtNum(l.vat_pct))}</td>
                 <td className="num font-medium">{fmtMoney(Number(l.qty) * Number(l.unit_price))}</td><td>{fmtDate(l.ros_date)}</td>
-                {editable && <td>{!l.deleted && <form action={delLineOk}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="po_id" value={po.id} /><ConfirmButton className="text-[12px] text-danger" title={tx('Remove item {a}?', { a: fmtNum(l.item_no) })} message={<>{tx('“{description}” is removed from the order; it stays struck through in history.', { description: l.description })}</>} confirmLabel={tx('Remove item')}>{tx('Remove')}</ConfirmButton></form>}</td>}
+                {editable && <td>{!l.deleted && <form action={delLineOk}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="po_id" value={po.id} /><ConfirmButton className="text-[12px] text-danger" title={tx('Remove item {a}?', { a: fmtNum(l.item_no, 0) })} message={<>{tx('“{description}” is removed from the order; it stays struck through in history.', { description: l.description })}</>} confirmLabel={tx('Remove item')}>{tx('Remove')}</ConfirmButton></form>}</td>}
               </tr>))}
               {!live.length && <tr><td colSpan={8} className="py-10 text-center text-muted">{tx('No items yet. {a}', { a: editable ? tx('Add by awarding MR items or releasing from a blanket.') : '' })}</td></tr>}</tbody>
           </table></div>
@@ -188,8 +187,8 @@ export default async function PoDetail(props: { params: Promise<{ id: string }>;
             <Field label="B.L.I.O"><Select name="budget_item" defaultValue={po.budget_item ?? ''} className="input"><option value="">—</option>{(blios ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} · {b.name}</option>)}</Select></Field>
             <Field label={tx('Procurement method')}><Select name="bidding_type" defaultValue={po.bidding_type ?? ''} className="input"><option value="">—</option>{BIDDING.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
             <Field label={tx('Single source / site initiative justification')} wide><input name="sole_reason" list="sole-reasons" defaultValue={po.sole_reason ?? ''} className="input" /><datalist id="sole-reasons">{SOLE_REASONS.map((r) => <option key={r} value={r} />)}</datalist></Field>
-            <Field label={tx('Advance %')}><input name="advance_pct" defaultValue={numberInput(po.advance_pct)} inputMode="decimal" className="input" /></Field>
-            <Field label={tx('Retention deduction %')}><input name="retention_pct" defaultValue={numberInput(po.retention_pct)} inputMode="decimal" className="input" /></Field>
+            <Field label={tx('Advance %')}><input name="advance_pct" defaultValue={amountInput(po.advance_pct, 6)} inputMode="decimal" className="input" /></Field>
+            <Field label={tx('Retention deduction %')}><input name="retention_pct" defaultValue={amountInput(po.retention_pct, 6)} inputMode="decimal" className="input" /></Field>
             <Field label={tx('Delivery terms (Incoterms)')}><Select name="incoterm_code" defaultValue={po.incoterm_code ?? ''} className="input"><option value="">{po.incoterms ?? '—'}</option>{INCOTERM_CODES.map((c) => <option key={c} value={c}>{c}</option>)}</Select></Field>
             <Field label={tx('Named place')}><input name="incoterm_place" defaultValue={po.incoterm_place ?? ''} className="input" /><input type="hidden" name="incoterms" value={po.incoterms ?? ''} /></Field>
             <Field label={tx('Country')}><input name="country" list="dl-country" defaultValue={po.country ?? ''} className="input" /><datalist id="dl-country">{lk.countries.map((c) => <option key={c} value={c} />)}</datalist></Field>

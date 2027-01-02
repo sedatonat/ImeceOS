@@ -9,8 +9,8 @@ import { Left, useLeft } from '@/components/TimeLeft';
 import { byClock, byQty, kindOf, ready, refusal, span, type BidAnswer } from '@/lib/auction';
 import { clockLine, colours, happened, leader, lines as raceLines, merge, moves, order, planTexts, stale, sums, type AuctionBoard, type AuctionFirm, type BoardItem } from '@/lib/auction-board';
 import { dbMessage } from '@/lib/db-message';
-import { fmtDateTimeS, fmtDay, fmtNum, fmtTime } from '@/lib/format';
-import { numberInput, parseMoney, parseNumber } from '@/lib/number';
+import { fmtDateTimeS, fmtDay, fmtNum, fmtTime, decimalInput } from '@/lib/format';
+import { parseMoney, parseNumber } from '@/lib/number';
 import { createClient } from '@/lib/supabase/client';
 import { lower, money, unitMoney } from '@/lib/supplier';
 import { L, tx } from '@/lib/tx';
@@ -187,7 +187,7 @@ function Actions({ b, f, item, rfq, act, busy, go, done }: { b: AuctionBoard; f:
   return (
     <div className="space-y-2.5 border-t border-border/60 px-3.5 pb-3 pt-2.5">
       <div className="flex flex-wrap gap-2"><SeeScreen rfq={rfq} vendor={f.vendor} />
-        {act && live && f.state === 'in' && <button type="button" className="btn-ghost text-[12px]" aria-expanded={view === 'bid'} onClick={() => { setView(view === 'bid' ? null : 'bid'); if (s && !text && !clocked && b.auction.kind !== 'sale') setText(numberInput(ready(s.amount, b.auction.step_kind === 'pct' ? Number(b.auction.step) : 1))); }}>{tx('Enter a price for it')}</button>}
+        {act && live && f.state === 'in' && <button type="button" className="btn-ghost text-[12px]" aria-expanded={view === 'bid'} onClick={() => { setView(view === 'bid' ? null : 'bid'); if (s && !text && !clocked && b.auction.kind !== 'sale') setText(decimalInput(ready(s.amount, b.auction.step_kind === 'pct' ? Number(b.auction.step) : 1))); }}>{tx('Enter a price for it')}</button>}
         {act && b.phase !== 'ended' && (f.state === 'in' ? <button type="button" className="btn-ghost text-[12px] text-danger" aria-expanded={view === 'out'} onClick={() => { setSay(null); setView(view === 'out' ? null : 'out'); }}><UserMinus size={14} aria-hidden />{tx('Take it out')}</button> : <button type="button" className="btn-ghost text-[12px]" disabled={busy} onClick={() => void go('back', { vendor: f.vendor })}><UserPlus size={14} aria-hidden />{tx('Let it in again')}</button>)}</div>
       {f.state === 'out' && f.out_note && <p className="text-[12px] text-muted">{f.out_note === 'no_rate' ? tx('There is no exchange rate for its currency.') : f.out_note === 'round' ? tx('It did not go on to the next round.') : f.out_note === 'technical' ? tx('Technically rejected') : f.out_note}</p>}
       {view === 'bid' && <form data-nodraft className="space-y-2" onSubmit={(e) => { e.preventDefault(); void bid(); }}>{(!clocked || shared) && <label className="flex items-center gap-2">{shared && tx('Qty')}<input inputMode="decimal" autoComplete="off" value={text} onChange={(e) => { setText(e.target.value); setSure(false); setSay(null); }} required aria-label={shared ? tx('Qty') : tx('Price')} className="input text-end tabular-nums" />{!shared && cur}</label>}<input value={note} onChange={(e) => setNote(e.target.value)} required minLength={3} maxLength={500} placeholder={tx('How did the firm tell you? For example: by phone')} aria-label={tx('Reason')} className="input" /><button className="btn-gold w-full" disabled={(!clocked || shared) && !(v! > 0)}>{clocked ? tx('Accept {m} for the firm', { m: shared ? unitMoney(item.price, b.auction.currency) : money(item.price, b.auction.currency) }) : sure ? tx('Yes, it is right') : tx('Enter it for the firm')}</button></form>}

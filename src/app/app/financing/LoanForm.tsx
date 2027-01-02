@@ -4,8 +4,8 @@ import AmountInput from '@/components/AmountInput';
 import DateField from '@/components/DateField';
 import { Field, MoreFields, Select } from '@/components/ui';
 import { costOf, PLAN_NAME, planOf, readDues, whole, yearlyCost, type Due, type Loan, type PlanKind } from '@/lib/financing';
-import { fmtDay, fmtMoney, fmtNum } from '@/lib/format';
-import { numberInput, parseSmall } from '@/lib/number';
+import { fmtDay, fmtMoney, fmtNum, decimalInput } from '@/lib/format';
+import { parseSmall } from '@/lib/number';
 import { tx } from '@/lib/tx';
 import { replan, saveLoan } from './actions';
 
@@ -19,8 +19,8 @@ type Pick = { id: string; name: string }[];
  */
 export default function LoanForm({ loan, need, banks, projects, today, rest, back }: { loan?: Loan; need?: { id: string; title: string; amount: number; currency: string; needed_on: string | null; project_id: string | null }; banks: { id: string; name: string; kind: 'bank' | 'lessor' }[]; projects: Pick; today: string; rest?: { left: number; from: string; dues: Due[] }; back?: string }) {
   const [kind, setKind] = useState<'loan' | 'lease'>(loan?.kind ?? 'loan'), [amount, setAmount] = useState<number | null>(rest ? rest.left : loan?.amount ?? need?.amount ?? null), [cur, setCur] = useState(loan?.currency ?? need?.currency ?? 'TRY');
-  const [rate, setRate] = useState(loan ? numberInput(loan.rate) : ''), [per, setPer] = useState<'month' | 'year'>(loan?.rate_per ?? 'month'), [plan, setPlan] = useState<PlanKind>(rest || loan?.plan === 'own' ? 'equal' : loan?.plan ?? 'equal'), [every, setEvery] = useState(loan?.every ?? 1);
-  const [months, setMonths] = useState(String(rest ? Math.max(1, rest.dues.length * (loan?.every ?? 1)) : loan?.months ?? 24)), [grace, setGrace] = useState(String(rest ? 0 : loan?.grace ?? 0)), [tax, setTax] = useState(loan ? numberInput(loan.tax_pct) : '5'), [fee, setFee] = useState<number | null>(rest ? 0 : loan?.fee ?? 0);
+  const [rate, setRate] = useState(loan ? decimalInput(loan.rate) : ''), [per, setPer] = useState<'month' | 'year'>(loan?.rate_per ?? 'month'), [plan, setPlan] = useState<PlanKind>(rest || loan?.plan === 'own' ? 'equal' : loan?.plan ?? 'equal'), [every, setEvery] = useState(loan?.every ?? 1);
+  const [months, setMonths] = useState(String(rest ? Math.max(1, rest.dues.length * (loan?.every ?? 1)) : loan?.months ?? 24)), [grace, setGrace] = useState(String(rest ? 0 : loan?.grace ?? 0)), [tax, setTax] = useState(loan ? decimalInput(loan.tax_pct) : '5'), [fee, setFee] = useState<number | null>(rest ? 0 : loan?.fee ?? 0);
   const [start, setStart] = useState(rest ? rest.from : loan?.start_on ?? (need?.needed_on && need.needed_on > today ? need.needed_on : today)), [own, setOwn] = useState<Due[] | null>(null), [paste, setPaste] = useState(false), [skipped, setSkipped] = useState(0), [now, setNow] = useState<number | null>(null), [running, setRunning] = useState(!!loan?.money_on);
   const n = (s: string) => { const v = parseSmall(s); return v === null || Number.isNaN(v) ? 0 : v; }, early = Math.min(now ?? 0, amount ?? 0), sum = Math.round(((amount ?? 0) - early) * 100) / 100;
   const made = planOf({ amount: sum, rate: n(rate), rate_per: per, plan, every, months: Math.round(n(months)), grace: Math.round(n(grace)), tax_pct: n(tax), start_on: start });
@@ -31,7 +31,7 @@ export default function LoanForm({ loan, need, banks, projects, today, rest, bac
     <form action={rest ? replan : saveLoan} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {loan && <input type="hidden" name="id" value={loan.id} />}{need && <input type="hidden" name="need_id" value={need.id} />}{back && <input type="hidden" name="back" value={back} />}
       <input type="hidden" name="dues" value={JSON.stringify(dues)} />
-      {!rest && <><input type="hidden" name="amount" value={numberInput(amount ?? '')} /><input type="hidden" name="fee" value={numberInput(fee ?? 0)} /><input type="hidden" name="plan" value={own ? 'own' : plan} />
+      {!rest && <><input type="hidden" name="amount" value={decimalInput(amount ?? '')} /><input type="hidden" name="fee" value={decimalInput(fee ?? 0)} /><input type="hidden" name="plan" value={own ? 'own' : plan} />
         <Field label={tx('What is it')}><select name="kind" value={kind} onChange={(e) => { setKind(e.target.value as 'loan' | 'lease'); if (e.target.value === 'lease') setTax('0'); }} className="input"><option value="loan">{tx('Bank loan')}</option><option value="lease">{tx('Leasing')}</option></select></Field>
         <Field label={kind === 'lease' ? tx('Leasing company') : tx('Bank')} required><Select name="bank_id" required defaultValue={loan?.bank_id ?? ''} className="input"><option value="">{tx('Choose')}</option>{banks.filter((b) => (b.kind === 'lessor') === (kind === 'lease') || b.id === loan?.bank_id).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
         <Field label={tx('Name')} required wide={!need} hint={tx('How everybody here calls it, for example “Concrete pumps 2026”')}><input name="title" required maxLength={160} defaultValue={title} className="input" /></Field>

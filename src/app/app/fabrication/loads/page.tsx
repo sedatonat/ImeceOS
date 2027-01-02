@@ -11,7 +11,7 @@ import { loadProjects } from '@/lib/design-server';
 import { fixText, type Load, type Piece } from '@/lib/fabrication';
 import { loadLoads, PIECE, toPiece } from '@/lib/fabrication-server';
 import { fetchAll } from '@/lib/fetch-all';
-import { fmtDateTime, fmtDay, fmtNum } from '@/lib/format';
+import { fmtDateTime, fmtDay } from '@/lib/format';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import MoreRows from '@/components/MoreRows';

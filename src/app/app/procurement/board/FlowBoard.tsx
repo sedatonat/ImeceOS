@@ -36,11 +36,11 @@ export default function FlowBoard({ lines, projects, canAssign, today, auctions 
   } : {};
   const chip = (id: string, label: string, n: number, extra = {}) => (
     <button key={id || 'all'} type="button" aria-pressed={who === id} onClick={() => setWho(who === id ? '' : id)} {...extra}
-      className={`card !rounded-lg px-3 py-1.5 text-[13px] ${who === id ? 'ink' : ''} ${over === id && id ? 'ring-2 ring-gold' : ''}`}>{label} <span className="text-muted">{fmtNum(n)}</span></button>);
+      className={`card !rounded-lg px-3 py-1.5 text-[13px] ${who === id ? 'ink' : ''} ${over === id && id ? 'ring-2 ring-gold' : ''}`}>{label} <span className="text-muted">{fmtNum(n, 0)}</span></button>);
   const free = inProject.filter((l) => !l.buyer_id).length;
   return (
     <div>
-      <PageTitle title={tx('Flow board')} sub={tx('{a} requisitions, {b} lines, {c}', { a: fmtNum(cards.length), b: fmtNum(shown.length), c: shortUsd(known(shown, (l) => l.usd)) })}>
+      <PageTitle title={tx('Flow board')} sub={tx('{a} requisitions, {b} lines, {c}', { a: fmtNum(cards.length, 0), b: fmtNum(shown.length, 0), c: shortUsd(known(shown, (l) => l.usd)) })}>
         <ProjectSelect projects={projects} value={project} onChange={setProject} />
       </PageTitle>
       <div className="space-y-4 p-4 sm:p-6">
@@ -57,7 +57,7 @@ export default function FlowBoard({ lines, projects, canAssign, today, auctions 
               const col = cards.filter((c) => c.station === s), n = more[s] ?? PAGE;
               return (
                 <section key={s} aria-label={stageName(s)} className="pressed rounded-xl p-2.5">
-                  <h2 className="flex items-baseline justify-between px-1 pb-2.5 text-[14px] font-semibold">{stageName(s)}<span className="text-[12px] font-normal text-muted">{tx('{n} requisitions', { n: fmtNum(col.length) })}</span></h2>
+                  <h2 className="flex items-baseline justify-between px-1 pb-2.5 text-[14px] font-semibold">{stageName(s)}<span className="text-[12px] font-normal text-muted">{tx('{n} requisitions', { n: fmtNum(col.length, 0) })}</span></h2>
                   <ul className="max-h-[640px] space-y-2.5 overflow-y-auto px-0.5 pb-3">
                     {col.slice(0, n).map((c) => (
                       <li key={c.id}>

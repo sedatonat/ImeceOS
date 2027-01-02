@@ -43,8 +43,8 @@ test('an amount of money never has three decimals', () => {
 });
 
 test('percentages, rates and sizes have no thousands', () => {
-  for (const [text, n] of [['7.112', 7.112], ['7,112', 7.112], ['43.1250', 43.125], ['.5', 0.5], ['100', 100], ['', null], [undefined, null]]) assert.equal(parseSmall(text), n, String(text));
-  for (const text of ['1.250,5', 'abc', '1,2,3']) assert.ok(Number.isNaN(parseSmall(text)), text);
+  for (const [text, n] of [['7.112', 7.112], ['7,112', 7.112], ['43.1250', 43.125], ['.5', 0.5], ['100', 100], ['1,200.00', 1200], ['1.250,5', 1250.5], ['', null], [undefined, null]]) assert.equal(parseSmall(text), n, String(text));
+  for (const text of ['abc', '1,2,3']) assert.ok(Number.isNaN(parseSmall(text)), text);
 });
 
 test('a file is read the way its spreadsheet writes numbers', () => {

@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { Left, useLeft } from '@/components/TimeLeft';
 import type { Item, Live } from '@/lib/auction';
-import { fmtNum } from '@/lib/format';
-import { numberInput, parseNumber } from '@/lib/number';
+import { fmtNum, decimalInput } from '@/lib/format';
+import { parseNumber } from '@/lib/number';
 import { money, unitMoney, type Line } from '@/lib/supplier';
 import { tx } from '@/lib/tx';
 
@@ -40,7 +40,7 @@ function One({ a, i, at, line, may, put, leave }: { a: Live; i: Item; at: number
               {!yankee && i.confirmed && <p className="text-ok"><Check size={16} aria-hidden className="me-1.5 inline" />{tx('You are in this round with {n}. Until it ends you can correct the quantity.', { n: q(i.mine) })}{left !== null && ` ${tx('New price in {n} s', { n: Math.ceil(left) })}`}</p>}
               <label htmlFor={`q${i.id}`} className="block font-medium">{yankee ? tx('How much do you take at this price?') : tx('How much can you supply at this price?')}</label>
               <div className="flex flex-wrap items-center gap-2.5"><span className="flex flex-1 basis-40 items-center gap-2"><input id={`q${i.id}`} inputMode="decimal" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} className={`input h-[48px] min-w-0 text-end text-[20px] font-semibold tabular-nums ${bad ? 'border-danger' : ''}`} /><span className="shrink-0 text-muted">{unit}</span></span>
-                <button type="button" className="btn-ghost min-h-[48px]" onClick={() => setText(numberInput(most))}>{tx('All of it')}</button><button className="btn-gold min-h-[48px] max-sm:w-full sm:px-6" disabled={!ok || a.phase !== 'live'}>{yankee ? tx('We take it') : tx('I am in')}</button></div>
+                <button type="button" className="btn-ghost min-h-[48px]" onClick={() => setText(decimalInput(most))}>{tx('All of it')}</button><button className="btn-gold min-h-[48px] max-sm:w-full sm:px-6" disabled={!ok || a.phase !== 'live'}>{yankee ? tx('We take it') : tx('I am in')}</button></div>
               <p aria-live="polite" className={bad ? 'text-danger' : 'text-muted'}>{bad || (ok ? tx('{m} in total', { m: money(v! * i.price!, a.currency) }) : yankee ? tx('If you wait, the price rises, but others may take the rest before you.') : i.confirmed ? '' : tx('If you do not answer before the time is up, you are out.'))}</p>
               {!yankee && leave && !i.confirmed && <button type="button" className="text-[12px] text-muted underline" onClick={() => { setOut(true); void leave(); }}>{tx('We stop here')}</button>}
             </form>)}

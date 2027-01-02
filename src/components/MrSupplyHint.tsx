@@ -1,4 +1,5 @@
 'use client';
+import { fmtNum } from '@/lib/format';
 import { useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { supplyHits, type SupplyRow } from '@/lib/mr-supply';
@@ -35,7 +36,7 @@ export default function MrSupplyHint({ projectId, mrId, field = 'stock_code' }: 
     return () => { live = false; clearTimeout(t); };
   }, [code, projectId, mrId]);
 
-  const n = (v: unknown) => Number(v ?? 0).toLocaleString();
+  const n = (v: unknown) => fmtNum((v ?? 0) as number | string);
   const hits = supplyHits(row);
   return (
     <div ref={ref} aria-live="polite">

@@ -9,14 +9,13 @@ import { Pill, StatusPill, Stepper, StatusMark, Select, May } from '@/components
 import Tabs from '@/components/Tabs';
 import { requireActive, displayName } from '@/lib/session';
 import { loadEff } from '@/lib/perms';
-import { fmtDate, fmtDateTime, fmtMoney, fmtDateTimeS } from '@/lib/format';
+import { fmtDate, fmtDateTime, fmtMoney, fmtDateTimeS, amountInput } from '@/lib/format';
 import { NCR_MOD, NCR_BASE, STAGES, NEXT, BACK, SEVERITY, CATEGORY, LINK_TYPES, stageIdx, stageLabel, sevLabel, sevCls, KIND_LABEL } from '@/lib/ncr';
 import { signed } from '@/lib/ncr-server';
 import Composer from '../Composer';
 import { lessonDraftHref } from '@/lib/lessons';
 import { saveDetail, addLinkForm, acceptLink, removeLink, removeAssignee, saveCost, advance, removeEntry, saveDisposition, saveEffectiveness } from '../actions';
 import { todayIst } from '@/lib/day';
-import { numberInput } from '@/lib/number';
 import DeleteButton from '@/components/DeleteButton';
 import ConfirmButton from '@/components/ConfirmButton';
 
@@ -289,8 +288,8 @@ export default async function NcrPage(props: { params: Promise<{ id: string }>; 
                         {code}
                         <May write={may('ncr_costs')}><form action={saveCost} className="mt-1.5 flex flex-wrap items-end gap-1.5">
                           <H n="ncr_id" v={n.id} /><H n="cost_code" v={c.cost_code} />
-                          <label className="min-w-[88px] flex-1 text-[12px] text-muted">{tx('Estimated')}<input name="est_amount" defaultValue={numberInput(c.est_amount)} inputMode="decimal" className="input mt-0.5 h-8 py-1 text-end" /></label>
-                          <label className="min-w-[88px] flex-1 text-[12px] text-muted">{tx('Actual amount spent')}<input name="actual_amount" defaultValue={numberInput(c.actual_amount)} inputMode="decimal" className="input mt-0.5 h-8 py-1 text-end" /></label>
+                          <label className="min-w-[88px] flex-1 text-[12px] text-muted">{tx('Estimated')}<input name="est_amount" defaultValue={amountInput(c.est_amount, 6)} inputMode="decimal" className="input mt-0.5 h-8 py-1 text-end" /></label>
+                          <label className="min-w-[88px] flex-1 text-[12px] text-muted">{tx('Actual amount spent')}<input name="actual_amount" defaultValue={amountInput(c.actual_amount, 6)} inputMode="decimal" className="input mt-0.5 h-8 py-1 text-end" /></label>
                           <button className="btn-ghost h-8 px-3 py-1">{tx('Save')}</button>
                         </form></May>
                       </td>

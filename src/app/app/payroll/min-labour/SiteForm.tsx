@@ -1,16 +1,16 @@
 'use client';
+import { amountInput, decimalInput } from '@/lib/format';
 import { useState } from 'react';
 import DateField from '@/components/DateField';
 import { Field, Select } from '@/components/ui';
 import type { LabourSite, Ratio } from '@/lib/labour';
-import { numberInput } from '@/lib/number';
 import { tx } from '@/lib/tx';
 import { saveSite } from '../declaration-actions';
 
 /** How the social security office will look at this site: by the progress payments or by the building. */
 export default function SiteForm({ project, site, ratios, classes, starts, ends }: { project: string; site?: LabourSite; ratios: { code: string; name: string; ratio: number }[]; classes: string[]; starts: string | null; ends: string | null }) {
-  const [kind, setKind] = useState<LabourSite['kind']>(site?.kind ?? 'contract'), [code, setCode] = useState(site?.ratio_code ?? ''), [ratio, setRatio] = useState(numberInput(site?.ratio));
-  const pick = (c: string) => { setCode(c); const r = ratios.find((x) => x.code === c); if (r) setRatio(numberInput(r.ratio)); };
+  const [kind, setKind] = useState<LabourSite['kind']>(site?.kind ?? 'contract'), [code, setCode] = useState(site?.ratio_code ?? ''), [ratio, setRatio] = useState(decimalInput(site?.ratio));
+  const pick = (c: string) => { setCode(c); const r = ratios.find((x) => x.code === c); if (r) setRatio(decimalInput(r.ratio)); };
   return (
     <form action={saveSite} className="grid grid-cols-2 gap-3">
       <input type="hidden" name="project_id" value={project} /><input type="hidden" name="kind" value={kind} />
@@ -19,7 +19,7 @@ export default function SiteForm({ project, site, ratios, classes, starts, ends 
       <Field label={tx('Kind of work')} wide><select name="ratio_code" value={code} onChange={(e) => pick(e.target.value)} className="input"><option value="">{tx('Other, I enter the ratio')}</option>{ratios.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}</select></Field>
       <Field label={tx('Labour ratio %')} required><input name="ratio" required inputMode="decimal" value={ratio} onChange={(e) => setRatio(e.target.value)} className="input" /></Field>
       <Field label={tx('Workplace file no.')}><input name="file_no" maxLength={60} defaultValue={site?.file_no ?? ''} className="input" /></Field>
-      {kind === 'building' && <><Field label={tx('Building area, m²')} required><input name="area_m2" required inputMode="decimal" defaultValue={numberInput(site?.area_m2)} className="input" /></Field>
+      {kind === 'building' && <><Field label={tx('Building area, m²')} required><input name="area_m2" required inputMode="decimal" defaultValue={amountInput(site?.area_m2, 6)} className="input" /></Field>
         <Field label={tx('Building class')} required hint={tx('As in the building permit')}><Select name="class" required defaultValue={site?.class ?? ''} className="input"><option value="" disabled>{tx('Choose')}</option>{classes.map((c) => <option key={c}>{c}</option>)}</Select></Field></>}
       <Field label={tx('Work started on')}><DateField name="started_on" defaultValue={site?.started_on ?? starts ?? ''} /></Field>
       <Field label={tx('Work finished on')} hint={ends ? tx('By the contract {d}', { d: ends }) : undefined}><DateField name="finished_on" defaultValue={site?.finished_on ?? ''} /></Field>

@@ -9,7 +9,7 @@ import { BOARD_KIND, DECISION_STATUS, DUTY, byDay, invitation, isLate, majority,
 import { addDays, dayDiff } from '@/lib/claims';
 import { loadPeople } from '@/lib/claims-server';
 import { loadProjects } from '@/lib/design-server';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay, fmtNum, amountInput } from '@/lib/format';
 import { loadBoards, loadDecisions, loadMeetings } from '@/lib/oversight-server';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
@@ -18,7 +18,6 @@ import { tx } from '@/lib/tx';
 import { Left, PeopleSelect, ProjectSelect } from '../../contracts/parts';
 import { PageTitle } from '../../supply-chain/PageTitle';
 import { decideTopic, saveBoard, saveMeeting, saveTopic, signDecision, stepDecision } from './actions';
-import { numberInput } from '@/lib/number';
 
 type SP = { v?: string; b?: string; id?: string; m?: string; new?: string; set?: string; t?: string; link?: string; p?: string };
 const VIEWS = ['waiting', 'open', 'sign', 'done'] as const, CURS = ['TRY', 'EUR', 'USD', 'GBP', 'RUB'];
@@ -39,7 +38,7 @@ export default async function Decisions(props: { searchParams: Promise<SP> }) {
   const signed = new Map(mine.map((d) => [d.id, signState(d, signs, of.get(d.board_id), today)])), sign = mine.filter((d) => signed.get(d.id)!.missing.length).sort((a, b) => (a.decided_on ?? '').localeCompare(b.decided_on ?? '')), urgent = waiting.filter((d) => tooLate(d, next(d), today));
   const done = mine.filter((d) => ['done', 'rejected', 'withdrawn'].includes(d.status)).sort((a, b) => (b.done_on ?? b.decided_on ?? b.asked_on).localeCompare(a.done_on ?? a.decided_on ?? a.asked_on));
   const view = VIEWS.find((v) => v === sp.v) ?? (waiting.length || !open.length ? 'waiting' : 'open'), rows = { waiting, open, sign, done }[view];
-  const place = (id: string | null) => (id ? projects.of(id)?.name ?? null : null), money = (d: Decision) => (d.amount === null ? null : `${fmtNum(d.amount, 0)} ${d.currency ?? ''}`), bname = (id: string) => of.get(id)?.name ?? '—';
+  const place = (id: string | null) => (id ? projects.of(id)?.name ?? null : null), money = (d: Decision) => (d.amount === null ? null : `${fmtNum(d.amount)} ${d.currency ?? ''}`), bname = (id: string) => of.get(id)?.name ?? '—';
   const sel = list.find((d) => d.id === sp.id) ?? null, meet = meetings.find((m) => m.id === sp.m) ?? null, setup = sp.set ? of.get(sp.set) ?? null : null, plan = sp.m === 'new' ? of.get(sp.b ?? '') ?? null : null;
   const overdue = on.filter((b) => beat.get(b.id)!.late || beat.get(b.id)!.open), top = on.filter((b) => b.kind !== 'safety'), safety = on.filter((b) => b.kind === 'safety');
   return (
@@ -106,7 +105,7 @@ export default async function Decisions(props: { searchParams: Promise<SP> }) {
       <Field label={tx('Project')}><ProjectSelect list={projects.live} value={d.project_id ?? null} none={tx('The company')} /></Field>
       <Field label={tx('Why, and what happens if it says no?')} wide><textarea name="reason" rows={4} maxLength={4000} defaultValue={d.reason ?? ''} className="input" /></Field>
       <Field label={tx('Needed by')} hint={tx('After this day the choice is gone')}><DateField name="needed_on" defaultValue={d.needed_on ?? ''} /></Field>
-      <Field label={tx('How much is it about?')}><span className="flex gap-2"><input name="amount" inputMode="decimal" defaultValue={numberInput(d.amount)} className="input text-end" /><Select name="currency" defaultValue={d.currency ?? 'TRY'} aria-label={tx('Currency')} className="input !w-24">{[...new Set([...CURS, d.currency ?? 'TRY'])].map((c) => <option key={c}>{c}</option>)}</Select></span></Field>
+      <Field label={tx('How much is it about?')}><span className="flex gap-2"><input name="amount" inputMode="decimal" defaultValue={amountInput(d.amount, 6)} className="input text-end" /><Select name="currency" defaultValue={d.currency ?? 'TRY'} aria-label={tx('Currency')} className="input !w-24">{[...new Set([...CURS, d.currency ?? 'TRY'])].map((c) => <option key={c}>{c}</option>)}</Select></span></Field>
       <div className="sm:col-span-2 sm:text-end"><button className={d.id ? 'btn-ghost' : 'btn-gold'}>{d.id ? tx('Save') : tx('Put it forward')}</button></div>
       {d.id && <input type="hidden" name="id" value={d.id} />}{d.link && <input type="hidden" name="link" value={d.link} />}
     </form>;

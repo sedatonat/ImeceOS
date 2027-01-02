@@ -28,7 +28,7 @@ const acc = (p = {}) => ({ unit: 'TON', given: 100, back: 0, last_slip: '2026-12
 test('material at a subcontractor: what is asked of the storekeeper', () => {
   assert.deepEqual([acc({ count_id: null, count_on: null }), acc({ count_id: null, count_on: null, given: 0, last_slip: null }), acc({ gap_qty: 2 }), acc({ gap_qty: 2, decided: 'charged' }), acc({ since: 5 }), acc({ since: 5, count_on: '2026-11-15' }), acc({ count_on: '2026-11-15' }), acc({ gap_qty: 2, closed_on: today })].map((h) => H.handedState(h, today)),
     ['never', 'ok', 'missing', 'ok', 'ok', 'due', 'ok', 'closed'], 'without new material nothing has to be counted'); assert.deepEqual([H.unitPrice(acc()), H.unitPrice(acc({ price: 25 })), H.unitPrice(acc({ price: 0 }))], [20, 25, 0]);
-  const l = H.handedLines({ given_qty: 100, back_qty: 0, left_qty: 5, scrap_qty: 1, need_qty: 82.4, work_qty: 80 }, acc()); assert.equal(l.reduce((a, x) => a + (x.minus ? -x.qty : x.qty), 0).toFixed(1), '11.6', 'the lines add up to what is missing'); assert.match(l.at(-1).text, /80 TON .*3%/);
+  const l = H.handedLines({ given_qty: 100, back_qty: 0, left_qty: 5, scrap_qty: 1, need_qty: 82.4, work_qty: 80 }, acc()); assert.equal(l.reduce((a, x) => a + (x.minus ? -x.qty : x.qty), 0).toFixed(1), '11.6', 'the lines add up to what is missing'); assert.match(l.at(-1).text, /80\.00 TON .*3\.00%/);
 });
 
 const pour = (p = {}) => ({ id: 'p', project_id: 's', element: 'kolon', pour_date: '2026-12-20', drawing: 100, ordered: 105, came: 105, left: 0, invoiced: 105, why: null, ...p });

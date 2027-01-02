@@ -27,7 +27,7 @@ export default async function Page() {
   const ours = all.filter((r) => talking(r) && !r.x.hold_condition && r.st.turn === 'us');
   const rank = (r: (typeof all)[number]) => (ours.includes(r) ? 0 : r.x.hold_condition ? 1 : talking(r) ? 2 : 3);
   all.sort((a, b) => rank(a) - rank(b) || b.st.waiting - a.st.waiting);
-  const n = (v: number | null) => (v === null ? '—' : fmtNum(v, 0));
+  const n = (v: number | null) => (v === null ? '—' : fmtNum(v));
   return (
     <div>
       <PageTitle title={tx('Change negotiations')} sub={tx('Open changes of every project: what each side last offered, how far apart you are and who has to answer.')} />

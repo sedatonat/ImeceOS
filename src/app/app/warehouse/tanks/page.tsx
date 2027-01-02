@@ -4,8 +4,7 @@ import { tx } from '@/lib/tx';
 import { PageHead } from '@/components/Shell';
 import { Empty, May } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtNum } from '@/lib/format';
-import { numberInput } from '@/lib/number';
+import { fmtNum, amountInput } from '@/lib/format';
 import { saveTank, deleteTank } from '../ext-actions';
 import DeleteButton from '@/components/DeleteButton';
 
@@ -22,7 +21,7 @@ export default async function Tanks() {
   const level = (id: string) => (bal ?? []).filter((b) => b.location_id === id).reduce((a, b) => a + Number(b.qty), 0);
   const fields = (t?: any) => (<>
     <input name="name" required defaultValue={t?.name} placeholder={tx('Tank name')} className="input" />
-    <div className="grid grid-cols-3 gap-1"><input name="capacity" required defaultValue={t ? numberInput(t.capacity) : ''} placeholder={tx('Capacity')} className="input" /><input name="min_level" defaultValue={t ? numberInput(t.min_level) : ''} placeholder={tx('Min. level')} className="input" /><input name="unit" defaultValue={t?.unit ?? 'LT'} className="input" /></div>
+    <div className="grid grid-cols-3 gap-1"><input inputMode="decimal" name="capacity" required defaultValue={t ? amountInput(t.capacity, 6) : ''} placeholder={tx('Capacity')} className="input" /><input inputMode="decimal" name="min_level" defaultValue={t ? amountInput(t.min_level, 6) : ''} placeholder={tx('Min. level')} className="input" /><input name="unit" defaultValue={t?.unit ?? 'LT'} className="input" /></div>
   </>);
   return (
     <div>
@@ -41,8 +40,8 @@ export default async function Tanks() {
               </div>
               <p className="text-[12px] text-muted">{t.warehouses?.code} · {t.locations?.code}</p>
               <Gauge value={q} min={Number(t.min_level)} max={Number(t.capacity)} />
-              <p className="text-center text-sm"><b className="num">{fmtNum(q, 0)}</b> / {fmtNum(t.capacity, 0)} {t.unit}</p>
-              <p className={`text-center text-[12px] ${q < Number(t.min_level) ? 'text-danger' : 'text-muted'}`}>{tx('Min. level')}: {fmtNum(t.min_level, 0)} {t.unit}</p>
+              <p className="text-center text-sm"><b className="num">{fmtNum(q)}</b> / {fmtNum(t.capacity)} {t.unit}</p>
+              <p className={`text-center text-[12px] ${q < Number(t.min_level) ? 'text-danger' : 'text-muted'}`}>{tx('Min. level')}: {fmtNum(t.min_level)} {t.unit}</p>
             </section>); })}
           {!tanks?.length && <div className="card sm:col-span-2 xl:col-span-3"><Empty title={tx('No tanks yet')} text={tx('Define a tank on a warehouse location; receipts and issues on that location change its level.')} /></div>}
         </div>
@@ -63,7 +62,7 @@ function Gauge({ value, min, max }: { value: number; min: number; max: number })
   const at = (v: number, r: number) => { const a = Math.PI * (1 - Math.min(Math.max(v / max, 0), 1)); return `${60 + r * Math.cos(a)} ${60 - r * Math.sin(a)}`; };
   const arc = (a: number, b: number) => `M ${at(a, 48)} A 48 48 0 0 1 ${at(b, 48)}`;
   return (
-    <svg viewBox="0 0 120 70" className="mx-auto my-2 w-48" role="img" aria-label={`${fmtNum(value, 0)} / ${fmtNum(max, 0)}`}>
+    <svg viewBox="0 0 120 70" className="mx-auto my-2 w-48" role="img" aria-label={`${fmtNum(value)} / ${fmtNum(max)}`}>
       {min > 0 && <path d={arc(0, min)} fill="none" strokeWidth="10" className="stroke-danger" />}
       <path d={arc(min, max)} fill="none" strokeWidth="10" className="stroke-ok" />
       <path d={`M 60 60 L ${at(value, 40)}`} strokeWidth="3" strokeLinecap="round" stroke="currentColor" />

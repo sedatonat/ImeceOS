@@ -5,7 +5,7 @@ import { addDays } from '@/lib/claims';
 import { loadProjects } from '@/lib/design-server';
 import { loadVendors } from '@/lib/completions-server';
 import { fetchAll } from '@/lib/fetch-all';
-import { fmtNum } from '@/lib/format';
+import { fmtNum, amountInput } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { loadRights } from '@/lib/rights';
 import { drift } from '@/lib/site-day';
@@ -27,7 +27,7 @@ export default async function ResultSetup(props: { searchParams: Promise<{ p?: s
   const JobForm = ({ j }: { j?: Job }) => <form action={saveJob} data-reset={j ? undefined : ''} className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1.4fr)_90px_110px_minmax(0,1fr)_120px_auto] sm:items-end">{j && <input type="hidden" name="id" value={j.id} />}<input type="hidden" name="project_id" value={project.id} />
     <div className="col-span-2 sm:col-span-1"><Field label={tx('Job')}><input name="name" required maxLength={120} defaultValue={j?.name} className="input" placeholder={tx('e.g. Formwork, floor slab')} /></Field></div>
     <Field label={tx('Unit')}><input name="unit" required maxLength={20} defaultValue={j?.unit} className="input" placeholder="m²" /></Field>
-    <Field label={tx('Hours per unit')}><input name="hours" required inputMode="decimal" defaultValue={numberInput(j?.hours ?? null)} className="input text-end" /></Field>
+    <Field label={tx('Hours per unit')}><input name="hours" required inputMode="decimal" defaultValue={amountInput(j?.hours ?? null, 6)} className="input text-end" /></Field>
     <Field label={tx('Usual crew')}><Select name="crew" defaultValue={j?.crew ?? ''} className="input"><option value="">—</option>{names.map((c) => <option key={c} value={c}>{c}</option>)}</Select></Field>
     <Field label={tx('Work item code')}><input name="work_code" list="job-wps" defaultValue={j?.work_code ?? ''} className="input" /></Field>
     <span className="flex items-center gap-3 pb-0.5">{j && <label className="flex items-center gap-1.5 text-[12px]"><input type="checkbox" name="is_active" defaultChecked={j.is_active} />{tx('in use')}</label>}<button className={j ? 'btn-ghost' : 'btn-gold'}>{j ? tx('Save') : tx('Add')}</button></span></form>;
@@ -42,7 +42,7 @@ export default async function ResultSetup(props: { searchParams: Promise<{ p?: s
               <span className="min-w-0"><span className="block truncate font-medium">{j.name}</span><span className="block truncate text-[12px] text-muted">{[j.crew, j.work_code, !j.is_active && tx('not in use')].filter(Boolean).join(' · ')}</span></span>
               <span className="text-end tabular-nums">{tx('{h} h for one {u}', { h: fmtNum(j.hours, 2), u: j.unit })}</span>
               <span className="hidden text-end tabular-nums text-muted lg:block">{per === null ? tx('no quantity yet') : tx('really {h} h', { h: fmtNum(per, 2) })}</span>
-              <span className="hidden text-end lg:block">{per !== null && <Pill tone={d > 10 ? 'danger' : d > 3 ? 'warn' : 'ok'}>{Math.abs(d) <= 3 ? tx('as written') : d > 0 ? tx('{n}% more than written', { n: fmtNum(d, 0) }) : tx('{n}% less than written', { n: fmtNum(-d, 0) })}</Pill>}</span>
+              <span className="hidden text-end lg:block">{per !== null && <Pill tone={d > 10 ? 'danger' : d > 3 ? 'warn' : 'ok'}>{Math.abs(d) <= 3 ? tx('as written') : d > 0 ? tx('{n}% more than written', { n: fmtNum(d) }) : tx('{n}% less than written', { n: fmtNum(-d) })}</Pill>}</span>
             </summary>{can && <div className="space-y-3 pt-3"><JobForm j={j} />{per !== null && Math.abs(d) > 3 && <form action={takeRealRate} className="flex flex-wrap items-center gap-2 text-[12px] text-muted"><input type="hidden" name="id" value={j.id} /><input type="hidden" name="project_id" value={project.id} /><input type="hidden" name="hours" value={numberInput(per.toFixed(3))} /><button className="btn-ghost">{tx('Take the real figure, {h} h', { h: fmtNum(per, 2) })}</button>{tx('Only if the norm was wrong; otherwise the loss disappears from sight.')}</form>}</div>}</details></li>); })}</ul>
             : <Empty compact title={tx('No jobs yet')} />}
           {can && <div className="border-t border-border/60 p-4"><JobForm /></div>}
@@ -54,7 +54,7 @@ export default async function ResultSetup(props: { searchParams: Promise<{ p?: s
               : <Empty compact title={tx('No timesheets in the last 30 days')} />}
           </Section>
           {price && <Section title={tx('What an hour costs')} sub={tx('Wage, insurance, food, bed and transport of one person, for one hour')}>
-            <form action={saveHourCost} className="flex flex-wrap items-end gap-2"><input type="hidden" name="project_id" value={project.id} /><Field label={tx('One man-hour')}><input name="hour_cost" required inputMode="decimal" defaultValue={numberInput(cost?.cost ?? null)} disabled={!can} className="input !w-32 text-end" /></Field>
+            <form action={saveHourCost} className="flex flex-wrap items-end gap-2"><input type="hidden" name="project_id" value={project.id} /><Field label={tx('One man-hour')}><input name="hour_cost" required inputMode="decimal" defaultValue={amountInput(cost?.cost ?? null, 6)} disabled={!can} className="input !w-32 text-end" /></Field>
               <Field label={tx('Currency')}><Select name="currency" defaultValue={cost?.currency ?? 'TRY'} disabled={!can} className="input !w-24">{['TRY', 'USD', 'EUR'].map((c) => <option key={c}>{c}</option>)}</Select></Field>{can && <button className="btn-ghost">{tx('Save')}</button>}</form>
             <p className="mt-2 text-[12px] text-muted">{tx('Only people who may see prices see this figure and the money next to the hours.')}</p>
           </Section>}

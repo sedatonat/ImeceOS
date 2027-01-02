@@ -1,10 +1,10 @@
+import { figureInput, figureMode } from '@/lib/format';
 import { Select } from './ui';
 import DateField from '@/components/DateField';
 import type { Field } from '@/lib/modules';
 import { REC_STATUS } from '@/lib/modules';
 import { displayName } from '@/lib/session';
 import { tx } from '@/lib/tx';
-import { numberInput } from '@/lib/number';
 
 export default function RecordFields({ fields, rec, projects, people }: { fields: Field[]; rec?: any; projects: any[]; people: any[] }) {
   const d = rec?.data ?? {};
@@ -20,7 +20,7 @@ export default function RecordFields({ fields, rec, projects, people }: { fields
         <div key={f.key}><label className="label">{f.label}</label>
           {f.kind === 'select'
             ? <Select name={`f_${f.key}`} defaultValue={d[f.key] ?? ''} className="input"><option value="">—</option>{f.options!.map((o, i) => <option key={o} value={o}>{f.optionLabels?.[i] ?? o}</option>)}</Select>
-            : <input name={`f_${f.key}`} type={f.kind === 'date' ? 'date' : 'text'} inputMode={f.kind === 'number' ? 'decimal' : undefined} defaultValue={f.kind === 'number' ? numberInput(d[f.key]) : d[f.key] ?? ''} className="input" />}
+            : <input name={`f_${f.key}`} type={f.kind === 'date' ? 'date' : 'text'} inputMode={f.kind === 'number' ? figureMode(f.key) : undefined} defaultValue={f.kind === 'number' ? figureInput(f.key, d[f.key]) : d[f.key] ?? ''} className="input" />}
         </div>
       ))}
       <div className="sm:col-span-3"><label className="label">{tx('Description')}</label><textarea name="description" rows={3} defaultValue={d._desc ?? ''} className="input" /></div>

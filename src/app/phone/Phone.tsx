@@ -4,8 +4,8 @@ import { AlertTriangle, Camera, ChevronLeft, ChevronRight, CloudOff, FileSignatu
 import CodeScanner, { loadReader } from '@/components/CodeScanner';
 import { findItems, findPlace, search, type PhoneItem, type PhonePlace } from '@/lib/phone-codes';
 import { clearPhone, drop, entries, kvDel, kvGet, kvSet, put, sendAll, shrink, type Entry, type Kind, type Net } from '@/lib/phone-store';
-import { fmtDate, fmtNum } from '@/lib/format';
-import { amountOf as num, numberInput, unreadable } from '@/lib/number';
+import { fmtDate, fmtNum, amountInput, decimalInput } from '@/lib/format';
+import { amountOf as num, unreadable } from '@/lib/number';
 import { tx, uiLocale } from '@/lib/tx';
 import { Choose, Chips, dayIst, F, INPUT, Step, type Part, type Start } from './parts';
 import { checkTalk, checkTicket, Output, outRows, TalkForm, TicketForm } from './site-day';
@@ -219,7 +219,7 @@ function Daily({ d, set, start }: Part) {
         <summary className="flex min-h-[36px] cursor-pointer items-center text-[14px] font-medium">{tx('Another day, other hours, or the work stood still')}</summary>
         <div className="mt-3 space-y-4">
           <F label={tx('Day')}><input type="date" max={dayIst()} value={d.date ?? ''} onChange={(e) => set({ date: e.target.value || dayIst() })} className={INPUT} /></F>
-          <F label={tx('Working hours per person')}><input inputMode="decimal" value={d.hours ?? '8'} onChange={(e) => set({ hours: e.target.value })} className={INPUT} /></F>
+          <F label={tx('Working hours per person')}><input inputMode="decimal" value={d.hours ?? amountInput(8)} onChange={(e) => set({ hours: e.target.value })} className={INPUT} /></F>
           <F label={tx('Hours the work stood still')}><input inputMode="decimal" value={d.stopped ?? ''} onChange={(e) => set({ stopped: e.target.value })} placeholder="0" className={INPUT} /></F>
         </div>
       </details>
@@ -253,7 +253,7 @@ function Defect({ d, set, start }: Part) {
 function Receipt({ d, set, start }: Part) {
   const [scan, setScan] = useState(false), [q, setQ] = useState(''), [say, setSay] = useState(''), [found, setFound] = useState<PhoneItem[]>([]);
   const hits = useMemo(() => (q ? search(q, start.items, (i) => `${i.name} ${i.po} ${i.no} ${i.codes.join(' ')}`) : found), [q, found, start.items]);
-  const pick = (i: PhoneItem) => { set({ item: i.id, name: i.name, unit: i.unit, po: i.po, open: i.open, expected: numberInput(i.open), count: numberInput(i.open) }); setScan(false); setQ(''); setFound([]); setSay(''); };
+  const pick = (i: PhoneItem) => { set({ item: i.id, name: i.name, unit: i.unit, po: i.po, open: i.open, expected: decimalInput(i.open), count: decimalInput(i.open) }); setScan(false); setQ(''); setFound([]); setSay(''); };
   const read = (raw: string) => {
     const r = findItems(raw, start.items);
     if (r.length === 1) return pick(r[0]);

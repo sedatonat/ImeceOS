@@ -5,7 +5,7 @@ import { fmtNum } from '@/lib/format';
 import { tx } from '@/lib/tx';
 
 export const NoSight = () => <div className="card"><Empty title={tx('Pieces and loads are not shown to you')} text={tx('That needs the permission “Fabrication: see pieces, loads and erection zones”.')} action={<Link href="/app" className="btn-ghost">{tx('Home')}</Link>} /></div>;
-export const kilos = (kg: number) => (kg >= 10000 ? tx('{n} t', { n: fmtNum(tonnes(kg), 0) }) : kg >= 100 ? tx('{n} t', { n: fmtNum(tonnes(kg), 1) }) : tx('{n} kg', { n: fmtNum(kg, 0) }));
+export const kilos = (kg: number) => (kg >= 10000 ? tx('{n} t', { n: fmtNum(tonnes(kg)) }) : kg >= 100 ? tx('{n} t', { n: fmtNum(tonnes(kg), 1) }) : tx('{n} kg', { n: fmtNum(kg) }));
 
 /** Will the shop keep its day? */
 export function StatePill({ state, days }: { state: LotState; days: number }) {

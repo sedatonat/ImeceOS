@@ -8,12 +8,11 @@ import Reminders from '@/components/Reminders';
 import { PageHead } from '@/components/Shell';
 import { DetailLayout, Empty, Field, Pill, Props, Section, Select, SidePanel, Stepper, type Step } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDay, fmtNum, pctText } from '@/lib/format';
+import { fmtDay, fmtNum, pctText, amountInput, decimalInput } from '@/lib/format';
 import { dayDiff } from '@/lib/claims';
 import { loadPeople, loadProjectNames } from '@/lib/claims-server';
 import { daysLeft, gapOf, KIND_NAME, marksOf, nextStep, NOTE_KIND, REASON, scoreOf, STAGE_NAME, STAGE_TONE, TASK_KIND, WORK_NAME, type Tender } from '@/lib/tender';
 import { loadTender, tenderRights } from '@/lib/tender-server';
-import { numberInput } from '@/lib/number';
 import { todayIst } from '@/lib/day';
 import { tx } from '@/lib/tx';
 import { Left, PeopleSelect, ProjectSelect } from '../../contracts/parts';
@@ -45,7 +44,7 @@ export default async function TenderFile(props: { params: Promise<{ id: string }
   const lapsing = (x: Task) => !!x.ct_papers?.expires_on && !!t.due_date && x.ct_papers.expires_on < t.due_date;
   const score = scoreOf(t.scores), left = daysLeft(t.stage === 'submitted' ? t.valid_until : t.due_date, today), editing = ['lead', 'preparing'].includes(t.stage), closed = t.stage === 'lost' || t.stage === 'declined', told = closed && nextStep(t, today) === tx('Closed');
   const id = <input type="hidden" name="id" value={t.id} />;
-  const asked = { id: t.id, currency: t.currency, stage: t.stage === 'won' || t.stage === 'lost' ? t.stage : null, on: t.result_on ?? today, bidders: t.bidders, rank: t.our_rank, reason: t.reason, said: t.lost_reason, winner: t.winner, price: numberInput(t.winner_amount), lesson: t.lesson };
+  const asked = { id: t.id, currency: t.currency, stage: t.stage === 'won' || t.stage === 'lost' ? t.stage : null, on: t.result_on ?? today, bidders: t.bidders, rank: t.our_rank, reason: t.reason, said: t.lost_reason, winner: t.winner, price: decimalInput(t.winner_amount), lesson: t.lesson };
   const past = (s: Tender['stage'][]) => s.includes(t.stage);
   const steps: Step[] = [
     { label: tx('Decision'), state: t.decision === 'open' && t.stage === 'lead' ? 'current' : t.decision === 'no_go' ? 'bad' : 'done', sub: t.decided_on ? fmtDay(t.decided_on) : undefined },
@@ -79,7 +78,7 @@ export default async function TenderFile(props: { params: Promise<{ id: string }
           {can.change && t.stage === 'preparing' && (
             <details className="mt-4"><summary className="cursor-pointer text-[13px] text-muted hover:text-ink">{tx('The bid has been given')}</summary>
               <form action={submitBid} className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-4">{id}
-                <Field label={tx('Amount we offered ({c})', { c: t.currency })} required><input name="amount" required inputMode="decimal" defaultValue={numberInput(t.amount)} className="input" /></Field>
+                <Field label={tx('Amount we offered ({c})', { c: t.currency })} required><input name="amount" required inputMode="decimal" defaultValue={amountInput(t.amount, 6)} className="input" /></Field>
                 <Field label={tx('Bid day')}><DateField name="due_date" defaultValue={t.due_date && t.due_date <= today ? t.due_date : today} /></Field>
                 <Field label={tx('Our offer is valid until')}><DateField name="valid_until" defaultValue={t.valid_until ?? ''} /></Field>
                 <div className="flex items-end"><button className="btn-gold w-full">{tx('Save')}</button></div></form></details>)}

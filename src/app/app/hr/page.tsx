@@ -3,7 +3,7 @@ import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
 import { Empty, Field, MoreFields, Pill, Section, Select, SidePanel, StatusPill, StatusTabs } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtDate, fmtDateTime, fmtNum } from '@/lib/format';
+import { fmtDate, fmtDateTime, fmtNum, amountInput } from '@/lib/format';
 import { LEAVE_KIND as KIND, LEAVE_STATUS as ST, LEGAL_NOTE, type Balance } from '@/lib/leave';
 import { addCertificate, askLeave, cancelLeave, completeExit, decideLeave, removeCertificate, saveEmployee, savePrivate } from './actions';
 import LeaveForm from './LeaveForm';
@@ -11,7 +11,6 @@ import { tx } from '@/lib/tx';
 import { fetchAll } from '@/lib/fetch-all';
 import { documentsDue } from '@/lib/hr-documents';
 import { loadRights } from '@/lib/rights';
-import { numberInput } from '@/lib/number';
 import DeleteButton from '@/components/DeleteButton';
 import ConfirmButton from '@/components/ConfirmButton';
 
@@ -167,8 +166,8 @@ export default async function HR(props: { searchParams: Promise<{ id?: string; q
             <MoreFields what={tx('e-mail, phone, leave days, termination, user account, note')} open={!!sel.end_date}>
             <Field label={tx('Work email')}><input name="email" type="email" defaultValue={sel.email ?? ''} className="input" /></Field>
             <Field label={tx('Work phone')}><input name="phone" defaultValue={sel.phone ?? ''} className="input" /></Field>
-            <Field label={tx('Annual leave by contract (days)')} hint={tx('The statutory entitlement is calculated by the system; enter this if the contract grants more.')}><input name="annual_leave_days" inputMode="decimal" defaultValue={numberInput(sel.annual_leave_days ?? 14)} className="input" /></Field>
-            <Field label={tx('Leave used before our records')} hint={tx('Days this person had already used when the leave list here began.')}><input name="leave_before" inputMode="decimal" defaultValue={numberInput(sel.leave_before ?? 0)} className="input" /></Field>
+            <Field label={tx('Annual leave by contract (days)')} hint={tx('The statutory entitlement is calculated by the system; enter this if the contract grants more.')}><input name="annual_leave_days" inputMode="decimal" defaultValue={amountInput(sel.annual_leave_days ?? 14, 6)} className="input" /></Field>
+            <Field label={tx('Leave used before our records')} hint={tx('Days this person had already used when the leave list here began.')}><input name="leave_before" inputMode="decimal" defaultValue={amountInput(sel.leave_before ?? 0, 6)} className="input" /></Field>
             <Field label={tx('Termination date')}><DateField name="end_date" defaultValue={sel.end_date ?? ''} /></Field>
             {canChange && (
               <Field label={tx('User account')} wide hint={tx('So the person can request leave and see their own card.')}>

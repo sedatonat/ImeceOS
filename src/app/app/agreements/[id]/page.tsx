@@ -4,8 +4,7 @@ import { PageHead } from '@/components/Shell';
 import Status from '@/components/Status';
 import ConfirmButton from '@/components/ConfirmButton';
 import { requireActive } from '@/lib/session';
-import { fmtNum, fmtMoney } from '@/lib/format';
-import { numberInput } from '@/lib/number';
+import { fmtNum, fmtMoney, decimalInput } from '@/lib/format';
 import { procLookups } from '@/lib/lookups';
 import { loadRights } from '@/lib/rights';
 import { updateBa, setBaStatus, saveBaItem, removeBaItem, requestRegistration } from '../actions';
@@ -36,7 +35,7 @@ export default async function Agreement(props: { params: Promise<{ id: string }>
     <form action={saveBaItem} className="grid gap-2 sm:grid-cols-6">
       <input type="hidden" name="ba_id" value={a.id} />{l && <input type="hidden" name="id" value={l.id} />}
       <label className="text-[11px] text-muted sm:col-span-3">{tx('Item description')}<input name="description" required defaultValue={l?.description ?? ''} className="input !py-1" /></label>
-      {inp('qty', tx('Qty'), numberInput(l?.qty))}{inp('unit', tx('Unit'), l?.unit ?? 'EA')}{inp('unit_price', tx('Unit price'), numberInput(l?.unit_price))}
+      {inp('qty', tx('Qty'), decimalInput(l?.qty))}{inp('unit', tx('Unit'), l?.unit ?? 'EA')}{inp('unit_price', tx('Unit price'), decimalInput(l?.unit_price))}
       {inp('category_code', tx('Category code'), l?.category_code, 'ba-cat')}{inp('material_type', tx('Material type'), l?.material_type, 'ba-mt')}{inp('stock_code', tx('Stock code'), l?.stock_code)}
       {inp('third_party_code', tx('3rd party stock code'), l?.third_party_code)}{inp('brand', tx('Brand'), l?.brand)}{inp('model', tx('Model'), l?.model)}
       <label className="text-[11px] text-muted sm:col-span-5">{tx('Notes')}<input name="notes" defaultValue={l?.notes ?? ''} className="input !py-1" /></label>
@@ -61,9 +60,9 @@ export default async function Agreement(props: { params: Promise<{ id: string }>
           <ul className="divide-y divide-border/60">
             {(items ?? []).map((l: any) => (
               <li key={l.id} className="py-2 text-[13px]">
-                <p className="flex gap-3"><span className="font-mono">{fmtNum(l.item_no)}</span><span className="flex-1">{l.description}</span><span className="tabular-nums">{fmtNum(l.qty, 3)} {l.unit}</span><span className="tabular-nums">{l.unit_price != null ? `${fmtMoney(l.unit_price, 4)} ${a.currency}` : ''}</span></p>
+                <p className="flex gap-3"><span className="font-mono">{fmtNum(l.item_no, 0)}</span><span className="flex-1">{l.description}</span><span className="tabular-nums">{fmtNum(l.qty, 3)} {l.unit}</span><span className="tabular-nums">{l.unit_price != null ? `${fmtMoney(l.unit_price, 4)} ${a.currency}` : ''}</span></p>
                 {draft && <details><summary className="cursor-pointer text-[11px] text-gold">{tx('Edit line fields')}</summary><div className="mt-2">{itemForm(l)}</div>
-                  <form action={removeBaItem} className="mt-1"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="ba_id" value={a.id} /><ConfirmButton className="text-[12px] text-danger" title={tx('Remove item {a}?', { a: fmtNum(l.item_no) })} message={l.description} confirmLabel={tx('Remove item')}>{tx('Remove')}</ConfirmButton></form></details>}
+                  <form action={removeBaItem} className="mt-1"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="ba_id" value={a.id} /><ConfirmButton className="text-[12px] text-danger" title={tx('Remove item {a}?', { a: fmtNum(l.item_no, 0) })} message={l.description} confirmLabel={tx('Remove item')}>{tx('Remove')}</ConfirmButton></form></details>}
               </li>))}
           </ul>
           {!items?.length && <p className="py-4 text-center text-sm text-muted">{tx('No records yet')}</p>}

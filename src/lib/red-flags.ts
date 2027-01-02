@@ -1,3 +1,4 @@
+import { fmtMoney } from './format';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { unackedPoRows } from './control-alerts';
 import { vendorDocAlerts } from './vendor-doc-alerts';
@@ -32,7 +33,7 @@ export async function redFlagBoard(s: SupabaseClient, today = todayIst()): Promi
       const ids = Array.from(new Set((data ?? []).map((x: any) => x.po_id)));
       const nums = new Map<string, any>();
       for (let i = 0; i < ids.length; i += 150) { const { data: p } = await s.from('po').select('id, number, title, created_at, vendors(name)').in('id', ids.slice(i, i + 150)); for (const x of (p ?? []) as any[]) nums.set(x.id, x); }
-      return ((data ?? []) as any[]).map((x) => { const p = nums.get(x.po_id); return { label: p?.number ?? '—', sub: `${p?.vendors?.name ?? ''} · ${tx('{a} orders within the window, together {b} {c}', { a: x.orders_in_window, b: Math.round(Number(x.total_in_window)).toLocaleString(), c: x.currency })}`, href: `/app/orders/${x.po_id}`, when: p?.created_at ? short(p.created_at) : null }; });
+      return ((data ?? []) as any[]).map((x) => { const p = nums.get(x.po_id); return { label: p?.number ?? '—', sub: `${p?.vendors?.name ?? ''} · ${tx('{a} orders within the window, together {b} {c}', { a: x.orders_in_window, b: fmtMoney(x.total_in_window), c: x.currency })}`, href: `/app/orders/${x.po_id}`, when: p?.created_at ? short(p.created_at) : null }; });
     }, []),
     safe<FlagRow[]>(async () => {
       const { data, error } = await s.from('proc_deviations').select('id, po_id, deviation_type, created_at, po(number, title)').eq('status', 'pending').limit(500);

@@ -22,7 +22,7 @@ import { askReturn, creditReturn, saveReturn, settleReturn, uncreditReturn } fro
 
 type SP = { all?: string; v?: string; p?: string; id?: string };
 const GROUPS: Record<string, RetState[]> = { money: ['money', 'paper', 'use'], decide: ['decide'], goods: ['goods'], done: ['done'] };
-const nq = (n: number) => fmtNum(n, n % 1 ? 2 : 0);
+const nq = (n: number) => fmtNum(n);
 
 /** What went back to a supplier: did the credit note come and was it used, did the goods come again. */
 export default async function Returns(props: { searchParams: Promise<SP> }) {

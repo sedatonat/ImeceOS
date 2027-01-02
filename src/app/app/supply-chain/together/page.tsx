@@ -19,7 +19,7 @@ import { PageTitle } from '../PageTitle';
 import { askTogether, skipTogether, unskipTogether } from './actions';
 
 type SP = { v?: string; code?: string };
-const nq = (n: number) => fmtNum(n, n % 1 ? 2 : 0), DAYS = 180;
+const nq = (n: number) => fmtNum(n), DAYS = 180;
 
 /** The same material on the requisitions of several sites: ask for one price, or use the best offer for all. */
 export default async function BuyTogether(props: { searchParams: Promise<SP> }) {
@@ -45,9 +45,9 @@ export default async function BuyTogether(props: { searchParams: Promise<SP> }) 
           <div className="px-2"><StatusTabs cur={view} href={(k) => url({ v: k, code: '' })} tabs={[{ k: 'free', l: tx('Ask once'), n: of.free.length, tone: 'gold' }, { k: 'asked', l: tx('Asked separately'), n: of.asked.length, tone: 'warn' }, { k: 'apart', l: tx('Bought apart'), n: apart.length, tone: 'muted' }, { k: 'aside', l: tx('Put aside'), n: of.aside.length, tone: 'muted' }]} /></div>
           {view === 'apart' ? (!apart.length ? <Empty title={tx('No material was bought apart at different prices')} text={sees ? undefined : tx('Prices are shown to those who may see order prices.')} /> : <>
             <p className="px-4 pt-3 text-[12px] text-muted">{tx('Orders of the last {n} days. Counted is only what a site paid above the price another site of the same country got within 45 days before or after.', { n: DAYS })}</p>
-            <div className="overflow-x-auto"><table className="tbl mt-2 w-full"><thead><tr><th>{tx('Material')}</th><th className="hidden text-end md:table-cell">{tx('Spent')}</th><th className="hidden sm:table-cell">{tx('Lowest and highest price')}</th><th className="text-end">{tx('Paid more')}</th></tr></thead>
+            <div className="overflow-x-auto"><table className="tbl mt-2 w-full"><thead><tr><th>{tx('Material')}</th><th className="hidden text-end md:table-cell">{tx('Spent')}</th><th className="text-end hidden sm:table-cell">{tx('Lowest and highest price')}</th><th className="text-end">{tx('Paid more')}</th></tr></thead>
               <tbody>{apart.slice(0, 100).map((a) => <tr key={`${a.code}${a.unit}${a.currency}${a.country}`}><td><b className="font-medium">{a.item}</b><div className="text-[12px] text-muted">{[a.code, land(a.country), tx('{n} orders of {m} sites', { n: a.orders, m: a.projects })].join(' · ')}</div></td><td className="hidden whitespace-nowrap text-end tabular-nums md:table-cell">{fmtMoney(a.spent)} {a.currency}</td>
-                <td className="hidden sm:table-cell"><span className="whitespace-nowrap tabular-nums">{fmtMoney(a.low, 4)} – {fmtMoney(a.high, 4)} {a.currency}</span><div className="text-[12px] text-muted">{tx('lowest:')} <Link href={`/app/orders/${a.low_po}`} className="text-gold hover:underline">{a.low_no}</Link> · {fmtDay(a.low_on)}</div></td>
+                <td className="text-end hidden sm:table-cell"><span className="whitespace-nowrap tabular-nums">{fmtMoney(a.low, 4)} – {fmtMoney(a.high, 4)} {a.currency}</span><div className="text-[12px] text-muted">{tx('lowest:')} <Link href={`/app/orders/${a.low_po}`} className="text-gold hover:underline">{a.low_no}</Link> · {fmtDay(a.low_on)}</div></td>
                 <td className="whitespace-nowrap text-end tabular-nums">{fmtMoney(a.lost)} {a.currency}<div className="text-[12px] text-muted">{pctText(fmtNum((a.lost / a.spent) * 100, 1))}</div></td></tr>)}</tbody></table></div></>)
           : !rows.length ? <Empty title={view === 'free' ? tx('No material waits to be asked for together') : tx('Nothing here')} text={view === 'free' && of.asked.length ? tx('Every site already has its own price request. See the offers under “Asked separately”.') : undefined} />
           : <div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>{tx('Material')}</th><th className="text-end">{tx('Qty')}</th><th className="hidden md:table-cell">{tx('Needed')}</th><th className="hidden sm:table-cell">{view === 'asked' ? tx('What the offers say') : view === 'aside' ? tx('Why') : tx('Price requests')}</th></tr></thead>

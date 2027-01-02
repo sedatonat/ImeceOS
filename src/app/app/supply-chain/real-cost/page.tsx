@@ -78,7 +78,7 @@ export default async function RealCostPage(props: { searchParams: Promise<SP> })
         </div>
         {unshared.length > 0 && view !== 'routes' && <Section title={tx('Not on any order')} n={unshared.length} pad={false} sub={tx('These invoices were entered but not shared out; until then no order carries them')}><ul className="divide-y divide-border/60">{unshared.slice(0, 20).map((c) => (
           <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-[13px]"><span className="min-w-0"><b className="font-medium">{c.company}</b><span className="block text-[12px] text-muted">{[COST_KIND[c.kind as CostKind], c.invoice_no, fmtDay(c.invoice_date)].filter(Boolean).join(' · ')}</span></span>
-            <span className="flex items-center gap-4"><span className="tabular-nums">{fmtNum(c.left, 0)} {c.currency}</span>{c.voyage_id && <Link href={`/app/shipments/voyages/${c.voyage_id}?sekme=maliyet`} className="text-gold hover:underline">{tx('Share it out')} →</Link>}</span></li>))}</ul></Section>}
+            <span className="flex items-center gap-4"><span className="tabular-nums">{fmtNum(c.left)} {c.currency}</span>{c.voyage_id && <Link href={`/app/shipments/voyages/${c.voyage_id}?sekme=maliyet`} className="text-gold hover:underline">{tx('Share it out')} →</Link>}</span></li>))}</ul></Section>}
       </div>
 
       {sel && <SidePanel wide title={sel.title} sub={[sel.number, sel.vendor, projects.of(sel.project_id)?.name].filter(Boolean).join(' · ')} close={url({ id: undefined })} actions={<Link href={`/app/orders/${sel.id}`} className="btn-ghost">{tx('Order')}</Link>}>

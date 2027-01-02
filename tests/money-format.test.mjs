@@ -1,4 +1,4 @@
-// Amounts of money read "2,887,590.50" or "2,887,590", never "2,887,590.5"; the percent sign stands where the language puts it.
+// Every figure reads "2,887,590.50", with thousands separators and two decimals (the owner's rule of 2027-01-02); what is counted is whole; the percent sign stands where the language puts it.
 import './load.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
-const { fmtMoney, pctText } = await import('../src/lib/format.ts');
+const { decimalInput, fmtMoney, fmtNum, fmtRate, pctText } = await import('../src/lib/format.ts');
 const root = fileURLToPath(new URL('../src/', import.meta.url));
 const files = readdirSync(root, { recursive: true }).filter((f) => /\.tsx?$/.test(f));
 const walk = (n, f) => { f(n); ts.forEachChild(n, (c) => walk(c, f)); };
@@ -16,29 +16,33 @@ const each = (f, see) => {
   walk(sf, (n) => see(n, () => `${f}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1} ${n.getText().slice(0, 70)}`));
 };
 
-test('an amount has no decimals or at least two', () => {
+test('every figure has thousands separators and two decimals', () => {
   const plain = (v, d) => fmtMoney(v, d).replace(/[.,]/g, (c) => (c === '.' ? '.' : ','));
   assert.match(plain(2887590.5), /^2.887.590[.,]50$/);
-  assert.match(plain(2887590), /^2.887.590$/);
-  assert.match(plain(12.3456, 4), /^12[.,]3456$/);
-  assert.match(plain(12.5, 4), /^12[.,]50$/);
-  assert.match(plain(12.001), /^12$/, 'less than half a cent is a whole amount');
+  assert.match(plain(2887590), /^2.887.590[.,]00$/);
+  assert.match(plain(12.3456, 4), /^12[.,]35$/);
+  assert.match(plain(0.0345, 4), /^0[.,]0345$/, 'a very small unit price is not rounded away');
   assert.match(plain(-590.5), /^-590[.,]50$/);
   assert.equal(fmtMoney(null), '—');
   assert.equal(fmtMoney(''), '—');
-  assert.equal(fmtMoney(0), '0');
+  assert.match(fmtMoney(0), /^0[.,]00$/);
+  assert.match(fmtNum(1250), /^1[.,]250[.,]00$/);
+  assert.match(fmtNum(0.004, 3), /^0[.,]004$/);
+  assert.match(fmtNum(1250, 0), /^1[.,]250$/, 'what is counted stays whole');
+  assert.match(fmtRate(37.2), /^37[.,]2000$/, 'a rate of exchange has four');
+  assert.match(decimalInput(5757.5), /^5[.,]757[.,]50$/);
+  assert.match(decimalInput(0.123456), /^0[.,]123456$/, 'a box never rounds what is stored');
 });
 
-test('amounts are written with fmtMoney', () => {
+test('an amount is never written as a whole number', () => {
   const wrong = [];
   for (const f of files) each(f, (n, at) => {
     if (!ts.isCallExpression(n) || n.expression.getText() !== 'fmtNum') return;
     const [a, d] = n.arguments.map((x) => x.getText());
-    if (/^[013]$/.test(d ?? '')) return; // rounded on purpose, or a quantity
-    const price = /price/.test(a), money = /amount|payable|balance|(net|gross|quote|est|plan)_total|provision|budget/.test(a);
-    if (price || (money && !/qty|pct|weight|hours|\* 100/.test(a))) wrong.push(at());
+    if (d !== '0' || /i\.amount/.test(a)) return; // what is counted; i.amount of the KPI page is a number of days
+    if (/price|amount|payable|balance|(net|gross|quote|est|plan)_total|provision|budget|qty|weight|hours/.test(a)) wrong.push(at());
   });
-  assert.deepEqual(wrong, [], 'use fmtMoney() of src/lib/format.ts');
+  assert.deepEqual(wrong, [], 'leave the 0 out: amounts, prices and quantities have two decimals');
 });
 
 test('the percent sign is written by pctText or stands in a translated text', () => {
@@ -48,7 +52,7 @@ test('the percent sign is written by pctText or stands in a translated text', ()
     if (ts.isTemplateSpan(n) && n.literal.text.startsWith('%') && /fmtNum|toLocaleString|toFixed|\bnum\(/.test(n.expression.getText()) && !/^lib\/(format|supply-chain)\.ts$/.test(f)) wrong.push(at());
   });
   assert.deepEqual(wrong, [], 'use pctText() of src/lib/format.ts: %35 in Turkish, 35% in English');
-  assert.ok(['%35', '35%'].includes(pctText(35)));
+  assert.ok(['%35,00', '35.00%'].includes(pctText(35)));
 });
 
 test('the money columns of lists and reports are marked', () => {

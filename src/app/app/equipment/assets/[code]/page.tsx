@@ -12,7 +12,7 @@ import {
 } from '@/lib/equipment';
 import { Field, NotInstalled, Pill, lookups, pjName } from '../../ui';
 import { addDocument, addUsage, createWorkOrder, moveAssignment, updateAsset } from '../../actions';
-import { fmtDay } from '@/lib/format';
+import { fmtDay, amountInput } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 
 export const dynamic = 'force-dynamic';
@@ -82,7 +82,7 @@ export default async function AssetCard(props: { params: Promise<{ code: string 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
             <div className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="card p-4"><p className="kicker">{tx('Meter')}</p><p className="mt-1 text-xl font-semibold">{a.hour_meter !== null ? `${num(a.hour_meter, 0)} ${tx('h')}` : '—'}</p><p className="text-[12px] text-muted">{a.odometer ? `${num(a.odometer, 0)} km · ` : ''}{a.meter_at ? tx('updated {date}', { date: fmtDay(a.meter_at) }) : ''}</p></div>
+                <div className="card p-4"><p className="kicker">{tx('Meter')}</p><p className="mt-1 text-xl font-semibold">{a.hour_meter !== null ? `${num(a.hour_meter)} ${tx('h')}` : '—'}</p><p className="text-[12px] text-muted">{a.odometer ? `${num(a.odometer)} km · ` : ''}{a.meter_at ? tx('updated {date}', { date: fmtDay(a.meter_at) }) : ''}</p></div>
                 <div className="card p-4"><p className="kicker">{tx('Utilisation · 30 d')}</p><p className="mt-1 text-xl font-semibold">{pct(u30.util)}</p><p className="text-[12px] text-muted">{tx('{w} h work · {s} h standby', { w: Math.round(u30.work), s: Math.round(u30.standby) })}</p></div>
                 <div className="card p-4"><p className="kicker">{tx('Availability')}</p><p className="mt-1 text-xl font-semibold">{pct(u30.avail)}</p><p className="text-[12px] text-muted">{tx('{n} h breakdown', { n: Math.round(u30.down) })}</p></div>
                 <div className="card p-4"><p className="kicker">{tx('Internal rent')}</p><p className="mt-1 text-xl font-semibold">{rateLabel(r)}</p><p className="text-[12px] text-muted">{r.basis === 'HOUR' ? tx('standby {amount} / h', { amount: money(r.standby, r.currency) }) : tx('{basis} basis', { basis: BASIS[r.basis] })}{rent.data ? ` · ${tx('rent')} ${money(rent.data.rate, rent.data.currency)} / ${BASIS[rent.data.rate_basis]}` : ''}</p></div>
@@ -91,7 +91,7 @@ export default async function AssetCard(props: { params: Promise<{ code: string 
                 <p className="font-semibold">{tx('Maintenance status')}</p>
                 {dues.length ? <div className="mt-2 grid gap-2 md:grid-cols-2">{dues.map((d) => (
                   <div key={d.planId} className={`rounded-lg border px-3 py-2 text-[13px] ${d.state === 'over' ? 'border-danger/60' : d.state === 'due' ? 'border-warn/60' : 'border-border'}`}>
-                    <b>{d.plan}</b> · {tx('next')} {d.unit === 'h' ? `${num(d.next, 0)} ${tx('h')}` : d.next} · <span className={d.state === 'over' ? 'text-danger' : d.state === 'due' ? 'text-warn' : 'text-muted'}>{d.left < 0 ? tx('{n} {u} overdue', { n: -d.left, u: d.unit === 'h' ? tx('h') : tx('days') }) : tx('{n} {u} left', { n: d.left, u: d.unit === 'h' ? tx('h') : tx('days') })}</span></div>))}</div>
+                    <b>{d.plan}</b> · {tx('next')} {d.unit === 'h' ? `${num(d.next)} ${tx('h')}` : d.next} · <span className={d.state === 'over' ? 'text-danger' : d.state === 'due' ? 'text-warn' : 'text-muted'}>{d.left < 0 ? tx('{n} {u} overdue', { n: -d.left, u: d.unit === 'h' ? tx('h') : tx('days') }) : tx('{n} {u} left', { n: d.left, u: d.unit === 'h' ? tx('h') : tx('days') })}</span></div>))}</div>
                   : <p className="mt-1 text-[13px] text-muted">{tx('No PM plan defined for this class.')}</p>}
               </section>
               {active && (
@@ -111,7 +111,7 @@ export default async function AssetCard(props: { params: Promise<{ code: string 
             <MoreFields what={[tx('Make'), 'Model', tx('Year'), tx('Capacity'), tx('Serial no.'), tx('Telematics no.'), tx('Tracker (TRK-…)')].join(', ')}>
               <Field l={tx('Make')}><input name="make" defaultValue={a.make ?? ''} className="input" /></Field>
               <Field l="Model"><input name="model" defaultValue={a.model ?? ''} className="input" /></Field>
-              <Field l={tx('Year')}><input name="year" defaultValue={numberInput(a.year)} className="input" /></Field>
+              <Field l={tx('Year')}><input inputMode="numeric" name="year" defaultValue={numberInput(a.year)} className="input" /></Field>
               <Field l={tx('Capacity')}><input name="capacity" defaultValue={a.capacity ?? ''} className="input" /></Field>
               <Field l={tx('Serial no.')}><input name="serial_no" defaultValue={a.serial_no ?? ''} className="input" /></Field>
               <Field l={tx('Telematics no.')}><input name="telematics_id" defaultValue={a.telematics_id ?? ''} className="input" /></Field>
@@ -120,8 +120,8 @@ export default async function AssetCard(props: { params: Promise<{ code: string 
               </div>
               <p className="kicker pt-1">{tx('Custom internal rent (class rate if empty: {rate})', { rate: rateLabel(rates({}, c)) })}</p>
               <div className="grid grid-cols-2 gap-2">
-                <Field l={tx('Hourly')}><input name="rate_hour" defaultValue={numberInput(a.rate_hour)} className="input" /></Field><Field l={tx('Standby / h')}><input name="rate_standby_hour" defaultValue={numberInput(a.rate_standby_hour)} className="input" /></Field>
-                <Field l={tx('Daily')}><input name="rate_day" defaultValue={numberInput(a.rate_day)} className="input" /></Field><Field l={tx('Monthly')}><input name="rate_month" defaultValue={numberInput(a.rate_month)} className="input" /></Field>
+                <Field l={tx('Hourly')}><input inputMode="decimal" name="rate_hour" defaultValue={amountInput(a.rate_hour, 6)} className="input" /></Field><Field l={tx('Standby / h')}><input inputMode="decimal" name="rate_standby_hour" defaultValue={amountInput(a.rate_standby_hour, 6)} className="input" /></Field>
+                <Field l={tx('Daily')}><input inputMode="decimal" name="rate_day" defaultValue={amountInput(a.rate_day, 6)} className="input" /></Field><Field l={tx('Monthly')}><input inputMode="decimal" name="rate_month" defaultValue={amountInput(a.rate_month, 6)} className="input" /></Field>
               </div>
               <Field l={tx('Status')}><Select name="status" defaultValue={a.status} className="input">{Object.entries(STATUS).map(([k, s]) => <option key={k} value={k}>{s.l}</option>)}</Select></Field>
               <Field l={tx('Note')}><textarea name="note" defaultValue={a.note ?? ''} rows={2} className="input" /></Field>
@@ -179,10 +179,10 @@ export default async function AssetCard(props: { params: Promise<{ code: string 
 
         {tab === 'usage' && (
           <div className="card overflow-x-auto">
-            <table className="w-full min-w-[900px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Date'), tx('Project'), tx('Work'), tx('Standby'), tx('Breakdown'), tx('Meter'), tx('Fuel used'), tx('Operator'), tx('WPS · cost code'), tx('Source')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
+            <table className="w-full min-w-[900px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Date'), tx('Project'), tx('Work'), tx('Standby'), tx('Breakdown'), tx('Meter'), tx('Fuel used'), tx('Operator'), tx('WPS · cost code'), tx('Source')].map((h, i) => <th key={h} className={`px-3 py-2 font-medium ${[2, 3, 4, 5, 6].includes(i) ? 'text-end' : ''}`}>{h}</th>)}</tr></thead>
               <tbody>{usage.slice(0, 120).map((x: any) => (
-                <tr key={x.id} className="border-t border-border/70"><td className="whitespace-nowrap px-3 py-1.5">{fmtDay(x.work_date)}</td><td className="px-3 py-1.5">{L.pj[x.project_id]?.job_no ?? '—'}</td><td className="px-3 py-1.5">{num(x.work_hours)}</td><td className="px-3 py-1.5">{num(x.standby_hours)}</td>
-                  <td className={`px-3 py-1.5 ${Number(x.breakdown_hours) ? 'text-danger' : ''}`}>{num(x.breakdown_hours)}</td><td className="px-3 py-1.5">{num(x.meter_end, 0)}</td><td className="px-3 py-1.5">{num(x.fuel_lt)}</td><td className="px-3 py-1.5">{x.operator_name ?? '—'}</td>
+                <tr key={x.id} className="border-t border-border/70"><td className="whitespace-nowrap px-3 py-1.5">{fmtDay(x.work_date)}</td><td className="px-3 py-1.5">{L.pj[x.project_id]?.job_no ?? '—'}</td><td className="text-end px-3 py-1.5">{num(x.work_hours)}</td><td className="text-end px-3 py-1.5">{num(x.standby_hours)}</td>
+                  <td className={`text-end px-3 py-1.5 ${Number(x.breakdown_hours) ? 'text-danger' : ''}`}>{num(x.breakdown_hours)}</td><td className="text-end px-3 py-1.5">{num(x.meter_end)}</td><td className="text-end px-3 py-1.5">{num(x.fuel_lt)}</td><td className="px-3 py-1.5">{x.operator_name ?? '—'}</td>
                   <td className="px-3 py-1.5">{x.wps_code ?? '—'} · {x.cost_code ?? '—'}</td><td className="px-3 py-1.5 text-muted">{x.source}</td></tr>))}</tbody></table>
           </div>
         )}
@@ -190,11 +190,11 @@ export default async function AssetCard(props: { params: Promise<{ code: string 
         {tab === 'maint' && (
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
             <div className="card overflow-x-auto">
-              <table className="w-full min-w-[800px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('No.'), tx('Type'), tx('Title'), tx('Priority'), tx('Status'), tx('Meter'), tx('Opened on'), tx('Cost')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
+              <table className="w-full min-w-[800px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('No.'), tx('Type'), tx('Title'), tx('Priority'), tx('Status'), tx('Meter'), tx('Opened on'), tx('Cost')].map((h, i) => <th key={h} className={`px-3 py-2 font-medium ${[5, 7].includes(i) ? 'text-end' : ''}`}>{h}</th>)}</tr></thead>
                 <tbody>{(wos.data ?? []).map((w: any) => (
                   <tr key={w.id} className="border-t border-border/70"><td className="px-3 py-2 font-mono"><Link className="text-gold" href={`/app/equipment/maintenance/${w.number}`}>{w.number}</Link></td><td className="px-3 py-2">{WO_KIND[w.kind]}</td><td className="px-3 py-2">{w.title}</td>
-                    <td className="px-3 py-2"><Pill p={pill(PRIORITY, w.priority)} /></td><td className="px-3 py-2"><Pill p={pill(WO_STATUS, w.status)} /></td><td className="px-3 py-2">{num(w.meter_at, 0)}</td><td className="whitespace-nowrap px-3 py-2">{fmtDay(w.opened_at)}</td>
-                    <td className="px-3 py-2">{money(Number(w.labor_cost) + Number(w.parts_cost) + Number(w.external_cost), w.currency)}</td></tr>))}</tbody></table>
+                    <td className="px-3 py-2"><Pill p={pill(PRIORITY, w.priority)} /></td><td className="px-3 py-2"><Pill p={pill(WO_STATUS, w.status)} /></td><td className="text-end px-3 py-2">{num(w.meter_at)}</td><td className="whitespace-nowrap px-3 py-2">{fmtDay(w.opened_at)}</td>
+                    <td className="text-end px-3 py-2">{money(Number(w.labor_cost) + Number(w.parts_cost) + Number(w.external_cost), w.currency)}</td></tr>))}</tbody></table>
             </div>
             <form action={createWorkOrder} className="card space-y-2 p-4">
               <input type="hidden" name="asset_id" value={a.id} /><input type="hidden" name="back" value={`${backTo}?tab=maint`} />
@@ -255,15 +255,15 @@ export default async function AssetCard(props: { params: Promise<{ code: string 
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
               <div className="card p-4"><p className="kicker">{tx('Internal rent revenue (recorded periods)')}</p><p className="mt-1 text-xl font-semibold">{money(revenue)}</p></div>
               <div className="card p-4"><p className="kicker">{tx('Maintenance cost (all work orders)')}</p><p className="mt-1 text-xl font-semibold">{money(maintCost)}</p></div>
-              <div className="card p-4"><p className="kicker">{tx('Fuel · 120 days')}</p><p className="mt-1 text-xl font-semibold">{num(fuelLt, 0)} lt</p><p className="text-[12px] text-muted">{workH ? `${num(fuelLt / workH)} ${tx('lt / h')}` : ''}</p></div>
+              <div className="card p-4"><p className="kicker">{tx('Fuel · 120 days')}</p><p className="mt-1 text-xl font-semibold">{num(fuelLt)} lt</p><p className="text-[12px] text-muted">{workH ? `${num(fuelLt / workH)} ${tx('lt / h')}` : ''}</p></div>
               <div className="card p-4"><p className="kicker">{tx('Purchase · book value')}</p><p className="mt-1 text-xl font-semibold">{money(a.purchase_cost)}</p><p className="text-[12px] text-muted">{tx('book')} {money(a.book_value)}</p></div>
               <div className="card p-4"><p className="kicker">{tx('Rent / own')}</p><p className="mt-1 text-[13px]">{rent.data ? tx('Monthly rent {amount}. Utilisation {util}: {verdict}', { amount: money(rent.data.rate_basis === 'MONTH' ? rent.data.rate : Number(rent.data.rate) * (rent.data.rate_basis === 'DAY' ? 26 : 1), rent.data.currency), util: pct(u30.util), verdict: (u30.util ?? 0) < 0.4 ? tx('low, consider returning it.') : tx('sufficient.') }) : a.purchase_cost ? tx('Purchase price equals {n} months of internal rent revenue.', { n: Math.round(Number(a.purchase_cost) / Math.max(1, revenue / Math.max(1, (chg.data ?? []).length))) }) : '—'}</p></div>
             </div>
             <div className="card overflow-x-auto">
-              <table className="w-full min-w-[800px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Period'), tx('Project'), tx('WPS · cost code'), tx('Charging basis'), tx('Qty.'), tx('Standby'), tx('Fuel used'), tx('Amount'), tx('Status')].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
+              <table className="w-full min-w-[800px] text-[12px]"><thead className="bg-surface-2 text-start text-muted"><tr>{[tx('Period'), tx('Project'), tx('WPS · cost code'), tx('Charging basis'), tx('Qty.'), tx('Standby'), tx('Fuel used'), tx('Amount'), tx('Status')].map((h, i) => <th key={h} className={`px-3 py-2 font-medium ${[4, 5, 6, 7].includes(i) ? 'text-end' : ''}`}>{h}</th>)}</tr></thead>
                 <tbody>{(chg.data ?? []).map((x: any) => (
                   <tr key={x.id} className="border-t border-border/70"><td className="px-3 py-1.5">{x.period}</td><td className="px-3 py-1.5">{L.pj[x.project_id]?.job_no}</td><td className="px-3 py-1.5">{x.wps_code ?? '—'} · {x.cost_code ?? '—'}</td><td className="px-3 py-1.5">{BASIS[x.basis]}</td>
-                    <td className="px-3 py-1.5">{num(x.qty_work)}</td><td className="px-3 py-1.5">{num(x.qty_standby)}</td><td className="px-3 py-1.5">{money(x.fuel_amount, x.currency)}</td><td className="px-3 py-1.5 font-semibold">{money(x.amount, x.currency)}</td>
+                    <td className="text-end px-3 py-1.5">{num(x.qty_work)}</td><td className="text-end px-3 py-1.5">{num(x.qty_standby)}</td><td className="text-end px-3 py-1.5">{money(x.fuel_amount, x.currency)}</td><td className="text-end px-3 py-1.5 font-semibold">{money(x.amount, x.currency)}</td>
                     <td className="px-3 py-1.5">{x.status === 'POSTED' ? <span className="pill border-ok/50 text-ok">{tx('Final')}</span> : <span className="pill border-warn/60 text-warn">{tx('Draft')}</span>}</td></tr>))}</tbody></table>
             </div>
           </div>

@@ -12,7 +12,7 @@ import { byUrgency, DAMAGE_KINDS, DAMAGE_NAME, DSTATE_NAME, DSTATE_TONE, DSTEP_N
 import { loadBusySites, loadDamagePapers, loadDamages, loadDamageSteps, loadHints, loadPolicies } from '@/lib/damages-server';
 import { todayIst } from '@/lib/day';
 import { loadProjects } from '@/lib/design-server';
-import { amountInput, fmtDay, fmtMoney, fmtNum, pctText } from '@/lib/format';
+import { amountInput, fmtDay, fmtMoney, pctText } from '@/lib/format';
 import { loadRights } from '@/lib/rights';
 import { requireActive } from '@/lib/session';
 import MoreRows from '@/components/MoreRows';

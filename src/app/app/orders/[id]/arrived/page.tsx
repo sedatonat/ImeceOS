@@ -4,8 +4,7 @@ import DateField from '@/components/DateField';
 import { PageHead } from '@/components/Shell';
 import { Empty, Field, MoreFields } from '@/components/ui';
 import { todayIst } from '@/lib/day';
-import { fmtNum } from '@/lib/format';
-import { numberInput } from '@/lib/number';
+import { fmtNum, amountInput } from '@/lib/format';
 import { only } from '@/lib/only';
 import { displayName, requireActive } from '@/lib/session';
 import { tx } from '@/lib/tx';
@@ -41,7 +40,7 @@ export default async function Arrived(props: { params: Promise<{ id: string }> }
                 <li key={i.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3">
                   <span className="min-w-0"><b className="block font-medium">{i.description}</b>
                     <span className="text-[12px] tabular-nums text-muted">{Number(i.received) > 0 ? tx('ordered {a}, here already {b} {unit}', { a: fmtNum(i.qty, 3), b: fmtNum(i.received, 3), unit: tx(i.unit) }) : tx('ordered {a} {unit}', { a: fmtNum(i.qty, 3), unit: tx(i.unit) })}</span></span>
-                  <span className="flex items-center gap-2"><input name={`q_${i.id}`} inputMode="decimal" defaultValue={numberInput(Math.round((Number(i.qty) - Number(i.received)) * 1000) / 1000)} aria-label={tx('Arrived now: {item}', { item: i.description })} className="input w-28 text-end tabular-nums" /><span className="w-10 text-[12px] text-muted">{tx(i.unit)}</span></span>
+                  <span className="flex items-center gap-2"><input name={`q_${i.id}`} inputMode="decimal" defaultValue={amountInput(Math.round((Number(i.qty) - Number(i.received)) * 1000) / 1000, 6)} aria-label={tx('Arrived now: {item}', { item: i.description })} className="input w-28 text-end tabular-nums" /><span className="w-10 text-[12px] text-muted">{tx(i.unit)}</span></span>
                 </li>))}
             </ul>
           </section>

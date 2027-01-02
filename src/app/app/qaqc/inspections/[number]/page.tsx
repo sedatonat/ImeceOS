@@ -8,7 +8,7 @@ import { DECISION, INSP_STATUS, inspFlow, ITEM_KIND, KIND, PARTY, PUNCH_STATUS, 
 import { Cat, NotInstalled, Point, lookups } from '../../ui';
 import { decideHold, markNoShow, moveInspection, ncrFromInspection, recordResult, reinspect, setWetRequired } from '../../actions';
 import WetUpload from '../../WetUpload';
-import { fmtTime } from '@/lib/format';
+import { fmtTime, amountInput } from '@/lib/format';
 import { numberInput } from '@/lib/number';
 import { istDay } from '@/lib/day';
 import ConfirmButton from '@/components/ConfirmButton';
@@ -140,7 +140,7 @@ export default async function Inspection(props: { params: Promise<{ number: stri
                           {it.k === 'check' ? (
                             <div className="seg w-full">{[['ok', tx('Conforming')], ['nok', tx('Not OK')], ['na', tx('N/A')]].map(([v, l]) => (
                               <label key={v} className="flex flex-1 cursor-pointer justify-center"><input type="radio" name={`a_${k}`} value={v} defaultChecked={(a?.v ?? 'ok') === v} className="peer sr-only" /><span className="w-full rounded-md px-2 py-1.5 text-center text-[13px] text-muted peer-checked:bg-surface-2 peer-checked:font-semibold peer-checked:text-ink">{l}</span></label>))}</div>
-                          ) : it.k === 'number' ? <input name={`a_${k}`} defaultValue={numberInput(a?.v)} inputMode="decimal" placeholder={limits(it)} className="input" />
+                          ) : it.k === 'number' ? <input name={`a_${k}`} defaultValue={amountInput(a?.v, 6)} inputMode="decimal" placeholder={limits(it)} className="input" />
                             : <input name={`a_${k}`} defaultValue={a?.v ?? ''} className="input" placeholder={it.k === 'photo' ? tx('Photo no / description') : ''} />}
                           <input name={`n_${k}`} defaultValue={a?.note ?? ''} placeholder={tx('Note (if nonconforming, what did you see?)')} className="input !py-1.5 text-[12px]" />
                         </div>

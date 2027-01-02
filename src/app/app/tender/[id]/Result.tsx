@@ -1,4 +1,5 @@
 'use client';
+import { amountInput } from '@/lib/format';
 import { useState } from 'react';
 import DateField from '@/components/DateField';
 import { Field } from '@/components/ui';
@@ -29,7 +30,7 @@ export default function Result({ narrow, ...t }: Known & { narrow?: boolean }) {
           <Field label={tx('Why we lost')}><select name="reason" defaultValue={t.reason ?? 'price'} className="input">{Object.entries(REASON).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
           <Field label={tx('In one sentence')} required wide={!narrow}><input name="lost_reason" required maxLength={300} defaultValue={t.said ?? ''} className="input" /></Field>
           <Field label={tx('Winner')}><input name="winner" maxLength={160} defaultValue={t.winner ?? ''} className="input" /></Field>
-          <Field label={tx('Their price ({c})', { c: t.currency })}><input name="winner_amount" inputMode="decimal" defaultValue={numberInput(t.price)} className="input" /></Field>
+          <Field label={tx('Their price ({c})', { c: t.currency })}><input name="winner_amount" inputMode="decimal" defaultValue={amountInput(t.price, 6)} className="input" /></Field>
         </>}
         <Field label={tx('What we learned')} wide={!narrow}><textarea name="lesson" rows={3} maxLength={2000} defaultValue={t.lesson ?? ''} className="input" /></Field>
         <button className={`btn-gold ${wide}`}>{tx('Save')}</button>

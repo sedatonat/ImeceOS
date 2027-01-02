@@ -7,7 +7,7 @@ import { Empty, Field, Props, Select, SidePanel } from '@/components/ui';
 import type { loadVendors } from '@/lib/completions-server';
 import type { loadProjects } from '@/lib/design-server';
 import { KIND_NAME, KINDS, stagesOf, stepName, WAIT_NAME, WAITS, type Lot, type LotState, type LotSum, type Pace } from '@/lib/fabrication';
-import { fmtDay, fmtNum } from '@/lib/format';
+import { fmtDay } from '@/lib/format';
 import { tx } from '@/lib/tx';
 import { closeJob, dropJob, pastePieces, saveJob } from './actions';
 import type { SP } from './page';

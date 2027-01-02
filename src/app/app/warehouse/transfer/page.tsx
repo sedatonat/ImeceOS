@@ -3,11 +3,10 @@ import Link from 'next/link';
 import { PageHead } from '@/components/Shell';
 import { Empty, Pill, WizardSteps } from '@/components/ui';
 import { requireActive } from '@/lib/session';
-import { fmtNum } from '@/lib/format';
+import { fmtNum, amountInput } from '@/lib/format';
 import { completeTransfer } from '../actions';
 import DateField from '@/components/DateField';
 import { todayIst } from '@/lib/day';
-import { numberInput } from '@/lib/number';
 
 /** Inter-warehouse transfer wizard: 1 warehouses + transferred by → 2 select items → 3 quantity + destination location → 4 approval. */
 export default async function Transfer(props: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -52,9 +51,9 @@ export default async function Transfer(props: { searchParams: Promise<Record<str
   if (step === 3) return (
     <div><PageHead title={tx('Warehouse transfer')} back={{ href: '/app/warehouse', label: tx('Warehouse') }} kicker={tx('Step 3 · quantity, destination location, note')} /><div className="p-4 sm:p-6"><Steps />
       <form className="card overflow-x-auto p-2"><input type="hidden" name="adim" value="4" /><Hidden />{sel.map((k) => <input key={k} type="hidden" name="k" value={k} />)}
-        <table className="tbl"><thead><tr><th>{tx('Item name')}</th><th>{tx('Current location')}</th><th className="text-end">{tx('Stock')}</th><th>{tx('Transfer quantity')}</th><th>{tx('Destination location')}</th><th>{tx('New lot #')}</th><th>{tx('New expiry date')}</th><th>{tx('Note')}</th></tr></thead>
+        <table className="tbl"><thead><tr><th>{tx('Item name')}</th><th>{tx('Current location')}</th><th className="text-end">{tx('Stock')}</th><th className="text-end">{tx('Transfer quantity')}</th><th>{tx('Destination location')}</th><th>{tx('New lot #')}</th><th>{tx('New expiry date')}</th><th>{tx('Note')}</th></tr></thead>
           <tbody>{chosen.map((s: any) => <tr key={key(s)}><td>{s.description}</td><td>{s.location_code ?? '—'}</td><td className="text-end">{fmtNum(s.qty, 3)} {s.unit}</td>
-            <td><input name={'q_' + key(s)} defaultValue={numberInput(s.qty)} className="input !w-24 !py-1" /></td><td><select name={'tl_' + key(s)} className="input !py-1"><option value="">—</option>{(locs ?? []).map((l) => <option key={l.id} value={l.id}>{l.code}</option>)}</select></td><td><input name={'lot_' + key(s)} placeholder={tx('same')} className="input !w-28 !py-1" /></td><td><DateField name={'exp_' + key(s)} className="input !py-1" /></td><td><input name={'n_' + key(s)} className="input !py-1" /></td></tr>)}</tbody></table>
+            <td className="text-end"><input inputMode="decimal" name={'q_' + key(s)} defaultValue={amountInput(s.qty, 6)} className="input !w-24 !py-1" /></td><td><select name={'tl_' + key(s)} className="input !py-1"><option value="">—</option>{(locs ?? []).map((l) => <option key={l.id} value={l.id}>{l.code}</option>)}</select></td><td><input name={'lot_' + key(s)} placeholder={tx('same')} className="input !w-28 !py-1" /></td><td><DateField name={'exp_' + key(s)} className="input !py-1" /></td><td><input name={'n_' + key(s)} className="input !py-1" /></td></tr>)}</tbody></table>
         <div className="flex justify-end gap-2 border-t border-border p-3"><button className="btn-gold">{tx('Continue')} →</button></div></form></div></div>
   );
   return (
