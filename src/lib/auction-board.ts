@@ -10,7 +10,7 @@ export type AuctionRow = {
   ext_window_s: number; ext_s: number; ext_max: number; ext_count: number; step_kind: 'pct' | 'amount'; step: number; big_drop: number; interval_s: number; rounds: number; round: number; until_none: boolean; level: number; target_level: number | null; yellow: number; proxies: boolean; keep: number | null; parent_id: string | null; gap_s: number; depth: number | null; near: number | null; random_s: number | null; final_s: number | null;
   asked_at: string | null; approved_at: string | null; reminded_at: string | null; ended_at: string | null; end_note: string | null; result_round: number | null; give_up_asked_at: string | null; give_up_note: string | null; given_up_at: string | null;
 };
-export type BoardItem = { id: string; no: number; name: string; lines: string[]; start?: number; step?: number; limit?: number; target?: number; winner?: string; win_score?: number; /** Vickrey: the second lowest price, which is paid */ pay?: number; first_best?: number; k?: number; price?: number; next_in?: number; over?: boolean; inside?: number };
+export type BoardItem = { id: string; no: number; name: string; lines: string[]; /** rate auction: the list price of one unit of each line */ list?: Record<string, number>; start?: number; step?: number; limit?: number; target?: number; winner?: string; win_score?: number; /** Vickrey: the second lowest price, which is paid */ pay?: number; first_best?: number; k?: number; price?: number; next_in?: number; over?: boolean; inside?: number };
 export type Stand = { bid: number; amount: number; score: number; place: number; at: string; by: string; stage: number };
 export type AuctionFirm = {
   vendor: string; name: string; sample?: boolean; tech?: string; currency?: string; rate: number; weight: number; state: 'in' | 'out'; out_note?: string; accepted_at?: string; seen_at?: string; inside: boolean; people: number; left_at?: string;
@@ -153,6 +153,7 @@ export function planTexts(a: AuctionRow, engine: Engine): string[] {
   if (engine === 'dutch' || engine === 'japanese') out.push(tx('The price changes every {t}', { t: span(a.interval_s) }));
   if (engine === 'turns') out.push(tx('{n} rounds in turn, {t} for each firm', { n: a.rounds, t: span(a.interval_s) }), a.step > 0 ? tx('Smallest step {p}', { p: step }) : tx('No smallest step'));
   if (a.rounds > 1 && engine !== 'turns') out.push(tx('{n} rounds', { n: a.rounds }));
+  if (a.kind === 'rate') out.push(tx('Firms bid with a discount on your list prices'));
   if (a.kind === 'knockout') out.push(tx('Only the {n} firms with the lowest first prices take part.', { n: a.keep ?? 3 }));
   if (a.kind === 'vickrey') out.push(tx('The winner is paid the second lowest price'));
   if (a.kind === 'two_stage') out.push(tx('Then the best {n} firms: a price that rises from {p} below the best price, every {t}', { n: a.keep ?? 3, p: pctText(fmtNum(a.depth ?? 10)), t: span(a.interval_s) }));

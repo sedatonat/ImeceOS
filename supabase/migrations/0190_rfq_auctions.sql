@@ -10,6 +10,7 @@
 --   two_stage      English, then the best firms in a Dutch second stage that starts below the best price
 --   open_sealed    English with an end nobody knows, then one last closed price from the best firm and those near it
 --   turns          rounds in which the firms bid one after the other; who has the lowest price speaks last
+--   rate           English on a discount: the buyer gives list prices, the firms compete with their discount on them
 -- The clock of the database decides. Dutch and Japanese prices are worked out from the clock, so nothing has to run in the background: reading never writes, and the first write after the end records the result.
 -- A bid is never changed or deleted; a wrong one is struck out at the request of its firm. Order: lower price first, equal prices by time.
 -- The result is binding: another winner, or no order at all, needs an approved give-up.
@@ -39,7 +40,7 @@ create table public.rfq_auctions (
   rfq_id        uuid not null references public.rfq(id) on delete cascade,
   no            int not null check (no >= 1),
   number        text not null,                                -- goes on to the order
-  kind          text not null default 'english_rank' check (kind in ('sealed', 'sealed_rounds', 'two_envelope', 'english_price', 'english_rank', 'english_beat', 'traffic_light', 'dutch', 'japanese', 'vickrey', 'knockout', 'two_stage', 'open_sealed', 'turns')),
+  kind          text not null default 'english_rank' check (kind in ('sealed', 'sealed_rounds', 'two_envelope', 'english_price', 'english_rank', 'english_beat', 'traffic_light', 'dutch', 'japanese', 'vickrey', 'knockout', 'two_stage', 'open_sealed', 'turns', 'rate')),
   scope         text not null default 'total' check (scope in ('total', 'line', 'lot')),
   status        text not null default 'draft' check (status in ('draft', 'waiting', 'scheduled', 'live', 'between', 'ended', 'cancelled')),   -- between: closed rounds only, the manager decides what comes next
   manager       uuid references auth.users(id) on delete set null,
@@ -108,6 +109,7 @@ create table public.rfq_auction_lines (
   rfq_line_id uuid not null references public.rfq_lines(id) on delete cascade,
   item_id     uuid not null references public.rfq_auction_items(id) on delete cascade,
   org_id      uuid not null references public.organizations(id),
+  list_price  numeric(18,4) check (list_price > 0),          -- rate auction: the list price of one unit, in the currency of the auction
   primary key (auction_id, rfq_line_id)
 );
 create table public.rfq_auction_firms (
@@ -191,7 +193,7 @@ $$;
 
 -- ───────────── Clock ─────────────
 create or replace function public.rfq_auction_engine(p_kind text) returns text language sql immutable set search_path = public as $$
-  select case when p_kind like 'english%' or p_kind in ('traffic_light', 'knockout', 'two_stage', 'open_sealed') then 'english' when p_kind in ('dutch', 'japanese', 'turns') then p_kind else 'sealed' end
+  select case when p_kind like 'english%' or p_kind in ('traffic_light', 'knockout', 'two_stage', 'open_sealed', 'rate') then 'english' when p_kind in ('dutch', 'japanese', 'turns') then p_kind else 'sealed' end
 $$;
 -- Seconds the auction has run, without the pauses.
 create or replace function public.rfq_auction_run(a public.rfq_auctions) returns numeric language sql stable set search_path = public as $$
@@ -296,7 +298,9 @@ $$;
 create or replace function public.rfq_units(p_item uuid, p_vendor uuid, p_amount numeric) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare base jsonb; o jsonb := '{}'; t numeric; l record; rest numeric := p_amount; small record; u numeric;
 begin
-  select s.units into base from rfq_standing((select auction_id from rfq_auction_items where id = p_item)) s where s.item_id = p_item and s.vendor_id = p_vendor;
+  -- A discount is the same for every line: the unit prices keep the proportions of the list prices.
+  select jsonb_object_agg(al.rfq_line_id, al.list_price) into base from rfq_auction_lines al join rfq_auction_items i on i.id = al.item_id join rfq_auctions a on a.id = i.auction_id where al.item_id = p_item and a.kind = 'rate';
+  if base is null then select s.units into base from rfq_standing((select auction_id from rfq_auction_items where id = p_item)) s where s.item_id = p_item and s.vendor_id = p_vendor; end if;
   if base is null then select x.units into base from rfq_start_price(p_item, p_vendor) x where x.amount > 0; end if;
   select sum(coalesce((base->>r.id::text)::numeric, case when base is null then 1 else 0 end) * r.qty) into t from rfq_auction_lines al join rfq_lines r on r.id = al.rfq_line_id where al.item_id = p_item;
   if coalesce(t, 0) <= 0 then return null; end if;
@@ -314,7 +318,7 @@ declare own record; best record; c numeric := f.rate * f.weight; x numeric;
 begin
   lead := false;
   select s.amount, s.place into own from rfq_standing(a.id, case when rfq_auction_engine(a.kind) = 'sealed' then a.round - 1 end) s where s.item_id = i.id and s.vendor_id = f.vendor_id;
-  if own.amount is null then top := trunc(i.start_price / c, 2);
+  if own.amount is null then top := trunc(i.start_price / case when a.kind = 'rate' then f.rate else c end, 2);   -- rate auction: nobody may be above the list price
   elsif rfq_auction_engine(a.kind) = 'sealed' then top := own.amount;
   else top := least(trunc(case a.step_kind when 'pct' then own.amount * (1 - a.step / 100) else own.amount - a.step / c end, 2), own.amount - 0.01); end if;
   if a.kind = 'english_beat' and own.place is distinct from 1 then
@@ -356,7 +360,10 @@ begin
     update rfq_auction_firms set currency = cur, rate = r where auction_id = p_id and vendor_id = f.vendor_id;
     for i in select id from rfq_auction_items where auction_id = p_id order by no loop
       select * into q from rfq_start_price(i.id, f.vendor_id);
-      if q.amount > 0 then insert into rfq_bids(org_id, auction_id, item_id, vendor_id, stage, amount, score, units, made_by, at) values (a.org_id, p_id, i.id, f.vendor_id, 0, q.amount, round(q.amount * r * f.weight, 4), q.units, 'start', a.starts_at); end if;
+      -- rate auction: an RFQ price above the list price is no discount, so such a firm starts without a price
+      if q.amount > 0 and (a.kind <> 'rate' or q.amount * r <= (select z.start_price from rfq_auction_items z where z.id = i.id)) then
+        insert into rfq_bids(org_id, auction_id, item_id, vendor_id, stage, amount, score, units, made_by, at) values (a.org_id, p_id, i.id, f.vendor_id, 0, q.amount, round(q.amount * r * f.weight, 4), case when a.kind = 'rate' then rfq_units(i.id, f.vendor_id, q.amount) else q.units end, 'start', a.starts_at);
+      end if;
     end loop;
   end loop;
   -- Elimination: the firms with the lowest first prices for everything go on. A firm without a first price cannot be compared and is out.
@@ -522,7 +529,7 @@ begin
   end if;
 
   if eng in ('english', 'sealed', 'turns') then
-    if p_units is not null then
+    if p_units is not null and a.kind <> 'rate' then
       amt := 0; u := '{}';
       for x in select l.id, l.qty, l.item_no, (p_units->>l.id::text)::numeric as p from rfq_auction_lines al join rfq_lines l on l.id = al.rfq_line_id where al.item_id = p_item order by l.item_no loop
         if x.p is null or x.p < 0 or x.p >= 1e12 then return jsonb_build_object('state', 'no', 'why', 'line', 'line', x.id, 'no', trim_scale(x.item_no)); end if;
@@ -683,7 +690,7 @@ begin
     near = case when coalesce(p->>'kind', kind) = 'open_sealed' then coalesce((p->>'near')::numeric, near, 10) end, random_s = case when coalesce(p->>'kind', kind) = 'open_sealed' then coalesce((p->>'random_s')::int, random_s, 600) end,
     final_s = case when coalesce(p->>'kind', kind) = 'open_sealed' then coalesce((p->>'final_s')::int, final_s, 300) end,
     level = coalesce((p->>'level')::int, case coalesce(p->>'kind', kind) when 'english_price' then 5 when 'english_beat' then 5 when 'traffic_light' then 1 when 'sealed' then 0 when 'vickrey' then 0 when 'sealed_rounds' then 2 when 'two_envelope' then 0 when 'turns' then 6 else 2 end),
-    target_level = case when p ? 'target_level' then (nullif(p->>'target_level', ''))::int else target_level end, yellow = coalesce((p->>'yellow')::numeric, yellow), proxies = coalesce((p->>'proxies')::boolean, proxies)
+    target_level = case when p ? 'target_level' then (nullif(p->>'target_level', ''))::int else target_level end, yellow = coalesce((p->>'yellow')::numeric, yellow), proxies = case when coalesce(p->>'kind', kind) = 'rate' then false else coalesce((p->>'proxies')::boolean, proxies) end
    where id = a.id returning * into a;
   if not exists (select 1 from org_members where user_id = a.manager and org_id = a.org_id and status = 'active') then raise exception 'The auction manager must be a colleague with an active account'; end if;
   eng := rfq_auction_engine(a.kind);
@@ -700,10 +707,15 @@ begin
       insert into rfq_auction_lines(auction_id, rfq_line_id, item_id, org_id)
         select a.id, l.id, i.id, a.org_id from rfq_lines l where l.rfq_id = p_rfq and (a.scope = 'total' or l.id::text in (select jsonb_array_elements_text(it->'lines')));
       if not found then raise exception 'Choose the items of %', i.name; end if;
+      if a.kind = 'rate' then
+        update rfq_auction_lines al set list_price = (it->'list'->>al.rfq_line_id::text)::numeric where al.item_id = i.id;
+        update rfq_auction_items set start_price = (select round(sum(al.list_price * l.qty), 2) from rfq_auction_lines al join rfq_lines l on l.id = al.rfq_line_id where al.item_id = i.id) where id = i.id;
+      end if;
       if a.scope = 'total' then exit; end if;
     end loop;
   end if;
   for i in select * from rfq_auction_items where auction_id = a.id order by no loop
+    if a.kind = 'rate' and (i.start_price is null or exists (select 1 from rfq_auction_lines al where al.item_id = i.id and al.list_price is null)) then raise exception 'Enter the list price of every item'; end if;
     if eng in ('dutch', 'japanese') then
       if i.start_price is null or i.step is null then raise exception 'Enter the first price and the step of %', i.name; end if;
       if eng = 'dutch' and coalesce(i.limit_price, 0) < i.start_price then raise exception 'The highest price of % must be above the first price', i.name; end if;
@@ -963,6 +975,7 @@ begin
       if t.top is not null and (not t.lead or lv >= 5) then o := o || jsonb_build_object('max', t.top); end if;
     end if;
     if eng in ('dutch', 'japanese') then o := o || jsonb_build_object('by', round(i.step / fac, 2)); end if;   -- how far the price moves each time
+    if a.kind = 'rate' then o := o || jsonb_build_object('list', round(i.start_price / f.rate, 2)); end if;
     if eng in ('dutch', 'japanese') and run then
       select * into c from rfq_auction_clock(a) z where z.item_id = i.id;
       o := o || jsonb_strip_nulls(jsonb_build_object('step', c.k, 'price', round(c.price / fac, 2), 'next_in', c.next_in, 'over', c.over, 'last_step', case when eng = 'dutch' then c.k >= rfq_auction_steps(eng, i) end,
@@ -1047,7 +1060,7 @@ begin
     'turn', case when eng = 'turns' and a.status = 'live' then (select jsonb_strip_nulls(jsonb_build_object('round', z.round, 'pos', z.pos, 'n', z.n, 'vendor', z.vendor_id, 'next_in', z.next_in, 'over', z.over, 'order', to_jsonb(z.ord))) from rfq_auction_turn(a) z) end, 'parent', (select x.number from rfq_auctions x where x.id = a.parent_id),
     'next', (select jsonb_build_object('id', x.id, 'number', x.number, 'starts_at', x.starts_at, 'status', x.status) from rfq_auctions x where x.parent_id = a.id and x.status <> 'cancelled'),
     'mine', a.manager = auth.uid() or has_perm(a.org_id, 'procurement.auctions.start', null, r.project_id), 'manager', (select btrim(concat_ws(' ', first_name, last_name)) from profiles where id = a.manager),
-    'items', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', i.id, 'no', i.no, 'name', i.name, 'lines', (select jsonb_agg(l.rfq_line_id) from rfq_auction_lines l where l.item_id = i.id), 'start', i.start_price, 'step', i.step, 'limit', i.limit_price, 'target', i.target, 'winner', i.winner_id, 'win_score', i.win_score, 'pay', (select round(i.pay * f.rate * f.weight, 2) from rfq_auction_firms f where f.auction_id = a.id and f.vendor_id = i.winner_id),
+    'items', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', i.id, 'no', i.no, 'name', i.name, 'lines', (select jsonb_agg(l.rfq_line_id) from rfq_auction_lines l where l.item_id = i.id), 'list', (select jsonb_object_agg(l.rfq_line_id, l.list_price) from rfq_auction_lines l where l.item_id = i.id and l.list_price is not null), 'start', i.start_price, 'step', i.step, 'limit', i.limit_price, 'target', i.target, 'winner', i.winner_id, 'win_score', i.win_score, 'pay', (select round(i.pay * f.rate * f.weight, 2) from rfq_auction_firms f where f.auction_id = a.id and f.vendor_id = i.winner_id),
         'first_best', (select min(b.score) from rfq_bids b where b.auction_id = a.id and b.item_id = i.id and b.made_by = 'start'), 'k', c.k, 'price', c.price, 'next_in', c.next_in, 'over', c.over, 'inside', c.inside)) order by i.no)
        from rfq_auction_items i left join rfq_auction_clock(a) c on c.item_id = i.id where i.auction_id = a.id),
     'firms', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('vendor', f.vendor_id, 'name', v.name, 'sample', nullif(v.sample, false), 'tech', nullif(rv.tech_result, 'pending'), 'currency', coalesce(f.currency, case when not shut then (select q.currency from rfq_quotes q where q.rfq_id = a.rfq_id and q.vendor_id = f.vendor_id and q.unit_price is not null order by q.round desc limit 1) end),

@@ -64,7 +64,7 @@ test('ready steps are round sums that never pass the limit', () => {
 
 test('every kind of auction has a name, its levels and rules that a firm can read', () => {
   const rules = { duration_s: 1800, ext_window_s: 120, ext_s: 180, ext_max: 5, ext_count: 0, step_kind: 'pct', step: 1, big_drop: 20, interval_s: 60, round: 1, rounds: 1, until_none: false, proxies: true };
-  assert.equal(KINDS.filter((k) => !k.rare).length, 9); assert.equal(KINDS.length, 14); assert.equal(LEVELS.length, 8);
+  assert.equal(KINDS.filter((k) => !k.rare).length, 9); assert.equal(KINDS.length, 15); assert.equal(LEVELS.length, 8);
   for (const k of KINDS) {
     assert.ok(k.levels.includes(k.level), k.key); assert.equal(kindOf(k.key), k);
     const t = ruleTexts({ kind: k.key, engine: k.engine, rules: { ...rules, rounds: k.key === 'sealed_rounds' ? 3 : 1 }, currency: 'EUR', items: [{ by: 500 }] });

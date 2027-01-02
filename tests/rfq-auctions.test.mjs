@@ -567,3 +567,22 @@ test('rounds in turn: a pause stops the turn, and a firm that is taken out loses
   await act(a, 'out', { vendor: Beta.v, note: 'The firm withdrew its quote by phone.' });
   const t = (await board(a)).turn; assert.deepEqual([t.n, t.order], [2, [Gama.v, Alfa.v]]);
 });
+test('rate auction: the firms compete with a discount on the list prices; every line gets the same discount', async () => {
+  const r0 = await quoted(await rfq({ sealed: false, lines: 2 }), ...tenders(...PRICES));
+  await assert.rejects(call(boss, 'rfq_auction_save', r0.id, JSON.stringify({ kind: 'rate' })), /list price of every item/);
+  const list = (r) => ({ items: [{ name: 'Valves', list: { [r.lines[0]]: 1100, [r.lines[1]]: 1050 } }] });
+  const a = await auction((r) => ({ kind: 'rate', ...list(r) }), { prices: [PRICES[0], PRICES[1], [Gama, [1300, 1000]]] }), [item] = a.items;
+  assert.deepEqual(await raw('select start_price::float as list, (select proxies from rfq_auctions where id = i.auction_id) as proxies from rfq_auction_items i where id = $1', [item]), { list: 32000, proxies: false });
+  // Gama asked 33,000 in the RFQ, more than the list price: it starts without a price and may not go above the list.
+  const g = await see(Gama, a); assert.deepEqual([g.list, g.last, g.max], [32000, undefined, 32000]);
+  assert.deepEqual(await bid(Gama, item, 32500), { state: 'no', why: 'high', max: 32000 });
+  assert.equal((await see(Alfa, a)).place, 1);
+  assert.equal((await bid(Beta, item, 28800)).state, 'ok');   // 10 percent
+  const units = (await raw(`select units from rfq_bids where auction_id = $1 and vendor_id = $2 order by id desc limit 1`, [a.id, Beta.v])).units;
+  assert.deepEqual([units[a.r.lines[0]], units[a.r.lines[1]]], [990, 945]);
+  assert.deepEqual(await bid(Beta, item, null, { units: { [a.r.lines[0]]: 100, [a.r.lines[1]]: 100 } }), { state: 'no', why: 'empty' }, 'no unit prices of its own in a rate auction');
+  await finish(a); assert.deepEqual(await winner(a), { v: Beta.v, p: 28800 });
+  const q = await db.query(`select q.unit_price::float as p from rfq_quotes q join rfq_lines l on l.id = q.rfq_line_id where q.rfq_id = $1 and q.vendor_id = $2 and q.round = (select result_round from rfq_auctions where id = $3) order by l.item_no`, [a.r.id, Beta.v, a.id]);
+  assert.deepEqual(q.rows.map((x) => x.p), [990, 945]);
+  assert.deepEqual(Object.values((await board(a)).items[0].list).sort(), [1050, 1100]);
+});

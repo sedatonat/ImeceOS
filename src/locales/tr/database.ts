@@ -1263,4 +1263,5 @@ export const database: Record<string, string> = {
   'Choose a voyage or a shipment': 'Bir sefer ya da sevkiyat seçin',
   'There is no shipment to ask a price for': 'Fiyat istenecek sevkiyat yok',
   'The price of this transport is already asked in %': 'Bu nakliyenin fiyatı % ile zaten isteniyor',
+  'Enter the list price of every item': 'Her kalemin liste fiyatını girin',
 };
