@@ -16,7 +16,7 @@ import { tx } from '@/lib/tx';
 /** Where the page gets the auction from and sends its bids to: the database, or the practice run in the browser. */
 export type Source = {
   read: () => Promise<Live | null>; bid: (item: string, amount: number | null, units: Record<string, number> | null, sure: boolean, saw: number | null) => Promise<BidAnswer | string>;
-  accept?: (yes: boolean) => Promise<string | void>; auto?: (item: string, lowest: number | null) => Promise<BidAnswer | string>; leave?: (item: string) => Promise<string | void>; back?: (bid: number, reason: string) => Promise<string | void>;
+  accept?: (yes: boolean) => Promise<string | void>; auto?: (item: string, lowest: number | null) => Promise<BidAnswer | string>; leave?: (item: string) => Promise<string | void>; back?: (no: number, reason: string) => Promise<string | void>;
 };
 const rpc = async (f: string, p: Record<string, unknown>) => { const { data, error } = await createClient().rpc(f, p); return error ? { bad: dbMessage(error.message) } : { data }; };
 export const database = (rfq: string, auction: string, as?: string): Source => ({
@@ -31,7 +31,7 @@ export const database = (rfq: string, auction: string, as?: string): Source => (
   accept: async (yes) => (await rpc('sp_auction_accept', { p_auction: auction, p_yes: yes })).bad,
   async auto(item, lowest) { const r = await rpc('sp_auto', { p_item: item, p_lowest: lowest }); return r.bad ?? (r.data as BidAnswer); },
   leave: async (item) => (await rpc('sp_leave', { p_item: item })).bad,
-  back: async (bid, reason) => (await rpc('sp_take_back', { p_bid: bid, p_reason: reason })).bad,
+  back: async (no, reason) => (await rpc('sp_take_back', { p_auction: auction, p_no: no, p_reason: reason })).bad,
 });
 
 type At = { a: Live; at: number };

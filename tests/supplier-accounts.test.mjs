@@ -99,6 +99,28 @@ test('a firm reads no row of the company, and writes none', async () => {
   for (const t of ['rfq', 'rfq_vendors', 'rfq_quotes', 'rfq_messages', 'vendors', 'notifications', 'core_choices']) await assert.rejects(as(alfa, `insert into ${t} default values`), undefined, t);
 });
 
+test('the guard in front of every request: a firm and an account nobody approved call only what was made for them', async () => {
+  const ask = async (uid, path, method = 'GET') => {
+    await db.query(`select set_config('test.uid', $1, false)`, [uid]); await db.exec('begin; set local role authenticated');
+    try { await db.query(`select set_config('request.path', $1, true), set_config('request.method', $2, true)`, [path, method]); await db.query('select public.read_only_guard()'); return 'in'; }
+    catch (e) { assert.match(e.message, /not authorized/); return 'out'; } finally { await db.exec('rollback'); await db.exec(`select set_config('request.path', '', false)`); }
+  };
+  const { id } = await raw(`insert into auth.users(email) values ('kimse@example.com') returning id`);
+  await db.query(`insert into profiles(id, email, status) values ($1, 'kimse@example.com', 'pending') on conflict (id) do update set status = 'pending'`, [id]);
+  for (const u of [alfa, id]) {
+    for (const p of ['/rpc/sp_home', '/rpc/sp_claim', '/rpc/sp_bid', '/rpc/rfq_auction_tick', '/rpc/rfq_talk', '/rpc/rfq_read', '/rest/v1/rpc/sp_home', '/core_consents', '/core_privacy_requests', '/profiles']) assert.equal(await ask(u, p, p.startsWith('/rpc') ? 'POST' : 'GET'), 'in', p);
+    for (const p of ['/', '/vendors', '/rfq', '/rfq_invites', '/rpc/proc_quote_policy_for', '/rpc/rfq_live_po', '/rpc/rfq_board', '/rpc/rfq_talk_rows', '/rpc/graphql', '/rpc/current_org', '/rpc/xsp_home', '/member_profiles']) assert.equal(await ask(u, p, 'POST'), 'out', p);
+    assert.equal(await ask(u, '/profiles', 'PATCH'), 'out');
+  }
+  for (const p of ['/vendors', '/rpc/rfq_board', '/rpc/sp_account_save']) assert.equal(await ask(buyer, p, 'POST'), 'in', p);
+});
+
+test('a number of an RFQ that is taken is drawn again', async () => {
+  const { n } = await raw(`with x as (insert into rfq(org_id, title) select $1, 'Sayı ' || g from generate_series(1, 1500) g returning number) select count(distinct number)::int n from x`, [org]);
+  assert.equal(n, 1500); // without drawing again this fails almost always
+  await db.query(`delete from rfq where title like 'Sayı %'`);
+});
+
 test('a bidder noted on the RFQ sees nothing until it is invited', async () => {
   const r = await rfq();
   await as(buyer, 'insert into rfq_vendors(rfq_id, vendor_id) values ($1, $2)', [r.id, A]);
@@ -275,6 +297,9 @@ test('files: a firm opens what was shared with it and its own; a price file stay
   assert.equal(await call(alfa, 'sp_file_ok', `${org}/rfq/${r.id}/iç-bütçe.xlsx`), false);
   const inv = (await raw('select id from rfq_invites where rfq_id = $1 and vendor_id = $2', [r.id, A])).id, path = `${org}/rfq_offer/${inv}/price/teklif.pdf`;
   assert.equal(await call(alfa, 'sp_upload_ok', path), true); assert.equal(await call(beta, 'sp_upload_ok', path), false); assert.equal(await call(alfa, 'sp_upload_ok', `${org}/rfq/${r.id}/x.pdf`), false);
+  for (const n of ['sayfa.html', 'resim.svg', 'teklif.pdf.exe', '..', '.pdf', 'a/b.pdf', 'çizim.pdf']) assert.equal(await call(alfa, 'sp_upload_ok', path.replace('teklif.pdf', n)), false, n);
+  await db.query(`insert into storage.objects(bucket_id, name) select 'attachments', $1 || n || '.pdf' from generate_series(1, 61) n`, [path.replace('teklif.pdf', 'yer-')]);
+  assert.equal(await call(alfa, 'sp_upload_ok', path), false, 'a request holds a limited number of files'); await db.query(`delete from storage.objects where name like '%/yer-%'`);
   await call(alfa, 'sp_add_file', r.id, path, 'teklif.pdf', 10);
   await call(alfa, 'sp_add_file', r.id, path.replace('/price/', '/technical/'), 'teknik.pdf', 10);
   await assert.rejects(call(beta, 'sp_add_file', r.id, path, 'x', 1), /could not be stored/);

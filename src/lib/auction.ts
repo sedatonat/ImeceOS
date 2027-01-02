@@ -34,7 +34,7 @@ export const SCOPES: [string, string, string][] = L([
   ['total', 'For the total', 'One price for everything. One firm gets the order.'], ['line', 'Item by item', 'Each item has its own price and its own winner.'], ['lot', 'In lots', 'You put items together. Each lot has its own winner.'],
 ]);
 
-export type Bid = { id: number; at: string; amount?: number; by: 'start' | 'firm' | 'auto' | 'buyer'; stage: number; taken_back?: 'yes' | 'asked' };
+export type Bid = { /** the how-manieth price of this firm in the auction */ id: number; at: string; amount?: number; by: 'start' | 'firm' | 'auto' | 'buyer'; stage: number; taken_back?: 'yes' | 'asked' };
 export type Item = {
   id: string; no: number; name: string; lines: string[]; start?: number; last?: number; units?: Record<string, number>; bids?: Bid[]; max?: number; lead?: boolean; light?: 'green' | 'yellow' | 'red'; place?: number; firms?: number; gap?: number;
   best?: number; first?: number; all?: { amount: number; mine: boolean }[]; history?: { at: string; amount: number }[]; target_met?: boolean; won?: boolean; auto?: number;

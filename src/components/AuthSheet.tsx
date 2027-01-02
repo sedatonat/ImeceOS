@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Captcha, { useCaptchaKey } from './Captcha';
+import { ownPath } from '@/lib/own-path';
 import { createClient } from '@/lib/supabase/client';
 import { CONSENTS } from '@/app/privacy/metin';
 import { tx } from '@/lib/tx';
@@ -68,7 +69,7 @@ export default function AuthSheet({ open, initialMode, onClose, lang }: { open: 
   }, [open, initialMode]);
 
   // A return address such as ?next=/q/<code> is followed after sign-in (QR scanned on site).
-  const nextPath = () => { const n = new URLSearchParams(window.location.search).get('next'); return n && n.startsWith('/') && !n.startsWith('//') ? n : '/app'; };
+  const nextPath = () => ownPath(new URLSearchParams(window.location.search).get('next')) ?? '/app';
   const redirectTo = () => `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath())}`;
 
   async function submit(e: React.FormEvent) {

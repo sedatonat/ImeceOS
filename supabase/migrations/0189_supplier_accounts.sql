@@ -44,6 +44,18 @@ end $do$;
 -- Files of an RFQ that the invited firms may open.
 alter table public.attachments add column if not exists for_firms boolean not null default false;
 
+-- The number of an RFQ ends with four random signs: two on one day could get the same one, and the second was refused. Now a taken one is drawn again.
+create or replace function public.rfq_new_number() returns text language plpgsql volatile security definer set search_path = public as $$
+declare n text;
+begin
+  for i in 1..50 loop
+    n := 'RFQ-' || to_char(now(), 'YYMMDD') || '-' || substr(gen_random_uuid()::text, 1, case when i < 40 then 4 else 8 end);
+    exit when not exists (select 1 from rfq where number = n);
+  end loop;
+  return n;
+end $$;
+alter table public.rfq alter column number set default public.rfq_new_number();
+
 -- ───────────── Tables ─────────────
 create table public.sp_accounts (
   id           uuid primary key default gen_random_uuid(),
@@ -960,9 +972,13 @@ begin
     and ((r.open_to_all and r.status = 'open') or exists (select 1 from rfq_invites i where i.rfq_id = r.id and i.vendor_id = v and i.sent_at is not null)));
 exception when invalid_text_representation then return false;
 end $$;
+-- Kinds of files a firm may send; the page has the same list (src/app/supplier/Files.tsx). No web pages, scripts or programs; anything else goes into a ZIP.
+create or replace function public.sp_file_kind(p_name text) returns boolean language sql immutable set search_path = public as $$
+  select lower(p_name) ~ '\.(pdf|jpe?g|png|webp|heic|heif|tiff?|bmp|docx?|xls[xmb]?|pptx?|odt|ods|odp|rtf|txt|csv|zip|rar|7z|dwg|dxf|dwf|dgn|ifc|rvt|skp|step|stp|igs|iges|stl|mpp|xer|msg|eml|p7m|p7s|asice)$' $$;
 create or replace function public.sp_upload_ok(p_name text) returns boolean language plpgsql stable security definer set search_path = public as $$
 begin
-  return p_name ~ '^[0-9a-f-]{36}/rfq_offer/[0-9a-f-]{36}/(technical|price|other)/[^/]{1,200}$' and sp_file_ok(p_name)
+  return p_name ~ '^[0-9a-f-]{36}/rfq_offer/[0-9a-f-]{36}/(technical|price|other)/[A-Za-z0-9][A-Za-z0-9_.-]{0,199}$' and sp_file_kind(p_name) and sp_file_ok(p_name)
+    and (select count(*) from storage.objects o where o.bucket_id = 'attachments' and o.name like split_part(p_name, '/', 1) || '/rfq_offer/' || split_part(p_name, '/', 3) || '/%') <= 60   -- files that were stored and never added count too
     and exists (select 1 from rfq_invites i join rfq r on r.id = i.rfq_id where i.id::text = split_part(p_name, '/', 3) and i.sent_at is not null and r.status = 'open' and coalesce(rfq_closes(r.id), 'infinity') > now());
 end $$;
 create or replace function public.sp_add_file(p_rfq uuid, p_path text, p_name text, p_size bigint) returns uuid language plpgsql security definer set search_path = public as $$
@@ -999,8 +1015,23 @@ end $$;
 create policy rfq_offer_wall on storage.objects as restrictive for select to public using (bucket_id <> 'attachments' or public.rfq_offer_path_ok(name));
 create policy rfq_offer_keep on storage.objects as restrictive for delete to public using (bucket_id <> 'attachments' or split_part(name, '/', 2) <> 'rfq_offer');
 
+-- The guard in front of every API request (0068) gets a second duty: an account nobody in the company has approved, and every account of a firm, calls what was
+-- made for it and nothing else of the programme. The rules of the tables and functions behind it stay as they are; this is one more wall.
+-- A new call of the firm's pages has to be named here (tests/supplier-door.test.mjs compares the two).
+create or replace function public.read_only_guard() returns void language plpgsql security definer set search_path = public as $$
+declare p record; at text := nullif(current_setting('request.path', true), '');   -- set by the API for each request; empty anywhere else
+begin
+  if auth.uid() is null then return; end if;
+  select read_only, status, kind into p from profiles where id = auth.uid();
+  if p.read_only then perform set_config('transaction_read_only', 'on', true); end if;
+  if (p.status is distinct from 'active' or p.kind = 'supplier') and at is not null
+     and at !~ '(^|/)(rpc/(sp_[a-z_]+|rfq_auction_tick|rfq_talk|rfq_read)|core_consents|core_privacy_requests)$' and not (at ~ '(^|/)profiles$' and current_setting('request.method', true) in ('GET', 'HEAD')) then
+    raise exception 'You are not authorized for this action' using errcode = '42501';
+  end if;
+end $$;
+
 -- ───────────── Who may call what ─────────────
-revoke all on function public.sp_profile_guard(), public.sp_drop_old_password(), public.sp_who(uuid, uuid), public.sp_mine(uuid, boolean), public.rfq_own(uuid, text), public.rfq_tell(uuid, text, text, text, text, text), public.rfq_invite_line(), public.sp_vendor_merged(),
+revoke all on function public.sp_profile_guard(), public.sp_file_kind(text), public.sp_drop_old_password(), public.sp_who(uuid, uuid), public.sp_mine(uuid, boolean), public.rfq_own(uuid, text), public.rfq_tell(uuid, text, text, text, text, text), public.rfq_invite_line(), public.sp_vendor_merged(),
   public.rfq_mail_rows(uuid, uuid, text, uuid), public.rfq_open_envelopes(uuid), public.rfq_tech_opens(), public.rfq_open_due(), public.sp_clean_quote(uuid, jsonb, boolean), public.rfq_round_now(uuid), public.sp_own_rounds(uuid, uuid, boolean), public.rfq_unread(uuid, uuid, uuid, boolean), public.sp_result(uuid, uuid), public.rfq_closes(uuid, int), public.rfq_hold(uuid), public.sp_auction_brief(uuid, uuid), public.rfq_talk_rows(uuid, uuid, boolean, timestamptz), public.rfq_out(uuid, uuid), public.rfq_owes(uuid, uuid), public.rfq_facts(uuid),
   public.rfq_remind_due(), public.rfq_mail_done(jsonb), public.rfq_mail_event(text, text, text) from public, anon, authenticated;
 grant execute on function public.rfq_remind_due(), public.rfq_mail_done(jsonb), public.rfq_mail_event(text, text, text) to service_role;

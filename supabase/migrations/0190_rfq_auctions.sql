@@ -487,7 +487,7 @@ begin
 end $$;
 create or replace function public.sp_bid(p_item uuid, p_amount numeric default null, p_units jsonb default null, p_sure boolean default false, p_saw numeric default null) returns jsonb language plpgsql security definer set search_path = public as $$
 declare v uuid := sp_bidder((select auction_id from rfq_auction_items where id = p_item));
-begin return rfq_bid_put(p_item, v, p_amount, p_units, p_sure, p_saw, 'firm'); end $$;
+begin return rfq_bid_put(p_item, v, p_amount, p_units, p_sure, p_saw, 'firm') - 'id'; end $$;   -- the number of the row stays here: its gaps would tell how often the others bid
 
 -- "I take part and accept the rules", or not.
 create or replace function public.sp_auction_accept(p_auction uuid, p_yes boolean default true) returns void language plpgsql security definer set search_path = public as $$
@@ -524,20 +524,20 @@ begin
 end $$;
 
 -- "I typed it wrong": the manager decides. Until then the bid counts.
-create or replace function public.sp_take_back(p_bid bigint, p_reason text) returns void language plpgsql security definer set search_path = public as $$
-declare b rfq_bids; a rfq_auctions; v uuid; nm text;
+create or replace function public.sp_take_back(p_auction uuid, p_no int, p_reason text) returns void language plpgsql security definer set search_path = public as $$
+declare b record; a rfq_auctions; v uuid := sp_bidder(p_auction); nm text;
 begin
-  select * into b from rfq_bids where id = p_bid; v := sp_bidder(b.auction_id);
-  a := rfq_auction_lock(b.auction_id);
-  if b.vendor_id <> v or b.made_by = 'start' then raise exception 'The bid was not found' using errcode = 'P0002'; end if;
+  a := rfq_auction_lock(p_auction);
+  select q.* into b from (select x.id, x.item_id, x.made_by, row_number() over (order by x.id) as n from rfq_bids x where x.auction_id = p_auction and x.vendor_id = v) q where q.n = p_no;
+  if b.id is null or b.made_by = 'start' then raise exception 'The bid was not found' using errcode = 'P0002'; end if;
   if a.status not in ('live', 'between') or rfq_auction_engine(a.kind) not in ('english', 'sealed') then raise exception 'This bid can no longer be taken back'; end if;
   if length(btrim(coalesce(p_reason, ''))) < 3 then raise exception 'Write the reason'; end if;
-  insert into rfq_bid_strikes(bid_id, auction_id, org_id, reason, asked_by) values (p_bid, a.id, a.org_id, left(btrim(p_reason), 500), auth.uid()) on conflict do nothing;
+  insert into rfq_bid_strikes(bid_id, auction_id, org_id, reason, asked_by) values (b.id, a.id, a.org_id, left(btrim(p_reason), 500), auth.uid()) on conflict do nothing;
   if not found then return; end if;
   delete from rfq_auction_proxies where item_id = b.item_id and vendor_id = v;   -- the limit may be the same slip
-  perform rfq_auction_note(a.id, 'strike_asked', jsonb_build_object('bid', p_bid, 'reason', left(btrim(p_reason), 500)), v, b.item_id);
+  perform rfq_auction_note(a.id, 'strike_asked', jsonb_build_object('bid', b.id, 'reason', left(btrim(p_reason), 500)), v, b.item_id);
   select name into nm from vendors where id = v;
-  perform core_tell(a.org_id, a.manager, 'rfq_auction', format('%s asks to take a bid back', nm), left(btrim(p_reason), 200), '/app/rfq/' || a.rfq_id || '?sekme=ihale', 'rfq-strike:' || p_bid);
+  perform core_tell(a.org_id, a.manager, 'rfq_auction', format('%s asks to take a bid back', nm), left(btrim(p_reason), 200), '/app/rfq/' || a.rfq_id || '?sekme=ihale', 'rfq-strike:' || b.id);
 end $$;
 -- Japanese: "we stop here". Not confirming has the same effect; this only tells the manager earlier.
 create or replace function public.sp_leave(p_item uuid) returns void language plpgsql security definer set search_path = public as $$
@@ -842,8 +842,8 @@ begin
     if run then select s.* into own from rfq_standing(a.id) s where s.item_id = i.id and s.vendor_id = w.vendor; else select null::bigint as bid_id, q.amount, q.units, 0 as stage into own from rfq_start_price(i.id, w.vendor) q; end if;
     if w.looking and own.bid_id is not null and upto is not null and own.stage > upto then own.amount := null; own.units := null; end if;
     o := o || jsonb_strip_nulls(jsonb_build_object('start', case when run then (select b.amount from rfq_bids b where b.auction_id = a.id and b.item_id = i.id and b.vendor_id = w.vendor and b.made_by = 'start') else own.amount end, 'last', own.amount, 'units', own.units,
-      'bids', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', b.id, 'at', b.at, 'amount', case when not (w.looking and upto is not null and b.stage > upto) then b.amount end, 'by', b.made_by, 'stage', b.stage, 'taken_back', case when s.accepted then 'yes' when s.accepted is null and s.bid_id is not null then 'asked' end)) order by b.id)
-                 from rfq_bids b left join rfq_bid_strikes s on s.bid_id = b.id where b.auction_id = a.id and b.item_id = i.id and b.vendor_id = w.vendor)));
+      'bids', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', b.n, 'at', b.at, 'amount', case when not (w.looking and upto is not null and b.stage > upto) then b.amount end, 'by', b.made_by, 'stage', b.stage, 'taken_back', case when s.accepted then 'yes' when s.accepted is null and s.bid_id is not null then 'asked' end)) order by b.id)
+                 from (select x.*, row_number() over (order by x.id) as n from rfq_bids x where x.auction_id = a.id and x.vendor_id = w.vendor) b left join rfq_bid_strikes s on s.bid_id = b.id where b.item_id = i.id)));   -- n: the how-manieth price of this firm
     if f.state = 'in' and eng in ('english', 'sealed') and ph in ('live', 'paused') then
       select * into t from rfq_next_top(a, i, f);
       if t.top is not null and (not t.lead or lv >= 5) then o := o || jsonb_build_object('max', t.top); end if;
@@ -1140,9 +1140,9 @@ end $$;
 revoke all on function public.rfq_bid_keep(), public.core_people_who(uuid, text, uuid), public.rfq_auction_engine(text), public.rfq_auction_run(public.rfq_auctions), public.rfq_auction_steps(text, public.rfq_auction_items), public.rfq_auction_clock(public.rfq_auctions), public.rfq_auction_phase(public.rfq_auctions),
   public.rfq_standing(uuid, int), public.rfq_auction_upto(public.rfq_auctions), public.rfq_start_price(uuid, uuid), public.rfq_units(uuid, uuid, numeric), public.rfq_next_top(public.rfq_auctions, public.rfq_auction_items, public.rfq_auction_firms), public.rfq_auction_note(uuid, text, jsonb, uuid, uuid, timestamptz), public.rfq_auction_lock(uuid), public.rfq_auction_wake(uuid),
   public.rfq_auction_settle(uuid, text), public.rfq_auction_due(), public.rfq_auction_duel(uuid, uuid), public.rfq_bid_put(uuid, uuid, numeric, jsonb, boolean, numeric, text, text), public.rfq_auction_after(uuid, uuid, boolean), public.sp_bidder(uuid), public.rfq_auction_schedule(uuid), public.rfq_auction_mails(uuid, text), public.rfq_auction_remind_due(), public.sp_auction_brief(uuid, uuid), public.rfq_hold(uuid), public.rfq_auction_guard(), public.rfq_usd(text, date) from public, anon, authenticated;
-revoke all on function public.rfq_auction_tick(uuid), public.sp_bid(uuid, numeric, jsonb, boolean, numeric), public.sp_auction_accept(uuid, boolean), public.sp_auto(uuid, numeric), public.sp_take_back(bigint, text), public.sp_leave(uuid), public.rfq_auction_save(uuid, jsonb), public.rfq_auction_ask(uuid), public.rfq_auction_approve(uuid, boolean, text),
+revoke all on function public.rfq_auction_tick(uuid), public.sp_bid(uuid, numeric, jsonb, boolean, numeric), public.sp_auction_accept(uuid, boolean), public.sp_auto(uuid, numeric), public.sp_take_back(uuid, int, text), public.sp_leave(uuid), public.rfq_auction_save(uuid, jsonb), public.rfq_auction_ask(uuid), public.rfq_auction_approve(uuid, boolean, text),
   public.rfq_auction_act(uuid, text, jsonb), public.rfq_bid_for(uuid, uuid, numeric, jsonb, text, boolean, numeric), public.rfq_auction_give_up(uuid, text, boolean), public.rfq_auction_people(uuid), public.rfq_auction_remind(uuid), public.sp_auction(uuid, uuid), public.rfq_auction_board(uuid, bigint, bigint), public.rfq_auction_won(uuid), public.rfq_award_auction(uuid, jsonb) from public, anon;
-grant execute on function public.rfq_auction_tick(uuid), public.sp_bid(uuid, numeric, jsonb, boolean, numeric), public.sp_auction_accept(uuid, boolean), public.sp_auto(uuid, numeric), public.sp_take_back(bigint, text), public.sp_leave(uuid), public.rfq_auction_save(uuid, jsonb), public.rfq_auction_ask(uuid), public.rfq_auction_approve(uuid, boolean, text),
+grant execute on function public.rfq_auction_tick(uuid), public.sp_bid(uuid, numeric, jsonb, boolean, numeric), public.sp_auction_accept(uuid, boolean), public.sp_auto(uuid, numeric), public.sp_take_back(uuid, int, text), public.sp_leave(uuid), public.rfq_auction_save(uuid, jsonb), public.rfq_auction_ask(uuid), public.rfq_auction_approve(uuid, boolean, text),
   public.rfq_auction_act(uuid, text, jsonb), public.rfq_bid_for(uuid, uuid, numeric, jsonb, text, boolean, numeric), public.rfq_auction_give_up(uuid, text, boolean), public.rfq_auction_people(uuid), public.rfq_auction_remind(uuid), public.sp_auction(uuid, uuid), public.rfq_auction_board(uuid, bigint, bigint), public.rfq_auction_won(uuid), public.rfq_award_auction(uuid, jsonb) to authenticated;
 grant execute on function public.rfq_auction_remind_due() to service_role;
 revoke all on function public.rfq_auction_facts(timestamptz, uuid[], uuid), public.rfq_invite_facts(timestamptz, uuid), public.rfq_work(), public.rfq_auction_prices(timestamptz), public.rfq_auction_share(timestamptz), public.ba_from_award(uuid, uuid), public.rfq_for_freight(uuid, uuid, text, date) from public, anon;

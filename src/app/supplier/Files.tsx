@@ -9,6 +9,8 @@ import { L, tx } from '@/lib/tx';
 
 const KINDS = L([['technical', 'Technical'], ['price', 'With prices'], ['other', 'Other']]);
 const MAX = 50 * 1024 * 1024;
+// The same list as sp_file_kind() in the database.
+const TYPES = 'pdf jpg jpeg png webp heic heif tif tiff bmp doc docx xls xlsx xlsm xlsb ppt pptx odt ods odp rtf txt csv zip rar 7z dwg dxf dwf dgn ifc rvt skp step stp igs iges stl mpp xer msg eml p7m p7s asice'.split(' ');
 const size = (b: number | null) => (b == null ? '' : b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${Math.round(b / 1024 / 1024)} MB`);
 
 /** Papers of the RFQ and of the firm. A paper with prices stays closed as long as the quote does. */
@@ -24,6 +26,7 @@ export default function Files({ rfq, folder, files, looking, add }: { rfq: strin
   async function upload(list: FileList | null) {
     setBad('');
     for (const f of Array.from(list ?? [])) {
+      if (!TYPES.includes(f.name.split('.').pop()!.toLowerCase())) { setBad(tx('{name} cannot be sent like this. Send a PDF, a picture, an Office file or a drawing, or put it into a ZIP.', { name: f.name })); continue; }
       if (f.size > MAX) { setBad(tx('{name} is larger than 50 MB.', { name: f.name })); continue; }
       setBusy(f.name);
       const sb = createClient(), plain = f.name.normalize('NFKD').replace(/[^\w.-]+/g, '_').slice(-120), path = `${folder}/${kind}/${crypto.randomUUID().slice(0, 8)}-${plain}`;
@@ -46,7 +49,7 @@ export default function Files({ rfq, folder, files, looking, add }: { rfq: strin
       {add && folder && (
         <div className="mt-1 flex flex-wrap items-center gap-2 border-t border-border/70 px-4 pb-1.5 pt-3">
           <select className="input w-auto flex-1" value={kind} onChange={(e) => setKind(e.target.value)} aria-label={tx('Kind of document')}>{KINDS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
-          <label className={`btn-ghost cursor-pointer gap-2 ${busy ? 'opacity-60' : ''}`}><Upload size={16} aria-hidden />{busy ? tx('Uploading…') : tx('Add a file')}<input ref={input} type="file" multiple className="sr-only" disabled={!!busy} onChange={(e) => void upload(e.target.files)} /></label>
+          <label className={`btn-ghost cursor-pointer gap-2 ${busy ? 'opacity-60' : ''}`}><Upload size={16} aria-hidden />{busy ? tx('Uploading…') : tx('Add a file')}<input ref={input} type="file" multiple accept={TYPES.map((x) => `.${x}`).join()} className="sr-only" disabled={!!busy} onChange={(e) => void upload(e.target.files)} /></label>
           {kind === 'price' && <p className="basis-full text-[12px] text-muted">{tx('The buyer can open it only when your quote is opened.')}</p>}
         </div>)}
       {bad && <p role="alert" className="px-4 py-2 text-danger">{bad}</p>}

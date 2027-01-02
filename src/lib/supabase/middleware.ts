@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { ownPath } from '@/lib/own-path';
 
 // Access rules (board decision K-02):
 //   /                → public landing page + sign in / sign up
@@ -56,8 +57,7 @@ async function session(request: NextRequest, picked: string | null) {
     return NextResponse.redirect(url);
   };
   // Page to return to after sign in (e.g. a QR scanned on site → /q/<code>)
-  const back = request.nextUrl.searchParams.get('next');
-  const safeBack = back && back.startsWith('/') && !back.startsWith('//') ? back : null;
+  const safeBack = ownPath(request.nextUrl.searchParams.get('next'));
 
   if (!user && !picked && request.method === 'GET' && (path === '/' || path === '/privacy') && request.cookies.get('lang')?.value === 'tr') {
     const url = request.nextUrl.clone();
@@ -74,7 +74,7 @@ async function session(request: NextRequest, picked: string | null) {
   const status = profile?.status ?? 'pending', firmPages = path === '/supplier' || path.startsWith('/supplier/');
 
   // A person of a firm is no member of the company: the pages of the firm, the sign-in and the privacy notice, and no other address.
-  if (profile?.kind === 'supplier') return firmPages || ['/auth', '/privacy', '/api/lang', '/api/i18n'].some((p) => path === p || path.startsWith(p + '/')) ? response : redirect('/supplier');
+  if (profile?.kind === 'supplier') return firmPages || ['/auth', '/privacy', '/api/lang', '/api/i18n', '/manifest.webmanifest', '/sw.js'].some((p) => path === p || path.startsWith(p + '/')) ? response : redirect('/supplier');
   // An address nobody has approved may belong to a firm: the page finds out (sp_claim).
   if (status === 'pending' && firmPages) return response;
 

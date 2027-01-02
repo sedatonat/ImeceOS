@@ -293,10 +293,12 @@ test('pause stops the clock for everybody; longer, out and cancel want a reason'
 
 test('a wrong bid is struck out only at the request of its firm; the buyer bids for a firm with a stamp', async () => {
   const a = await auction(), [item] = a.items;
-  const { id } = await bid(Gama, item, 3000, { sure: true });
+  assert.equal((await bid(Gama, item, 3000, { sure: true })).id, undefined, 'the answer carries no number of the table: its gaps would tell how often the others bid');
+  const { id } = await raw('select max(id)::int id from rfq_bids where auction_id = $1', [a.id]), mine = (await see(Gama, a)).bids;
+  assert.deepEqual(mine.map((b) => b.id), mine.map((_, k) => k + 1), 'a firm counts its own prices only');
   await assert.rejects(act(a, 'strike', { bid: id, ok: true }), /no open request/);
-  await assert.rejects(call(Alfa.u, 'sp_take_back', id, 'yanlış'), /was not found/);
-  await call(Gama.u, 'sp_take_back', id, 'Bir sıfır eksik yazdım');
+  await assert.rejects(call(Alfa.u, 'sp_take_back', a.id, mine.length, 'yanlış'), /was not found/);
+  await call(Gama.u, 'sp_take_back', a.id, mine.length, 'Bir sıfır eksik yazdım');
   assert.equal((await see(Gama, a)).last, 3000, 'it counts until the manager has decided');
   await pass(a.id, 1750); await act(a, 'strike', { bid: id, ok: true });
   const s = await see(Gama, a);

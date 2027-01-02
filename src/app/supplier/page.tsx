@@ -1,3 +1,4 @@
+import { ownPath } from '@/lib/own-path';
 import { redirect } from 'next/navigation';
 import AutoRefresh from '@/components/AutoRefresh';
 import { tx } from '@/lib/tx';
@@ -9,7 +10,7 @@ import SignIn from './SignIn';
 
 /** Front page of the firms: the sign-in, and behind it the board with their RFQs. */
 export default async function SupplierHome(props: { searchParams: Promise<{ as?: string; next?: string }> }) {
-  const { as, next } = await props.searchParams, v = await visitor(as), back = next?.startsWith('/supplier') ? next : undefined;
+  const { as, next } = await props.searchParams, v = await visitor(as), back = ownPath(next)?.startsWith('/supplier/') ? next : undefined;
   if (v.home) { if (back && !as) redirect(back); return <Frame home={v.home} active="home" as={as}><Board home={v.home} as={as} /><AutoRefresh seconds={60} /></Frame>; }
   if (v.state === 'staff') redirect('/app');
   if (v.state === 'none' || v.state === 'closed') return (

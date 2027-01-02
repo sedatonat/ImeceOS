@@ -155,6 +155,7 @@ export const supplier: Record<string, string> = {
   'The buyer can open it only when your quote is opened.': 'Satın almacı bunu ancak teklifiniz açılınca görebilir.',
   'The file could not be opened. Try again.': 'Dosya açılamadı. Yeniden deneyin.',
   '{name} is larger than 50 MB.': '{name} 50 MB’tan büyük.',
+  '{name} cannot be sent like this. Send a PDF, a picture, an Office file or a drawing, or put it into a ZIP.': '{name} bu hâliyle gönderilemez. PDF, resim, Office dosyası ya da çizim gönderin veya dosyayı ZIP içine koyun.',
   '{name} could not be uploaded.': '{name} yüklenemedi.',
   'Questions and answers': 'Sorular ve cevaplar',
   'The answer goes to all firms. Nobody sees who asked.': 'Cevap bütün firmalara gider. Kimin sorduğunu kimse görmez.',
