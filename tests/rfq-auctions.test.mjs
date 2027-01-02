@@ -586,3 +586,150 @@ test('rate auction: the firms compete with a discount on the list prices; every 
   assert.deepEqual(q.rows.map((x) => x.p), [990, 945]);
   assert.deepEqual(Object.values((await board(a)).items[0].list).sort(), [1050, 1100]);
 });
+
+// ───── 0191: several criteria, Yankee, Brazilian, package bids, sale ─────
+const raws = async (sql, p = []) => (await db.query(sql, p)).rows;
+const offer = (f, item, amount, terms, more = {}) => call(f.u, 'sp_bid', item, amount, null, more.sure ?? false, null, terms ? JSON.stringify(terms) : null, null);
+const take = (f, item, qty, saw = null) => call(f.u, 'sp_bid', item, null, null, false, saw, null, qty);
+const wins = async (r) => (await wonBy(r)).map((w) => [w.rfq_line_id, w.vendor_id, Number(w.qty)]);
+const award = (r) => call(boss, 'rfq_award_auction', r, JSON.stringify({ won: 'Kazandı', lost: 'Kaybetti', left: 'Katılmadı', rejected: 'Uygun değil' }));
+const unitOf = async (a, f) => Number((await raw(`select q.unit_price from rfq_quotes q where q.rfq_id = $1 and q.vendor_id = $2 and q.round = (select result_round from rfq_auctions where id = $3) order by q.rfq_line_id limit 1`, [a.r.id, f.v, a.id]))?.unit_price);
+
+test('several criteria: payment, delivery and warranty count as a percentage of the price', async () => {
+  const CRIT = { pay: { ref: 30, pct: 1, cap: 90 }, lead: { ref: 42, pct: 1, cap: 14 }, warranty: { ref: 12, pct: 2, cap: 36 } };
+  const r0 = await quoted(await rfq({ sealed: false }), ...tenders(...PRICES)), save = (criteria) => call(boss, 'rfq_auction_save', r0.id, JSON.stringify({ kind: 'criteria', criteria }));
+  await assert.rejects(save({}), /at least one criterion/);
+  await assert.rejects(save({ pay: { ref: 30 } }), /usual value and the percentage/);
+  await assert.rejects(save({ lead: { ref: 30, pct: 1, cap: 40 } }), /at least as good/);
+  const a = await auction({ kind: 'criteria', criteria: CRIT, scope: 'line', proxies: true }), [item] = a.items;
+  assert.deepEqual(await raw('select scope, proxies from rfq_auctions where id = $1', [a.id]), { scope: 'total', proxies: false });
+  const x = await see(Alfa, a); assert.equal(x.terms.warranty, 12); assert.equal(x.terms.pay, 30);
+  const lead = x.terms.lead, base = 1 + (Math.max(lead, 14) - 42) / 7 / 100;
+  assert.ok(Math.abs(x.value - 30000 * base) < 0.02, 'the terms of the quote count from the start');
+  assert.deepEqual(await offer(Beta, item, 30000, { pay: 60, lead: 28 }), { state: 'no', why: 'terms' });
+  assert.deepEqual(await offer(Beta, item, 30000, { pay: 60, lead: 'x', warranty: 12 }), { state: 'no', why: 'terms' });
+  // 60 more days of payment: 2 %, two weeks earlier: 2 %, a year more warranty: 2 %. 30,000 counts as 28,200.
+  assert.equal((await offer(Beta, item, 30000, { pay: 90, lead: 28, warranty: 24 })).state, 'ok');
+  const b = await see(Beta, a); assert.deepEqual([b.value, b.place, b.last], [28200, 1, 30000]);
+  assert.equal((await see(Alfa, a)).place, 2, 'the better offer leads although the price is not lower');
+  // Beyond the last value that counts nothing is gained: the same value is no improvement.
+  const no = await offer(Beta, item, 30000, { pay: 300, lead: 28, warranty: 24 }); assert.deepEqual([no.state, no.why], ['no', 'high']);
+  assert.equal((await offer(Beta, item, 29500, null)).state, 'ok', 'without new terms the last ones stand');
+  assert.equal((await see(Beta, a)).value, 27730);
+  await finish(a); assert.deepEqual(await winner(a), { v: Beta.v, p: 27730 });
+  assert.deepEqual(await raw('select payment_terms, lead_days from rfq_vendors where rfq_id = $1 and vendor_id = $2', [a.r.id, Beta.v]), { payment_terms: '90 gün', lead_days: 28 });
+  const q = await raws('select unit_price::float p, lead_days from rfq_quotes where rfq_id = $1 and vendor_id = $2 and round = (select result_round from rfq_auctions where id = $3)', [a.r.id, Beta.v, a.id]);
+  assert.deepEqual(q.map((z) => z.lead_days), [28, 28], 'the order takes the price and the terms that won');
+  const sum = await raw('select sum(q.unit_price * l.qty)::float s from rfq_quotes q join rfq_lines l on l.id = q.rfq_line_id where q.rfq_id = $1 and q.vendor_id = $2 and q.round = (select result_round from rfq_auctions where id = $3)', [a.r.id, Beta.v, a.id]);
+  assert.equal(sum.s, 29500);
+});
+
+const QTY = (more) => (r) => ({ items: r.lines.map((l, n) => ({ name: 'L' + n, lines: [l], start: 800, step: 10, limit: 1000 })), interval_s: 60, ...more });
+test('Yankee: firms take a part of the quantity at the price of the moment, and each part keeps its price', async () => {
+  const a = await auction(QTY({ kind: 'yankee' })), [one, two] = a.items; // 10 and 20 pieces
+  let s = await see(Alfa, a); assert.deepEqual([s.need, s.left, s.price, s.step, s.by], [10, 10, 800, 0, 10]);
+  assert.deepEqual(await take(Alfa, one, 0), { state: 'no', why: 'qty' });
+  assert.deepEqual(await take(Alfa, one, 11), { state: 'no', why: 'much', max: 10 });
+  assert.equal((await take(Alfa, one, 4, 800)).state, 'ok');
+  await pass(a.id, 120);
+  assert.deepEqual(await take(Beta, one, 6, 800), { state: 'no', why: 'price', price: 820 }, 'an old price on the screen does not count');
+  assert.deepEqual(await take(Beta, one, 7, 820), { state: 'no', why: 'much', max: 6 });
+  assert.equal((await take(Alfa, one, 2, 820)).state, 'ok', 'a firm may take more later');
+  s = await see(Gama, a); assert.deepEqual([s.left, s.mine, s.price], [4, undefined, 820]); assert.doesNotMatch(JSON.stringify(s), /Alfa|vendor/);
+  assert.equal((await take(Beta, one, 4, 820)).state, 'ok');
+  assert.deepEqual(await take(Gama, one, 1), { state: 'no', why: 'over' });
+  assert.equal((await take(Gama, two, 5, 820)).state, 'ok');
+  await finish(a); // the second item is not filled: the price rises to its limit and it ends
+  assert.equal((await raw('select status from rfq_auctions where id = $1', [a.id])).status, 'ended');
+  assert.deepEqual((await wins(a.r.id)).sort(), [[a.r.lines[0], Alfa.v, 6], [a.r.lines[0], Beta.v, 4], [a.r.lines[1], Gama.v, 5]].sort());
+  s = await see(Alfa, a); assert.deepEqual([s.won, s.share], [true, { qty: 6, unit_price: 806.6667 }], '4 at 800 and 2 at 820');
+  assert.equal((await see(Gama, a)).won, false);
+  const bo = await board(a); assert.deepEqual(bo.items[0].shares.map((z) => [z.vendor, z.qty]), [[Alfa.v, 6], [Beta.v, 4]]); assert.deepEqual([bo.items[1].need, bo.items[1].taken], [20, 5]);
+  await award(a.r.id);
+  assert.deepEqual((await raws('select vendor_id, qty::float from rfq_awards where rfq_line_id = $1 order by qty desc', [a.r.lines[0]])).map((z) => [z.vendor_id, z.qty]), [[Alfa.v, 6], [Beta.v, 4]]);
+  await assert.rejects(as(boss, 'insert into rfq_awards(rfq_line_id, vendor_id, qty) values ($1, $2, 1)', [a.r.lines[0], Gama.v]), /won by another firm/);
+  const facts = (await as(boss, 'select * from rfq_auction_facts(null, $1)', [[a.r.id]]))[0]; assert.equal(facts.winners.length, 3); assert.equal(Number(facts.value), 4 * 800 + 6 * 820 + 5 * 820);
+});
+
+test('Brazilian: the price falls while the firms still cover the need; who stays longest comes first', async () => {
+  const plan = (r) => ({ kind: 'brazil', scope: 'line', interval_s: 60, items: r.lines.map((l, n) => ({ name: 'L' + n, lines: [l], start: 1000, step: 50, limit: n ? 950 : 700 })) });
+  const a = await auction(plan), [one, two] = a.items; // 10 and 20 pieces
+  assert.deepEqual(await take(Alfa, one, 11, 1), { state: 'no', why: 'much', max: 10 });
+  assert.equal((await take(Alfa, one, 3, 1)).state, 'ok'); assert.equal((await take(Alfa, one, 8, 1)).state, 'ok', 'until the round ends the quantity can be corrected');
+  assert.equal((await take(Beta, one, 7, 1)).state, 'ok'); await take(Gama, two, 12, 1);
+  let s = await see(Alfa, a); assert.deepEqual([s.step, s.price, s.mine, s.cap, s.confirmed], [1, 1000, 8, 10, true]);
+  await pass(a.id, 60); // 15 of 10 offered: round 2 at 950. The second item got 12 of 20 and is over.
+  s = await see(Alfa, a); assert.deepEqual([s.step, s.price, s.cap, s.still_in, s.confirmed], [2, 950, 8, true, false]);
+  assert.equal((await see(Alfa, a, 1)).over, true);
+  assert.deepEqual(await take(Gama, one, 2), { state: 'no', why: 'left' });
+  assert.deepEqual(await take(Alfa, one, 9), { state: 'no', why: 'more', max: 8 });
+  assert.deepEqual(await take(Alfa, one, 8, 1), { state: 'no', why: 'round', round: 2, price: 950 });
+  await take(Alfa, one, 6, 2); await take(Beta, one, 7, 2);
+  await pass(a.id, 60); // 13 still cover 10: round 3 at 900
+  await take(Beta, one, 5, 3);
+  await pass(a.id, 60); await call(buyer, 'rfq_auction_tick', a.id); // only 5 of 10: the price of round 2 stands
+  assert.equal((await raw('select status from rfq_auctions where id = $1', [a.id])).status, 'ended');
+  // Beta first with the 5 it still offered at 900, then by time at 950: Alfa 5 of its 6.
+  assert.deepEqual((await wins(a.r.id)).filter((w) => w[0] === a.r.lines[0]).sort(), [[a.r.lines[0], Alfa.v, 5], [a.r.lines[0], Beta.v, 5]].sort());
+  assert.deepEqual((await wins(a.r.id)).filter((w) => w[0] === a.r.lines[1]), [[a.r.lines[1], Gama.v, 12]], 'too little from the start: what was offered is taken');
+  assert.deepEqual((await see(Alfa, a)).share, { qty: 5, unit_price: 950 }); assert.equal((await see(Gama, a, 1)).share.unit_price, 1000);
+});
+
+test('package bids: several items together for less, and the cheapest combination wins', async () => {
+  const a = await auction({ kind: 'package' }, { lines: 3, prices: [[Alfa, [1000, 1000, 1000]], [Beta, [1100, 900, 1000]], [Gama, [1200, 1000, 900]]] }), [x, y, z] = a.items;
+  const q = (await raws('select l.qty::float q from rfq_lines l where l.rfq_id = $1 order by l.item_no', [a.r.id])).map((v) => v.q), pack = (f, items, amount, sure = false) => call(f.u, 'sp_package', a.id, items, amount, sure);
+  const best = 1000 * q[0] + 900 * q[1] + 900 * q[2], own = 1000 * (q[0] + q[1]);
+  assert.deepEqual(await pack(Alfa, [x], 5), { state: 'no', why: 'few' });
+  assert.deepEqual(await pack(Alfa, [x, y], own), { state: 'no', why: 'package', max: own - 0.01 });
+  assert.equal((await pack(Alfa, [x, y], own / 2)).state, 'ask');
+  await assert.rejects(pack(Delta, [x, y], 1), /not found/);
+  const win = 1000 * q[0] + 900 * q[1] - 300; // 300 below the two best single prices
+  assert.equal((await pack(Alfa, [y, x], win - 100)).state, 'ok'); assert.equal((await pack(Alfa, [x, y], win)).state, 'ok', 'a new price for the same items replaces the old one');
+  assert.equal((await pack(Beta, [x, y, z], 1100 * q[0] + 900 * q[1] + 1000 * q[2] - 10)).state, 'ok'); assert.equal((await pack(Gama, [y, z], 1000 * q[1] + 900 * q[2] - 5)).state, 'ok');
+  assert.equal((await pack(Gama, [y, z], null)).state, 'ok', 'taken out again');
+  const mine = await call(Alfa.u, 'sp_auction', a.r.id); assert.equal(mine.packages.length, 1); assert.equal(mine.packages[0].amount, win);
+  const shut = await board(a); assert.equal(shut.packages.length, 2); assert.ok(shut.packages.every((p) => p.amount === undefined && p.items === undefined), 'closed until the end');
+  await finish(a);
+  assert.deepEqual((await wins(a.r.id)).map((w) => w[1]).sort(), [Alfa.v, Alfa.v, Gama.v].sort());
+  const items = await raws('select winner_id, win_score::float s, pay::float from rfq_auction_items where auction_id = $1 order by no', [a.id]);
+  assert.ok(Math.abs(items.reduce((t, i) => t + i.s, 0) - (best - 300)) < 0.01); assert.equal(items[0].pay + items[1].pay, win); assert.equal(items[2].pay, null);
+  const paid = await raw('select sum(q.unit_price * l.qty)::float s from rfq_quotes q join rfq_lines l on l.id = q.rfq_line_id join rfq_auction_lines al on al.rfq_line_id = l.id and al.auction_id = $2 where q.vendor_id = $1 and al.item_id = any($3) and q.round = (select result_round from rfq_auctions where id = $2)', [Alfa.v, a.id, [x, y]]);
+  assert.ok(Math.abs(paid.s - win) < 0.01, 'the unit prices of the order make up the package price');
+  assert.deepEqual((await board(a)).packages.map((p) => p.won), [true, false]);
+  const r1 = await quoted(await rfq({ sealed: false, lines: 1 }), [Alfa.u, Alfa.v, [10]]); await assert.rejects(call(boss, 'rfq_auction_save', r1.id, '{"kind":"package"}'), /2 to 12/);
+});
+
+test('package bids: the combination found is never dearer than any other', async () => {
+  const a = await auction({ kind: 'package' }, { lines: 5, prices: [[Alfa, [100, 100, 100, 100, 100]], [Beta, [110, 90, 105, 95, 100]], [Gama, [95, 105, 100, 110, 90]]] }), it = a.items;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const f of all) for (let n = 0; n < 6; n++) {
+    const pickd = it.filter(() => rnd() < 0.5); if (pickd.length < 2) continue;
+    const own = Number((await raw('select sum(amount) s from rfq_standing($1) where vendor_id = $2 and item_id = any($3)', [a.id, f.v, pickd])).s);
+    await call(f.u, 'sp_package', a.id, pickd, Math.round(own * (0.82 + rnd() * 0.17)), true);
+  }
+  const singles = await raws('select item_id, score::float s from rfq_standing($1) where place = 1', [a.id]), packs = await raws('select items, score::float s from rfq_package_bids where auction_id = $1 and removed_at is null', [a.id]);
+  const options = [...singles.map((s) => [1 << it.indexOf(s.item_id), s.s]), ...packs.map((p) => [p.items.reduce((m, i) => m | (1 << it.indexOf(i)), 0), p.s])];
+  const cheapest = (m) => m === 31 ? 0 : Math.min(...options.filter(([o]) => !(o & m) && o & (~m & -~m)).map(([o, s]) => s + cheapest(m | o)));
+  const found = await raw('select sum(score)::float s, count(*)::int n from rfq_package_solve($1)', [a.id]);
+  assert.equal(found.n, 5); assert.ok(packs.length > 5); assert.ok(Math.abs(found.s - cheapest(0)) < 0.01, `${found.s} ${cheapest(0)}`);
+});
+
+test('sale: the highest price wins, nothing is ordered from it, and the result goes to the register of sales', async () => {
+  const a = await auction({ kind: 'sale', items: [{ name: 'Scrap', start: 30500, target: 33000 }], step: 2 }), [item] = a.items;
+  let s = await see(Gama, a); assert.deepEqual([s.lead, s.best, s.start], [true, 32000, 32000], 'the highest first price leads');
+  assert.equal((await see(Alfa, a)).start, undefined, '30,000 is below the lowest price'); assert.equal((await see(Alfa, a)).max, 32640);
+  assert.deepEqual(await bid(Alfa, item, 32100), { state: 'no', why: 'lead_up', max: 32640 });
+  assert.equal((await bid(Alfa, item, 50000)).state, 'ask');
+  assert.equal((await bid(Alfa, item, 33000)).state, 'ok'); assert.equal((await see(Alfa, a)).target_met, true); assert.equal((await see(Gama, a)).lead, false);
+  await act(a, 'level', { level: 2 }); assert.deepEqual(await bid(Gama, item, 33100), { state: 'no', why: 'lead_up' }); assert.equal((await see(Gama, a)).max, undefined);
+  assert.equal((await bid(Gama, item, 34000)).state, 'ok');
+  await finish(a); assert.deepEqual(await winner(a), { v: Gama.v, p: 34000 });
+  assert.deepEqual(await wonBy(a.r.id), []); await assert.rejects(award(a.r.id), /No auction of this RFQ has a result/);
+  await assert.rejects(as(boss, 'insert into rfq_awards(rfq_line_id, vendor_id, qty) values ($1, $2, 1)', [a.r.lines[0], Gama.v]), /was a sale/);
+  await assert.rejects(call(foreign, 'rfq_sale_record', a.id), /not found/);
+  assert.equal(await call(buyer, 'rfq_sale_record', a.id), 1); await assert.rejects(call(buyer, 'rfq_sale_record', a.id), /already in the register/);
+  const rec = await raw('select buyer_id, material, notes from scrap_sales where notes like $1', [(await raw('select number from rfq_auctions where id = $1', [a.id])).number + '%']);
+  assert.equal(rec.buyer_id, Gama.v); assert.match(rec.notes, /34000\.00/);
+  const facts = (await as(boss, 'select * from rfq_auction_facts(null, $1)', [[a.r.id]]))[0]; assert.deepEqual([Number(facts.value), facts.first_price], [34000, null], 'a sale is no saving');
+  await as(boss, `update rfq set status = 'closed' where id = $1`, [a.r.id]).catch((e) => assert.doesNotMatch(e.message, /binding/));
+});
