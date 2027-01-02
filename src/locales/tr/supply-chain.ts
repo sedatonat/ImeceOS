@@ -23,6 +23,7 @@ export const supplyChain: Record<string, string> = {
   '{n} days too late': '{n} gün geç',
   'Days to spare': 'Kalan pay',
   'on time': 'yetişiyor',
+  'The {n} most urgent lines are shown.': 'En acil {n} satır gösteriliyor.', 'The list could not be read. Please try again.': 'Liste okunamadı. Lütfen yeniden deneyin.',
   'Show all {n} rows': '{n} satırın hepsini göster',
   'Estimated arrival': 'Tahmini varış',
   'Not chosen yet': 'Henüz seçilmedi',

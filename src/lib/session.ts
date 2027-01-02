@@ -1,5 +1,6 @@
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
+import { whoAsks } from '@/lib/supabase/who';
 import { createClient } from '@/lib/supabase/server';
 
 export type Profile = {
@@ -31,9 +32,11 @@ export function displayName(p: Pick<Profile, 'first_name' | 'last_name' | 'email
 /** Layout and page share one query within a request (React cache). */
 export const requireActive = cache(async () => {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { user, busy } = await whoAsks(supabase);
+  if (busy) throw new Error('The sign-in service did not answer');
   if (!user) redirect('/');
-  const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle<Profile>();
+  const { data: profile, error } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle<Profile>();
+  if (error) throw new Error(error.message);
   if (!profile || profile.status === 'pending') redirect('/pending-approval');
   if (profile.status !== 'active') redirect('/account-closed');
   return { supabase, user, profile };

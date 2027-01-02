@@ -4,6 +4,7 @@ import { minStockPlan } from './minstock';
 import { pickWeights, scorecard } from './vendorscore';
 import { fxExposure, toTry, type Commit } from './fx-exposure';
 import { tx } from './tx';
+import { loadPoProgress } from './po-progress';
 import { milestoneRows } from './control-alerts';
 import { fetchAll } from './fetch-all';
 import { todayIst } from './day';
@@ -36,9 +37,11 @@ export async function supplyControl(s: SupabaseClient, today = todayIst()): Prom
       s.from('v_vendor_perf').select('*').in('vendor_id', (vs ?? []).map((v: any) => v.id)), s.from('vendor_period_ratings').select('vendor_id, criterion, score').limit(20000), s.from('vendor_score_weights').select('*'),
     ]);
     if (e2) throw e2;
+    const figures = new Map(((perf ?? []) as any[]).map((x) => [x.vendor_id, x])), rated = new Map<string, any[]>();
+    for (const x of (vpr ?? []) as any[]) { const r = rated.get(x.vendor_id); if (r) r.push(x); else rated.set(x.vendor_id, [x]); }
     return ((vs ?? []) as any[]).flatMap((v) => {
       const w = pickWeights(ws, v.category_codes ?? []);
-      const c = scorecard((perf ?? []).find((x: any) => x.vendor_id === v.id), ((vpr ?? []) as any[]).filter((x) => x.vendor_id === v.id), w);
+      const c = scorecard(figures.get(v.id), rated.get(v.id) ?? [], w);
       return c.band === 'watch' ? [{ label: v.name, sub: tx('score {s} · approved band {b}', { s: Math.round(c.score ?? 0), b: w.approved }), href: `/app/vendors/${v.id}` }] : [];
     });
   }, [] as CRow[]);
@@ -95,11 +98,8 @@ export async function supplyControl(s: SupabaseClient, today = todayIst()): Prom
   }, [] as CRow[]);
   // PO milestones late or expected after ROS (0095); ROS = earliest open line ROS of the order.
   const mil = safe(async () => {
-    const { data: pol, error } = await s.from('v_po_lines').select('po_id, ros_date').eq('po_status', 'approved').eq('deleted', false).not('ros_date', 'is', null).gt('open_qty', 0);
-    if (error) throw error;
-    const ros = new Map<string, string>();
-    for (const l of (pol ?? []) as any[]) if (!ros.has(l.po_id) || l.ros_date < ros.get(l.po_id)!) ros.set(l.po_id, l.ros_date);
-    return milestoneRows(s, today, ros);
+    const ros = [...(await loadPoProgress(s)).values()].flatMap((p): [string, string][] => (p.open_ros ? [[p.po_id, p.open_ros]] : []));
+    return milestoneRows(s, today, new Map(ros));
   }, [] as CRow[]);
   const [L, V, R, B, F, S, Q, E, M] = await Promise.all([late, vendors, risks, bonds, fx, stock, qc, exc, mil]);
   const extra: CQuestion[] = [
