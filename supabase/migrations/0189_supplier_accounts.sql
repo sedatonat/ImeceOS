@@ -320,6 +320,11 @@ create or replace function public.rfq_owes(p_rfq uuid, p_vendor uuid) returns bo
   select not exists (select 1 from rfq_envelopes e where e.rfq_id = p_rfq and e.vendor_id = p_vendor and e.round = rfq_round_now(p_rfq) and e.sent_at is not null)
      and not exists (select 1 from rfq_quotes q where q.rfq_id = p_rfq and q.vendor_id = p_vendor and q.round = rfq_round_now(p_rfq) and q.unit_price is not null and q.carried_from_round is null)
 $$;
+-- "Call this firm" tasks (0096) are for firms without a quote: a firm whose quote waits in a closed envelope is not one of them.
+do $do$ declare d text := pg_get_functiondef('public.rfq_create_followups(uuid, int)'::regprocedure); a text := 'and (p_rfq is null or r.id = p_rfq)'; begin
+  if position(a in d) = 0 then raise exception '0189: rfq_create_followups not changed'; end if;
+  execute replace(d, a, a || E'\n       and not exists (select 1 from rfq_envelopes e where e.rfq_id = r.id and e.vendor_id = rv.vendor_id and e.sent_at is not null)');
+end $do$;
 -- Filled by 0190: the auction that holds the prices of an RFQ, and one line about it for the lists of a firm.
 create or replace function public.rfq_hold(p_rfq uuid) returns text language sql stable security definer set search_path = public as $$ select null::text $$;
 create or replace function public.sp_auction_brief(p_rfq uuid, p_vendor uuid) returns jsonb language sql stable security definer set search_path = public as $$ select null::jsonb $$;

@@ -11,8 +11,8 @@ import { createFollowups } from '../tender-actions';
 export type Waiting = { approved: number; known: number; unknown: number; noted: number };
 
 /** The big button of the board. Whom it covers stands beside it, stays as chosen and can be changed at any time. */
-export default function InviteHead({ rfq, left, asked, owing, scope: kept, everybody, may, mail, notice, suggest }: {
-  rfq: string; /** not invited yet: approved firms, candidates with and without an address, bidders noted by hand */ left: Waiting; asked: number; /** firms a reminder would reach */ owing: number;
+export default function InviteHead({ rfq, left, asked, owing, late, scope: kept, everybody, may, mail, notice, suggest }: {
+  rfq: string; /** not invited yet: approved firms, candidates with and without an address, bidders noted by hand */ left: Waiting; asked: number; /** firms a reminder would reach */ owing: number; /** firms that owe a price, reminded or not */ late: number;
   scope: string | null; everybody: boolean; may: boolean; /** the site can send e-mail */ mail: boolean; notice: string; /** the request has no last day yet: the one to offer */ suggest: string | null;
 }) {
   const [scope, setScope] = useState<Scope>(scopeOf(kept)), [due, setDue] = useState(suggest ?? ''), [, keep] = useTransition();
@@ -42,7 +42,7 @@ export default function InviteHead({ rfq, left, asked, owing, scope: kept, every
               <span><b className="font-medium">{tx('Open to everybody')}</b><span className="ms-2 text-muted">{everybody ? tx('Firms with a sign-in that were not invited see it too and can join.') : tx('Only invited firms see it.')}</span></span>
             </button></form>
           {asked > 0 && <Link href={notice} scroll={false} className="btn-ghost"><Megaphone size={15} aria-hidden />{tx('Write to all firms')}</Link>}
-          {owing > 0 && <form action={createFollowups}>{id}<input type="hidden" name="days" value="2" /><button className="btn-ghost" title={tx('A task "call this firm" for each firm without a quote, when the RFQ closes within 2 days')}><PhoneCall size={15} aria-hidden />{tx('Create call tasks')}</button></form>}
+          {late > 0 && <form action={createFollowups}>{id}<input type="hidden" name="days" value="2" /><button className="btn-ghost" title={tx('A task "call this firm" for each firm without a quote, when the RFQ closes within 2 days')}><PhoneCall size={15} aria-hidden />{tx('Create call tasks')}</button></form>}
         </div>)}
       {!mail && <p className="border-t border-border/70 px-4 py-2.5 text-[13px] text-warn">{tx('E-mail is not set up on this site. Invited firms see the RFQ when they sign in; send them the address of the page yourself.')}</p>}
     </section>

@@ -408,6 +408,15 @@ test('the morning job: firms that owe a price for an RFQ closing within two days
   assert.deepEqual(await due(), []);
 });
 
+test('call tasks: for firms without a quote, not for a firm whose quote waits in a closed envelope', async () => {
+  await quietly([`insert into tm_spaces(org_id, key, name, department, category) select $1, 'PRC', 'Procurement', 'PRC', 'central' where not exists (select 1 from tm_spaces where org_id = $1 and department = 'PRC')`, [org]]);
+  const r = await quoted(await rfq({ days: 1 }), [alfa, A, [10, 20]], [beta, B, null]);
+  await later(r.id, 'due_date = core_today() + 1');
+  assert.equal(await call(buyer, 'rfq_create_followups', r.id, 2), 1);
+  assert.deepEqual((await db.query(`select v.name from tm_items i join vendors v on i.source_ref = $1 || ':' || v.id where i.source = 'rfq_followup'`, [r.id])).rows.map((x) => x.name), ['Beta Metal']);
+  assert.equal(await call(buyer, 'rfq_create_followups', r.id, 2), 0, 'once for each firm');
+});
+
 test('what became of a mail: sent, delivered, or come back, which the buyer hears once', async () => {
   const r = await rfq(), { mails: [m] } = await call(buyer, 'rfq_invite', r.id, [A], 'manual');
   const state = () => raw('select status, error, provider_id from rfq_mails where id = $1', [m.id]), event = async (...x) => (await raw('select rfq_mail_event($1, $2, $3) as v', x)).v;

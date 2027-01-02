@@ -48,9 +48,11 @@ export async function saveNoBid(f: FormData) {
 export async function createFollowups(f: FormData) {
   const { supabase } = await requireActive();
   const rfq_id = str(f, 'rfq_id')!;
-  const { error } = await supabase.rpc('rfq_create_followups', { p_rfq: rfq_id, p_days: Math.max(0, Math.round(num(f, 'days') ?? 2)) });
+  const days = Math.max(0, Math.round(num(f, 'days') ?? 2)), { data: n, error } = await supabase.rpc('rfq_create_followups', { p_rfq: rfq_id, p_days: days });
   if (error) fail(error.message);
   revalidatePath(path(rfq_id, 'teklifci'));
+  if (!n) fail(tx('No call task was opened. A task is opened once for each firm without a quote, when the last day is at most {n} days away.', { n: days }));
+  ok(tx('{n} call tasks opened in Task Management.', { n: Number(n) }));
 }
 
 /** M11: answer a question; the answer is shared with all bidders without naming the asker or the author. */

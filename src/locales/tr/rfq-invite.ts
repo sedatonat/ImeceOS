@@ -229,4 +229,6 @@ export const rfqInvite: Record<string, string> = {
   'See the request': 'Talebi gör',
   'The request was cancelled: {title}': 'Talep iptal edildi: {title}',
   '{company} has cancelled this request. No quote is needed any more. Thank you for your time.': '{company} bu talebi iptal etti. Artık teklif vermeniz gerekmiyor. Zamanınız için teşekkür ederiz.',
+  'No call task was opened. A task is opened once for each firm without a quote, when the last day is at most {n} days away.': 'Arama görevi açılmadı. Görev, son güne en çok {n} gün kala, teklif vermeyen her firma için bir kez açılır.',
+  '{n} call tasks opened in Task Management.': 'Görev Yönetimi’nde {n} arama görevi açıldı.',
 };

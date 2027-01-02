@@ -40,8 +40,10 @@ export function lastDayFor(today: string): string {
   const d = new Date(Date.parse(`${today}T12:00:00Z`) + 7 * 864e5), week = d.getUTCDay();
   return new Date(d.getTime() + (week === 6 ? 2 : week === 0 ? 1 : 0) * 864e5).toISOString().slice(0, 10);
 }
-/** Firms a reminder would reach: they are asked, have not said no and owe the running round a price. Nobody twice within an hour. */
-export const waiting = (b: Board, now: number) => b.firms.filter((f) => !b.hold && f.sent_at && !gone(f) && f.owes && Math.max(Date.parse(f.sent_at), f.reminded_at ? Date.parse(f.reminded_at) : 0) < now - 36e5);
+/** Firms that are asked, have not said no and owe the running round a price: the ones to call. */
+export const owing = (b: Board) => b.firms.filter((f) => !b.hold && f.sent_at && !gone(f) && f.owes);
+/** Firms a reminder would reach: those that owe a price. Nobody twice within an hour. */
+export const waiting = (b: Board, now: number) => owing(b).filter((f) => Math.max(Date.parse(f.sent_at!), f.reminded_at ? Date.parse(f.reminded_at) : 0) < now - 36e5);
 
 export type Act = 'quote' | 'remind' | 'write' | 'address' | 'reason' | 'invite' | 'back' | null;
 export type Standing = { text: string; tone: Tone | 'dark'; sub?: string | null; act: Act };
