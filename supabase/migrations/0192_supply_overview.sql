@@ -2,10 +2,11 @@
 -- The pages fetched every line of the chain (12 MB) to show a few sums; the database now returns the sums and only the lines a page shows.
 -- Read-only, with the caller's own rights: row security, the organisation wall and the price permission apply as before.
 
+-- jit = off: compiling the plans took longer than running them.
 -- Every unfinished line with its station and the estimate of src/lib/supply-chain.ts (tests/supply-overview.test.mjs compares the two).
 create or replace function public.supply_rows(p_stages text[] default null)
 returns table (line jsonb, job text, station text, vendor_id uuid, usd numeric, late boolean, risk boolean, slack int, urgency int, avg_lead numeric, avg_to_po numeric)
-language sql stable security invoker set search_path = public set enable_nestloop = off set work_mem = '32MB' as $$
+language sql stable security invoker set search_path = public set enable_nestloop = off set work_mem = '32MB' set jit = off as $$
   with fx as (
     select distinct on (currency) currency, rate_try from exchange_rates where rate_date <= public.core_today() order by currency, rate_date desc
   ), rate as (
@@ -53,7 +54,7 @@ $$;
 
 -- Sums per project and station, open and overdue lines per vendor, the lines that fall shortest, and the p_top most urgent lines of every cell.
 create or replace function public.supply_overview(p_top int default 0)
-returns jsonb language sql stable security invoker set search_path = public set work_mem = '32MB' as $$
+returns jsonb language sql stable security invoker set search_path = public set work_mem = '32MB' set jit = off as $$
   with r as materialized (select * from supply_rows()),
   top as (select r.line, r.urgency, row_number() over (partition by r.job, r.station order by r.urgency, r.line ->> 'id') as n from r where p_top > 0)
   select jsonb_build_object(
@@ -69,7 +70,7 @@ $$;
 
 -- How far orders have been received: all approved orders, or the named ones in any state.
 create or replace function public.po_progress(p_pos uuid[] default null)
-returns jsonb language sql stable security invoker set search_path = public set work_mem = '32MB' as $$
+returns jsonb language sql stable security invoker set search_path = public set work_mem = '32MB' set jit = off as $$
   with o as materialized (select id from po where case when p_pos is null then status = 'approved' else id = any (p_pos) end),
   l as materialized (select p.id, p.po_id, p.qty, p.ros_date from po_lines_r p join o on o.id = p.po_id where not p.deleted),
   got as materialized (select s.po_line_id, sum(s.received) as qty from inventory_summary s where s.po_line_id is not null group by 1)
@@ -81,7 +82,7 @@ $$;
 
 -- Expediting: approved orders with material still to come, their last contact and the vendor documents that are late.
 create or replace function public.expediting_board()
-returns jsonb language sql stable security invoker set search_path = public set work_mem = '32MB' as $$
+returns jsonb language sql stable security invoker set search_path = public set work_mem = '32MB' set jit = off as $$
   with p as materialized (select * from jsonb_to_recordset(public.po_progress()) as x(po_id uuid, ros date, share numeric)),
   last as materialized (select distinct on (po_id) po_id, created_at, risk, next_action_date, left(body, 300) as body from expediting_log order by po_id, created_at desc),
   docs as materialized (select po_id, count(*) as n, count(*) filter (where submitted_date is null and due_date < public.core_today()) as late from vdr_items group by 1)
@@ -94,7 +95,7 @@ $$;
 
 -- The scorecard in two halves, so that neither comes near the time limit of one call; the classes A, B, C are computed from the sums already read.
 create or replace function public.supply_score_buying()
-returns jsonb language sql stable security invoker set search_path = public set work_mem = '32MB' as $$
+returns jsonb language sql stable security invoker set search_path = public set work_mem = '32MB' set jit = off as $$
   with fx as (
     select distinct on (currency) currency, rate_try from exchange_rates where rate_date <= public.core_today() order by currency, rate_date desc
   ), rate as (
@@ -127,7 +128,7 @@ returns jsonb language sql stable security invoker set search_path = public set 
 $$;
 
 create or replace function public.supply_score_stock()
-returns jsonb language sql stable security invoker set search_path = public set work_mem = '32MB' as $$
+returns jsonb language sql stable security invoker set search_path = public set work_mem = '32MB' set jit = off as $$
   with fx as (
     select distinct on (currency) currency, rate_try from exchange_rates where rate_date <= public.core_today() order by currency, rate_date desc
   ), rate as (
