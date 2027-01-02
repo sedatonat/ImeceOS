@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { busyPage, whoAsks } from './who';
 import { ownPath } from '@/lib/own-path';
 
 // Access rules (board decision K-02):
@@ -48,7 +49,7 @@ async function session(request: NextRequest, picked: string | null) {
   );
 
   const path = request.nextUrl.pathname;
-  const { data: { user } } = await supabase.auth.getUser();
+  const { user, busy } = await whoAsks(supabase);
   const isPublic = PUBLIC.some((p) => (p === '/' ? path === '/' : path === p || path.startsWith(p + '/')));
   const redirect = (to: string, next?: string) => {
     const url = request.nextUrl.clone();
@@ -65,12 +66,15 @@ async function session(request: NextRequest, picked: string | null) {
     return NextResponse.redirect(url);
   }
 
+  const tr = (request.cookies.get('lang')?.value ?? '') === 'tr';
+  if (busy && !isPublic) return busyPage(tr); // not "signed out": the page is refused, the sign-in stays
   if (!user) return isPublic ? response : redirect('/', path.startsWith('/app') || path.startsWith('/q/') || path === '/phone' ? path + request.nextUrl.search : undefined);
 
   // Signed in: redirect according to profile status
   const own = (columns: string) => supabase.from('profiles').select(columns).eq('id', user.id).maybeSingle<{ status: string; role: string; read_only: boolean; kind?: string }>();
   let { data: profile, error } = await own('status, role, read_only, kind');
   if (error?.code === '42703') ({ data: profile, error } = await own('status, role, read_only')); // a release goes live a little before its migration
+  if (error) return isPublic ? response : busyPage(tr); // an unanswered question is not "waiting for approval"
   const status = profile?.status ?? 'pending', firmPages = path === '/supplier' || path.startsWith('/supplier/');
 
   // A person of a firm is no member of the company: the pages of the firm, the sign-in and the privacy notice, and no other address.

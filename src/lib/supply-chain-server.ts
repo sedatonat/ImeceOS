@@ -2,20 +2,34 @@ import { cache } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { requireActive } from './session';
 import { todayIst } from './day';
-import { daysBetween, supplyLines, type ProjectName, type RawSupply, type SupplyLine } from './supply-chain';
+import { daysBetween, stagesOf, supplyLines, type ProjectName, type RawLine, type RawSupply, type Station, type SupplyCell, type SupplyLine } from './supply-chain';
 
 const MISSING = new Set(['PGRST202', '42883']);
 export type SupplyData = { ready: boolean; today: string; avgLead: number; lines: SupplyLine[]; projects: ProjectName[] };
 
-/** Unfinished lines of the whole chain with project names. ready = false until migration 0115 is installed. */
-export const loadSupply = cache(async (): Promise<SupplyData> => {
+/** Lines at the named stations with project names. ready = false until migration 0192 is installed. Ask only for the stations a page shows: the whole chain is 12 MB. */
+export const loadSupply = (stations: Station[], job?: string) => lines(stations.flatMap(stagesOf).join(), job ?? '');
+const lines = cache(async (stages: string, job: string): Promise<SupplyData> => {
   const { supabase } = await requireActive();
   const today = todayIst();
-  const [{ data, error }, { data: prj }] = await Promise.all([supabase.rpc('supply_lines'), supabase.from('projects').select('job_no, name').order('job_no')]);
+  const [{ data, error }, { data: prj }] = await Promise.all([supabase.rpc('supply_lines_of', { p_stages: stages.split(','), p_job: job || null }), supabase.from('projects').select('job_no, name').order('job_no')]);
   if (error && !MISSING.has(error.code)) throw new Error(error.message);
   const raw: RawSupply = data ?? { lead: null, to_po: null, lines: [] };
   const lines = supplyLines(raw, today), used = new Set(lines.map((l) => l.job));
   return { ready: !error, today, avgLead: raw.lead ?? 35, lines, projects: (prj ?? []).filter((p) => used.has(p.job_no)).map((p) => ({ job: p.job_no, name: p.name })) };
+});
+
+export type SupplyOverview = { ready: boolean; today: string; projects: ProjectName[]; cells: SupplyCell[]; vendors: Record<string, { n: number; late: number }>; worst: SupplyLine[]; lines: SupplyLine[] };
+
+/** The chain in sums, plus the `top` most urgent lines of every project at every station. */
+export const loadOverview = cache(async (top = 0): Promise<SupplyOverview> => {
+  const { supabase } = await requireActive();
+  const today = todayIst();
+  const [{ data, error }, { data: prj }] = await Promise.all([supabase.rpc('supply_overview', { p_top: top }), supabase.from('projects').select('job_no, name').order('job_no')]);
+  if (error && !MISSING.has(error.code)) throw new Error(error.message);
+  const d = (data ?? { lead: null, to_po: null, cells: [], vendors: {}, worst: [], lines: [] }) as { lead: number | null; to_po: number | null; cells: SupplyCell[]; vendors: SupplyOverview['vendors']; worst: RawLine[]; lines: RawLine[] };
+  const full = (lines: RawLine[]) => supplyLines({ lead: d.lead, to_po: d.to_po, lines }, today), used = new Set(d.cells.map((c) => c.job));
+  return { ready: !error, today, cells: d.cells, vendors: d.vendors, worst: full(d.worst), lines: full(d.lines), projects: (prj ?? []).filter((p) => used.has(p.job_no)).map((p) => ({ job: p.job_no, name: p.name })) };
 });
 
 export type OpenTrip = {

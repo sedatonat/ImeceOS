@@ -8,34 +8,22 @@ import MoreRows from '@/components/MoreRows';
 import { firstRows } from '@/lib/first-rows';
 import { tx } from '@/lib/tx';
 import { loadPackageFloats } from '@/lib/proc-float-load';
+import { loadExpediting } from '@/lib/po-progress';
 import { todayIst } from '@/lib/day';
 
 /** Expediting board: approved but not fully received orders; ROS risk, last contact, next follow-up, VDR delay. */
 export default async function Takip(props: { searchParams: Promise<{ all?: string; risk?: string }> }) {
   const searchParams = await props.searchParams;
   const { supabase } = await requireActive();
-  const [{ data: pos }, { data: lines }, { data: logs }, { data: vdr }] = await Promise.all([
-    supabase.from('v_po').select('id, number, title, vendor_name, status, gross_total, currency').eq('status', 'approved').neq('po_type', 'SC').order('number'),   // a subcontract brings no material to chase
-    supabase.from('v_po_lines').select('po_id, qty, received_qty, ros_date, deleted').eq('deleted', false).eq('po_status', 'approved'),
-    supabase.from('expediting_log').select('po_id, created_at, risk, next_action_date, body').order('created_at', { ascending: false }),
-    supabase.from('vdr_items').select('po_id, due_date, submitted_date, review_code'),
-  ]);
   const today = todayIst();
+  const [board, floats] = await Promise.all([loadExpediting(supabase), loadPackageFloats(supabase, today)]);
   // Procurement float (0075): the worst package linked to the order.
   const pf = new Map<string, number>();
-  for (const f of await loadPackageFloats(supabase, today)) if (f.po_id && f.float !== null && (!pf.has(f.po_id) || f.float < pf.get(f.po_id)!)) pf.set(f.po_id, f.float);
-  const rows = (pos ?? []).map((p) => {
-    const ls = (lines ?? []).filter((l) => l.po_id === p.id);
-    const ord = ls.reduce((a, l) => a + Number(l.qty), 0), rec = ls.reduce((a, l) => a + Math.min(Number(l.received_qty), Number(l.qty)), 0);
-    const ros = ls.map((l) => l.ros_date).filter(Boolean).sort()[0];
-    const last = (logs ?? []).find((l) => l.po_id === p.id);
-    const v = (vdr ?? []).filter((x) => x.po_id === p.id);
-    const vLate = v.filter((x) => !x.submitted_date && x.due_date && x.due_date < today).length;
-    const pct = ord ? rec / ord : 0;
-    const rosLate = ros && ros < today && pct < 1;
-    const risk = rosLate || last?.risk === 'high' ? 'high' : last?.risk === 'medium' || vLate ? 'medium' : 'low';
-    return { ...p, pct, ros, last, vLate, vTotal: v.length, risk, due: last?.next_action_date && last.next_action_date <= today };
-  }).filter((r) => r.pct < 1);
+  for (const f of floats) if (f.po_id && f.float !== null && (!pf.has(f.po_id) || f.float < pf.get(f.po_id)!)) pf.set(f.po_id, f.float);
+  const rows = board.map((p) => {
+    const risk = (p.ros && p.ros < today) || p.last?.risk === 'high' ? 'high' : p.last?.risk === 'medium' || p.v_late ? 'medium' : 'low';
+    return { ...p, vLate: p.v_late, vTotal: p.v_total, risk, due: !!p.last?.next_action_date && p.last.next_action_date <= today };
+  });
   const all = rows;
   const shown = all.filter((r) => !searchParams.risk || r.risk === searchParams.risk).sort((a, b) => ({ high: 0, medium: 1, low: 2 } as any)[a.risk] - ({ high: 0, medium: 1, low: 2 } as any)[b.risk] || String(a.ros ?? '9').localeCompare(String(b.ros ?? '9')));
   const dd = (d?: string | null) => (d ? Math.round((new Date(d).getTime() - new Date(today).getTime()) / 864e5) : null);
@@ -78,7 +66,7 @@ export default async function Takip(props: { searchParams: Promise<{ all?: strin
                 <td className="whitespace-nowrap">{fmtDate(r.ros)}{d !== null && <span className={`block text-[11px] ${d < 0 ? 'font-semibold text-danger' : d < 14 ? 'text-warn' : 'text-muted'}`}>{d < 0 ? tx('{a} days past', { a: -d }) : tx('{d} days left', { d })}</span>}</td>
                 <td className={`text-end tabular-nums ${!pf.has(r.id) ? 'text-muted' : pf.get(r.id)! < 0 ? 'font-semibold text-danger' : pf.get(r.id)! < 14 ? 'text-warn' : 'text-ok'}`}>{pf.get(r.id) ?? '—'}</td>
                 <td>{r.vLate ? <Pill tone="danger">{r.vLate}/{r.vTotal}</Pill> : r.vTotal ? <span className="text-[12px] text-muted">0/{r.vTotal}</span> : '—'}</td>
-                <td className="max-w-xs text-[12px]" title={r.last?.body}>{r.last ? <><span className="block text-muted">{fmtDate(r.last.created_at)}</span><span className="block truncate">{r.last.body}</span></> : <Pill tone="warn" dot={false}>{tx('No contact')}</Pill>}</td>
+                <td className="max-w-xs text-[12px]" title={r.last?.body ?? undefined}>{r.last ? <><span className="block text-muted">{fmtDate(r.last.created_at)}</span><span className="block truncate">{r.last.body}</span></> : <Pill tone="warn" dot={false}>{tx('No contact')}</Pill>}</td>
                 <td className={`whitespace-nowrap ${r.due ? 'font-semibold text-warn' : ''}`}>{fmtDate(r.last?.next_action_date)}</td>
                 <td><Pill tone={T[r.risk as keyof typeof T]}>{RL[r.risk as keyof typeof RL]}</Pill></td></tr>); })}</tbody></table><MoreRows of={shown.length} />
           {!shown.length && <Empty title={tx('No orders to follow up')} text={tx('There are no approved, not fully received orders.')} />}

@@ -1,6 +1,6 @@
 import { requireActive } from '@/lib/session';
 import { limitsOf, monthName, percent, shortUsd, total, type Direction, type Limits } from '@/lib/supply-chain';
-import { loadOpenTrips, loadSupply } from '@/lib/supply-chain-server';
+import { loadOpenTrips, loadOverview } from '@/lib/supply-chain-server';
 import { auctionHref, gainOf } from '@/lib/auction-links';
 import { loadAuctions, loadAuctionShare } from '@/lib/auction-links-server';
 import { fmtNum } from '@/lib/format';
@@ -21,19 +21,20 @@ const share = (part: number, all: number) => (all ? (part / all) * 100 : null);
 /** Where do we stand against target: eleven measures of Procurement, Logistics and WMS, and what pulls each one down. */
 export default async function SupplyScorecard() {
   const { supabase } = await requireActive();
-  const [d, { data, error }, { data: rows }, { data: wh }, { data: org }, auctions, given] = await Promise.all([
-    loadSupply(), supabase.rpc('supply_scorecard'), supabase.from('kpi_targets').select('code, target, amber_band, direction'), supabase.from('warehouses').select('id, name'), supabase.rpc('current_org'), loadAuctions(supabase), loadAuctionShare(supabase),
+  const [d, buying, stock, { data: rows }, { data: wh }, { data: org }, auctions, given] = await Promise.all([
+    loadOverview(), supabase.rpc('supply_score_buying'), supabase.rpc('supply_score_stock'), supabase.from('kpi_targets').select('code, target, amber_band, direction'), supabase.from('warehouses').select('id, name'), supabase.rpc('current_org'), loadAuctions(supabase), loadAuctionShare(supabase),
   ]);
+  const error = buying.error ?? stock.error;
   if (!d.ready || (error && ['PGRST202', '42883'].includes(error.code))) return <NotReady />;
   if (error) throw new Error(error.message);
-  const f = data as Figures;
+  const f = { ...buying.data, ...stock.data } as Figures;
   const [{ trips }, { data: may }] = await Promise.all([loadOpenTrips(supabase, d.today), supabase.rpc('has_perm', { p_org: org, p_key: 'procurement.kpi_targets.manage' })]);
 
   const store = (id: string) => wh?.find((w) => w.id === id)?.name ?? '—', project = (job: string | null) => d.projects.find((p) => p.job === job)?.name ?? job ?? '—';
   const days = (n: number | null) => (n === null ? '—' : tx('{n} days', { n: fmtNum(n, 0) }));
   const limits = (code: string, dir: Direction, def: Limits) => limitsOf(rows?.find((r) => r.code === code), dir, def);
   const last = f.months.at(-1), full = f.months.filter((m) => m.month < d.today.slice(0, 7)).at(-1);
-  const open = d.lines.filter((l) => l.open), risk = open.filter((l) => l.risk).sort((a, b) => a.slack! - b.slack!);
+  const open = d.cells.filter((c) => c.station !== 'received'), nOpen = total(open, (c) => c.n), nRisk = total(open, (c) => c.risk);
   const dated = trips.filter((t) => t.margin !== null), missed = dated.filter((t) => t.margin! < 0).sort((a, b) => a.margin! - b.margin!);
   const est = total(f.savings, (s) => s.est), counted = f.counts.filter((c) => c.days !== null);
   const brought = gainOf(auctions), cut = (a: (typeof auctions)[number]) => (1 - a.last_price! / a.first_price!) * 100;
@@ -43,7 +44,7 @@ export default async function SupplyScorecard() {
     { code: 'OTIF', group: 'Procurement', name: tx('Delivered in full and on time'), period: last ? tx('{m}, {n} deliveries', { m: monthName(last.month, 'long'), n: last.n }) : '', value: last?.otif ?? null, unit: '%', dir: 'higher', scale: 100, ...limits('OTIF', 'higher', { target: 95, alarm: 90 }), worst: f.late_vendors.map((v) => vendor(v, percent(v.otif))) },
     { code: 'SC_LEAD', group: 'Procurement', name: tx('Vendor lead time'), period: full ? tx('average of {m}', { m: monthName(full.month, 'long') }) : '', value: full?.lead ?? null, unit: 'd', dir: 'lower', scale: 70, ...limits('SC_LEAD', 'lower', { target: 35, alarm: 45 }), worst: f.slow_vendors.map((v) => vendor(v, days(v.lead))) },
     { code: 'SC_SAVING', group: 'Procurement', name: tx('Saving against the estimate'), period: tx('last 12 months'), value: est ? (1 - total(f.savings, (s) => s.act) / est) * 100 : null, unit: '%', dir: 'higher', scale: 6, ...limits('SC_SAVING', 'higher', { target: 3, alarm: 1 }), worst: [...f.savings].sort((a, b) => (a.est - a.act) / a.est - (b.est - b.act) / b.est).slice(0, 8).map((s) => ({ label: `${monthName(s.month, 'long')} ${s.month.slice(0, 4)}`, value: `${shortUsd(s.est - s.act)} · ${percent((1 - s.act / s.est) * 100, 1)}` })) },
-    { code: 'SC_RISK', group: 'Procurement', name: tx('Share of lines that will not make it'), period: tx('open lines'), value: share(risk.length, open.length), unit: '%', dir: 'lower', scale: 60, ...limits('SC_RISK', 'lower', { target: 10, alarm: 25 }), worst: risk.slice(0, 8).map((l) => ({ label: `${l.description}, ${project(l.job)}`, value: tx('{n} days short', { n: -l.slack! }), href: `/app/requisitions/${l.mr_id}` })) },
+    { code: 'SC_RISK', group: 'Procurement', name: tx('Share of lines that will not make it'), period: tx('open lines'), value: share(nRisk, nOpen), unit: '%', dir: 'lower', scale: 60, ...limits('SC_RISK', 'lower', { target: 10, alarm: 25 }), worst: d.worst.map((l) => ({ label: `${l.description}, ${project(l.job)}`, value: tx('{n} days short', { n: -l.slack! }), href: `/app/requisitions/${l.mr_id}` })) },
     { code: 'SC_AUCTION', group: 'Procurement', name: tx('Share of the orders given by auction'), period: tx('last 12 months, by amount'), value: given?.usd ? share(given.auction_usd ?? 0, given.usd) : null, unit: '%', dir: 'higher', scale: 60, ...limits('SC_AUCTION', 'higher', { target: 20, alarm: 5 }), worst: (given?.large ?? []).map((o) => ({ label: `${o.number}, ${o.title}`, value: shortUsd(o.usd), href: `/app/orders/${o.id}` })) },
     { code: 'SC_AUCTION_GAIN', group: 'Procurement', name: tx('Gain in the auctions'), period: tx('{n} auctions, last 12 months', { n: brought.n }), value: brought.pct, unit: '%', dir: 'higher', scale: 20, ...limits('SC_AUCTION_GAIN', 'higher', { target: 5, alarm: 2 }), worst: auctions.filter((a) => a.phase === 'ended' && a.decided && !a.given_up && a.first_price && a.last_price != null).sort((a, b) => cut(a) - cut(b)).slice(0, 8).map((a) => ({ label: `${a.number}, ${a.title}`, value: percent(cut(a), 1), href: auctionHref(a) })) },
     { code: 'SC_TRIPS', group: 'Logistics', name: tx('Trips that meet the need date'), period: tx('open trips'), value: share(dated.length - missed.length, dated.length), unit: '%', dir: 'higher', scale: 100, ...limits('SC_TRIPS', 'higher', { target: 95, alarm: 85 }), worst: missed.slice(0, 8).map((t) => ({ label: `${t.origin} → ${t.destination}`, value: tx('{n} days too late', { n: -t.margin! }), href: '/app/supply-chain/map' })) },

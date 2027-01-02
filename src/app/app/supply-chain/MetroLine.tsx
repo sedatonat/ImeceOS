@@ -1,11 +1,14 @@
 'use client';
+import { useEffect, useState } from 'react';
 import { PageTitle } from './PageTitle';
 import { SiteLinks } from '@/components/SiteLinks';
 import { DataTable, LineDrawer, lineCols, ProjectSelect, useLines, useUrlState } from './parts';
 import { Stat, StatGrid } from '@/components/ui';
 import { fmtNum } from '@/lib/format';
-import { shortUsd, STATION, STATIONS, total, type ProjectName, type Station, type SupplyLine } from '@/lib/supply-chain';
+import { shortUsd, STATION, STATIONS, total, type ProjectName, type Station, type SupplyCell, type SupplyLine } from '@/lib/supply-chain';
 import { tx } from '@/lib/tx';
+import { stationLines } from './actions';
+import { TOP } from './top';
 
 const MAX_R = 25, BOX = 60;
 
@@ -21,18 +24,22 @@ function StationMark({ n, bad, max }: { n: number; bad: number; max: number }) {
   );
 }
 
-export default function MetroLine({ lines, projects, today }: { lines: SupplyLine[]; projects: ProjectName[]; today: string }) {
+export default function MetroLine({ cells, lines, projects, today }: { cells: SupplyCell[]; /** the most urgent of every cell */ lines: SupplyLine[]; projects: ProjectName[]; today: string }) {
   const [project, setProject] = useUrlState('project');
   const [pick, setPick] = useUrlState('at', 'shipped'); // "station" or "station@project"
   const [station, at] = pick.split('@') as [Station, string | undefined];
   const { name, urgent, open, setOpen } = useLines(lines, projects);
   const shownProjects = project ? projects.filter((p) => p.job === project) : projects;
-  const inView = project ? urgent.filter((l) => l.job === project) : urgent;
-  const openLines = inView.filter((l) => l.open), late = openLines.filter((l) => l.late), risk = openLines.filter((l) => l.risk);
-  const cells = new Map<string, SupplyLine[]>();
-  for (const l of lines) { const k = `${l.station}@${l.job}`; const c = cells.get(k); if (c) c.push(l); else cells.set(k, [l]); }
-  const max = Math.max(1, ...shownProjects.flatMap((p) => STATIONS.map((s) => cells.get(`${s}@${p.job}`)?.length ?? 0)));
-  const list = at ? cells.get(pick)?.slice().sort((a, b) => urgent.indexOf(a) - urgent.indexOf(b)) ?? [] : inView.filter((l) => l.station === station);
+  const inView = project ? cells.filter((c) => c.job === project) : cells;
+  const openCells = inView.filter((c) => c.station !== 'received'), sum = (f: (c: SupplyCell) => number, xs = openCells) => total(xs, f);
+  const cell = new Map(cells.map((c) => [`${c.station}@${c.job}`, c]));
+  const max = Math.max(1, ...shownProjects.flatMap((p) => STATIONS.map((s) => cell.get(`${s}@${p.job}`)?.n ?? 0)));
+  // The page brings the most urgent lines of each cell; the whole list of a station is fetched on request.
+  const job = at ?? project, key = `${station}@${job}`, n = job ? cell.get(key)?.n ?? 0 : sum((c) => c.n, cells.filter((c) => c.station === station));
+  const [all, setAll] = useState<Record<string, SupplyLine[]>>({}), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [key]);
+  const brought = urgent.filter((l) => l.station === station && (!job || l.job === job)), list = all[key] ?? (brought.length < n ? brought.slice(0, TOP) : brought);
+  const fetchAll = async () => { setBusy(true); setFailed(false); try { const xs = await stationLines(station, job || undefined); setAll((o) => ({ ...o, [key]: xs })); } catch { setFailed(true); } setBusy(false); };
   const c = lineCols(name);
   const choose = (k: string) => setPick(k);
   return (
@@ -43,10 +50,10 @@ export default function MetroLine({ lines, projects, today }: { lines: SupplyLin
       </PageTitle>
       <div className="space-y-5 p-4 sm:p-6">
         <StatGrid>
-          <Stat label={tx('Open lines')} value={fmtNum(openLines.length, 0)} sub={tx('from requisition to warehouse gate')} />
-          <Stat label={tx('Past the need date')} value={fmtNum(late.length, 0)} tone={late.length ? 'danger' : 'ok'} sub={shortUsd(total(late, (l) => l.usd))} />
-          <Stat label={tx('Will not make it')} value={fmtNum(risk.length, 0)} tone={risk.length ? 'warn' : 'ok'} sub={shortUsd(total(risk, (l) => l.usd))} />
-          <Stat label={tx('Value on the way')} value={shortUsd(total(openLines, (l) => l.usd))} sub={tx('estimated amount of open lines')} />
+          <Stat label={tx('Open lines')} value={fmtNum(sum((c) => c.n), 0)} sub={tx('from requisition to warehouse gate')} />
+          <Stat label={tx('Past the need date')} value={fmtNum(sum((c) => c.late), 0)} tone={sum((c) => c.late) ? 'danger' : 'ok'} sub={shortUsd(sum((c) => c.late_usd))} />
+          <Stat label={tx('Will not make it')} value={fmtNum(sum((c) => c.risk), 0)} tone={sum((c) => c.risk) ? 'warn' : 'ok'} sub={shortUsd(sum((c) => c.risk_usd))} />
+          <Stat label={tx('Value on the way')} value={shortUsd(sum((c) => c.usd))} sub={tx('estimated amount of open lines')} />
         </StatGrid>
 
         <section className="card p-4" aria-label={tx('Lines by project and stage')}>
@@ -54,7 +61,7 @@ export default function MetroLine({ lines, projects, today }: { lines: SupplyLin
             <div className="grid min-w-[900px] grid-cols-[minmax(150px,240px)_repeat(8,minmax(88px,1fr))]">
               <span />
               {STATIONS.map((s) => {
-                const n = inView.filter((l) => l.station === s).length, on = station === s && !at;
+                const n = sum((c) => c.n, inView.filter((c) => c.station === s)), on = station === s && !at;
                 return (
                   <button key={s} type="button" onClick={() => choose(s)} aria-pressed={on} className={`mx-0.5 rounded-lg px-1 py-2 text-center ${on ? 'pressed' : 'hover:bg-surface-2/60'}`}>
                     <span className="block text-[13px] font-semibold leading-tight">{STATION[s]}</span>
@@ -67,12 +74,12 @@ export default function MetroLine({ lines, projects, today }: { lines: SupplyLin
                     <span className="truncate text-[13px] font-medium" title={p.name}>{p.name}</span><span className="text-[12px] text-muted">{p.job}</span>
                   </div>
                   {STATIONS.map((s, i) => {
-                    const k = `${s}@${p.job}`, xs = cells.get(k) ?? [], nLate = xs.filter((l) => l.late).length, nRisk = xs.filter((l) => l.risk).length;
-                    const text = `${p.name} · ${STATION[s]}: ${tx('{n} lines', { n: xs.length })}, ${tx('{n} overdue', { n: nLate })}, ${tx('{n} will be late', { n: nRisk })}`;
+                    const k = `${s}@${p.job}`, c = cell.get(k), count = c?.n ?? 0, nLate = c?.late ?? 0, nRisk = c?.risk ?? 0;
+                    const text = `${p.name} · ${STATION[s]}: ${tx('{n} lines', { n: count })}, ${tx('{n} overdue', { n: nLate })}, ${tx('{n} will be late', { n: nRisk })}`;
                     return (
-                      <button key={s} type="button" disabled={!xs.length} onClick={() => choose(k)} aria-pressed={pick === k} aria-label={text} title={text} className={`relative mx-0.5 flex h-[62px] items-center justify-center rounded-lg ${pick === k ? 'pressed' : xs.length ? 'hover:bg-surface-2/60' : ''}`}>
+                      <button key={s} type="button" disabled={!count} onClick={() => choose(k)} aria-pressed={pick === k} aria-label={text} title={text} className={`relative mx-0.5 flex h-[62px] items-center justify-center rounded-lg ${pick === k ? 'pressed' : count ? 'hover:bg-surface-2/60' : ''}`}>
                         <span aria-hidden className="absolute top-1/2 h-[5px] -translate-y-1/2 bg-ink" style={{ left: i === 0 ? '50%' : -2, right: i === STATIONS.length - 1 ? '50%' : -2 }} />
-                        <StationMark n={xs.length} bad={nLate + nRisk} max={max} />
+                        <StationMark n={count} bad={nLate + nRisk} max={max} />
                       </button>);
                   })}
                 </div>))}
@@ -88,9 +95,14 @@ export default function MetroLine({ lines, projects, today }: { lines: SupplyLin
         <section className="card">
           <header className="flex flex-wrap items-baseline gap-x-3 border-b border-border/70 px-4 py-3">
             <h2 className="text-[15px] font-semibold">{at ? `${name(at)} · ${STATION[station]}` : STATION[station]}</h2>
-            <span className="text-[12px] text-muted">{tx('{n} lines', { n: fmtNum(list.length, 0) })}, {tx('most urgent first')}</span>
+            <span className="text-[12px] text-muted">{tx('{n} lines', { n: fmtNum(n, 0) })}, {tx('most urgent first')}</span>
           </header>
-          <DataTable key={pick} label={STATION[station]} rows={list} onOpen={setOpen} empty={tx('No lines at this station')} cols={[c.item, c.project, c.need, c.state, c.vendor, c.buyer, c.usd]} />
+          <DataTable key={`${key}${all[key] ? ' all' : ''}`} label={STATION[station]} rows={list} onOpen={setOpen} empty={tx('No lines at this station')} cols={[c.item, c.project, c.need, c.state, c.vendor, c.buyer, c.usd]} />
+          {list.length < n && (
+            <div className="flex flex-wrap items-center justify-center gap-3 border-t border-border/70 p-3 text-[12px] text-muted">
+              <span>{failed ? tx('The list could not be read. Please try again.') : tx('The {n} most urgent lines are shown.', { n: fmtNum(list.length, 0) })}</span>
+              <button type="button" disabled={busy} onClick={fetchAll} className="btn-ghost">{busy ? tx('Loading…') : tx('Show all {n} rows', { n: fmtNum(n, 0) })}</button>
+            </div>)}
         </section>
       </div>
       {open && <LineDrawer l={open} today={today} project={name(open.job)} onClose={() => setOpen(null)} />}

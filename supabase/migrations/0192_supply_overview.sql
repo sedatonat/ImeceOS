@@ -75,7 +75,8 @@ returns jsonb language sql stable security invoker set search_path = public set 
   l as materialized (select p.id, p.po_id, p.qty, p.ros_date from po_lines_r p join o on o.id = p.po_id where not p.deleted),
   got as materialized (select s.po_line_id, sum(s.received) as qty from inventory_summary s where s.po_line_id is not null group by 1)
   select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (
-    select l.po_id, count(*) as lines, count(*) filter (where coalesce(got.qty, 0) < l.qty) as open, min(l.ros_date) as ros, min(l.ros_date) filter (where coalesce(got.qty, 0) < l.qty) as open_ros,
+    select l.po_id, count(*) as lines, count(*) filter (where coalesce(got.qty, 0) < l.qty) as open,
+           count(*) filter (where coalesce(got.qty, 0) < l.qty and l.ros_date < public.core_today()) as late, min(l.ros_date) as ros, min(l.ros_date) filter (where coalesce(got.qty, 0) < l.qty) as open_ros,
            coalesce(sum(least(coalesce(got.qty, 0), l.qty)) / nullif(sum(l.qty), 0), 0) as share
       from l left join got on got.po_line_id = l.id group by l.po_id) x
 $$;
@@ -102,7 +103,7 @@ returns jsonb language sql stable security invoker set search_path = public set 
     select currency, rate_try / nullif((select rate_try from fx where currency = 'USD'), 0) as usd from fx
     union all select 'TRY', 1 / nullif((select rate_try from fx where currency = 'USD'), 0) where not exists (select 1 from fx where currency = 'TRY')
   ), pl as materialized (
-    select v.*, date_trunc('month', v.last_receipt)::date as month from v_vendor_perf_lines v
+    select v.vendor_id, v.otif, v.lead_days, date_trunc('month', v.last_receipt)::date as month from v_vendor_perf_lines v
      where v.delivered and v.last_receipt > (date_trunc('month', public.core_today()) - interval '12 months')::date - 1
   ), vend as (
     select pl.vendor_id as id, ve.name, count(*) as n, round(100.0 * count(*) filter (where otif) / count(*)) as otif, round(avg(lead_days) filter (where lead_days >= 0)) as lead
@@ -178,3 +179,5 @@ begin
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end $$;
+
+insert into ops.schema_versions(version) values ('0192_supply_overview') on conflict do nothing;

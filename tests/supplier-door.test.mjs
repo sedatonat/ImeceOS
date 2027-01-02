@@ -10,9 +10,10 @@ const { updateSession } = await import('../src/lib/supabase/middleware.ts');
 const { ownPath } = await import('../src/lib/own-path.ts');
 
 const b64 = (x) => Buffer.from(JSON.stringify(x)).toString('base64url'), ID = '11111111-1111-4111-8111-111111111111';
-let who = null;
+let who = null, down = '';
 globalThis.fetch = async (url) => {
   const json = (x, status = 200) => new Response(JSON.stringify(x), { status, headers: { 'content-type': 'application/json' } });
+  if (down && String(url).includes(down)) return json({ message: 'upstream timeout' }, 503);
   if (String(url).includes('/auth/v1/user')) return who ? json({ id: ID, email: 'a@example.com', aud: 'authenticated' }) : json({ message: 'no session' }, 401);
   if (String(url).includes('/rest/v1/profiles')) return json(who);
   throw new Error(`unexpected call: ${url}`);
@@ -69,4 +70,18 @@ test('every call of the firm\'s pages is one the guard of the API lets through, 
   assert.ok(calls.size > 20 && calls.has('rfq_talk'), 'the calls were found');
   assert.deepEqual([...calls].filter((c) => !open.test(`/rpc/${c}`)), []);
   assert.deepEqual(tables, []);
+});
+
+test('a service that does not answer is no sign-out: a short page that tries again, and nothing of the program', async () => {
+  const t = Math.floor(Date.now() / 1000) + 3600, cookie = `sb-door-auth-token=base64-${b64({ access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: ID, exp: t, role: 'authenticated' })}.x`, refresh_token: 'r', expires_at: t, expires_in: 3600, token_type: 'bearer', user: { id: ID } })}`;
+  const open = (path) => updateSession(new NextRequest(new URL(path, 'https://site.example'), { headers: { cookie } }));
+  who = STAFF;
+  for (const part of ['/auth/v1/user', '/rest/v1/profiles']) {
+    down = part;
+    const r = await open('/app/rfq');
+    assert.equal(r.status, 503, part); assert.equal(r.headers.get('location'), null); assert.match(await r.text(), /http-equiv="refresh"/);
+    assert.equal((await open('/privacy')).status, 200, 'a public page opens');
+  }
+  down = '';
+  assert.equal((await open('/app/rfq')).status, 200);
 });

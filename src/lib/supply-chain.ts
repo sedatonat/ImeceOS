@@ -29,6 +29,11 @@ export type SupplyLine = RawLine & {
   late: boolean; risk: boolean;
 };
 export type ProjectName = { job: string; name: string };
+/** Lines of one project at one station, as counted by supply_overview() (0192). */
+export type SupplyCell = { job: string | null; station: Station; n: number; late: number; risk: number; usd: number; late_usd: number; risk_usd: number };
+/** The stages of the database behind a station. */
+export const stagesOf = (s: Station): string[] => (s === 'po_approval' ? ['awarded', 'po_approval'] : [s]);
+export const OPEN_STATIONS = (['mr_approval', 'mr_approved', 'rfq', 'po_approval', 'ordered', 'shipped', 'qc_hold'] as Station[]);
 
 const DAY = 86_400_000;
 /** Whole days from one YYYY-MM-DD to another. */
