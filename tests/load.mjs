@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const src = new URL('../src/', import.meta.url);
 registerHooks({
   resolve(spec, ctx, next) {
-    if (/^next\/[\w/-]+$/.test(spec)) return next(`${spec}.js`, ctx);
+    if (/^next\/[\w/-]+$/.test(spec) && !ctx.parentURL?.includes('/node_modules/')) return next(`${spec}.js`, ctx);
     const base = spec.startsWith('@/') ? new URL(spec.slice(2), src)
       : spec.startsWith('.') && ctx.parentURL?.startsWith(src.href) ? new URL(spec, ctx.parentURL) : null;
     if (base && !existsSync(fileURLToPath(base)) || base && !/\.\w+$/.test(base.pathname)) {

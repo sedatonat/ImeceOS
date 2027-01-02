@@ -4,6 +4,7 @@
     { "path": "/api/cron/ncr", "schedule": "35 5 * * *" },
     { "path": "/api/cron/edoc", "schedule": "0 6 * * *" },
     { "path": "/api/cron/report-mails", "schedule": "0 4 * * *" },
+    { "path": "/api/cron/rfq", "schedule": "0 5 * * *" },
     { "path": "/api/cron/vendors", "schedule": "15 2 * * *" },
     { "path": "/api/cron/messenger", "schedule": "30 5 * * 1-6" }
   ]

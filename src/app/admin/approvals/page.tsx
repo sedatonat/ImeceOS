@@ -13,7 +13,7 @@ const PROV: Record<string, string> = { get email() { return tx('Email'); }, goog
 export default async function Approvals() {
   const { supabase } = await requireAdmin();
   const [{ data: pending }, { data: decided }] = await Promise.all([
-    supabase.from('profiles').select('*').eq('status', 'pending').order('created_at'),
+    supabase.from('profiles').select('*').eq('status', 'pending').eq('kind', 'staff').order('created_at'),
     supabase.from('profiles').select('*').in('status', ['active', 'rejected']).not('decided_at', 'is', null).order('decided_at', { ascending: false }).limit(15),
   ]);
   return (

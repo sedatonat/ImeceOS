@@ -3921,6 +3921,26 @@ Her gün kullanılıyor.|It is used every day.
 Pay, iki bloğun inşaat alanına göre: #.|Share by the floor area of the two blocks: #.
 Arsa projenin maliyetinde.|The land is in the project's cost.
 Bitmiş bina: maliyet kesin hesaptan alındı.|Finished building: the cost comes from the final account.
+Merhaba, eşdeğer marka teklif edebilir miyiz? Teknik föyünü ekleriz.|Hello, may we quote an equivalent brand? We will attach its data sheet.
+Teslim yeri şantiye mi, merkez ambar mı?|Is the place of delivery the site or the central warehouse?
+Kısmi sevkiyatla ilk parti üç haftada çıkar. Uygun mudur?|With partial shipments the first lot leaves in three weeks. Would that suit you?
+Ödeme vadesi fatura tarihinden mi başlıyor?|Does the payment term start on the invoice date?
+Fiyatlara test ve sertifika bedeli dahil mi?|Should the prices include tests and certificates?
+Miktar artarsa birim fiyat aynı mı kalsın?|Should the unit price stay the same if the quantity grows?
+Ambalaj deniz taşımasına uygun mu olacak?|Does the packing have to be fit for sea transport?
+Teklifimizi bugün gün sonunda göndereceğiz.|We will send our quote by the end of the day.
+Merhaba, edebilirsiniz. Teknik föyü ve sertifikayı teklifle birlikte gönderin lütfen.|Hello, you may. Please send the data sheet and the certificate with the quote.
+Şantiye teslim. Boşaltma bize ait.|Delivered to site. We do the unloading.
+Uygundur. İlk partinin tarihini teklife yazın lütfen.|That suits us. Please write the date of the first lot in the quote.
+Evet, fatura tarihinden başlıyor.|Yes, it starts on the invoice date.
+Dahil verin lütfen. Malzeme sertifikası da istiyoruz.|Please include them. We also need the material certificate.
+Yüzde on artışa kadar aynı kalacak şekilde verin lütfen.|Please quote so that it stays the same up to ten per cent more.
+Karayolu ambalajı yeterli. Yağmurdan koruyun lütfen.|Packing for road transport is enough. Please protect it from rain.
+Teşekkürler, bekliyoruz.|Thank you, we look forward to it.
+İhaledeki en iyi fiyat, teknik olarak uygun.|Best price of the auction, technically acceptable.
+İhalede başka bir firma daha iyi fiyat verdi.|Another firm gave a better price in the auction.
+Teklif birimi|Quotation desk
+Fatura tarihinden # gün|# days from the invoice date
 `;
 
 const CATEGORIES: [string, string][] = [

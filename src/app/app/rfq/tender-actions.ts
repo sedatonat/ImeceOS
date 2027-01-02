@@ -2,8 +2,9 @@
 import { revalidatePath } from 'next/cache';
 import { requireActive } from '@/lib/session';
 import { audit } from '@/lib/audit';
-import { fail } from '@/lib/fail';
+import { fail, ok } from '@/lib/fail';
 import { moneyIn, num, str } from '@/lib/form';
+import { mailAll } from '@/lib/supplier-mail';
 import { tx } from '@/lib/tx';
 
 // Wave 4 · tender process (0096). The rules live in the database; these actions only call it.
@@ -15,7 +16,9 @@ export async function openRound(f: FormData) {
   const rfq_id = str(f, 'rfq_id')!;
   const { error } = await supabase.rpc('rfq_open_round', { p_rfq: rfq_id, p_reason: str(f, 'reason'), p_due: str(f, 'due'), p_note: str(f, 'note'), p_reuse: f.get('reuse') === 'on' });
   if (error) fail(error.message);
+  const told = await mailAll(supabase, rfq_id, 'round', { text: str(f, 'note') });
   revalidatePath(path(rfq_id, 'teklif'));
+  if (told) ok(told);
 }
 
 /** M118: the exchange rate of a vendor's old quote was checked (clears the 14-day warning). */
@@ -45,9 +48,11 @@ export async function saveNoBid(f: FormData) {
 export async function createFollowups(f: FormData) {
   const { supabase } = await requireActive();
   const rfq_id = str(f, 'rfq_id')!;
-  const { error } = await supabase.rpc('rfq_create_followups', { p_rfq: rfq_id, p_days: Math.max(0, Math.round(num(f, 'days') ?? 2)) });
+  const days = Math.max(0, Math.round(num(f, 'days') ?? 2)), { data: n, error } = await supabase.rpc('rfq_create_followups', { p_rfq: rfq_id, p_days: days });
   if (error) fail(error.message);
   revalidatePath(path(rfq_id, 'teklifci'));
+  if (!n) fail(tx('No call task was opened. A task is opened once for each firm without a quote, when the last day is at most {n} days away.', { n: days }));
+  ok(tx('{n} call tasks opened in Task Management.', { n: Number(n) }));
 }
 
 /** M11: answer a question; the answer is shared with all bidders without naming the asker or the author. */
@@ -58,7 +63,9 @@ export async function answerQuestion(f: FormData) {
   if (!body) fail(tx('Write the answer.'));
   const { error } = await supabase.from('rfq_messages').insert({ rfq_id, parent_id, kind: 'answer', body, visibility: 'all' });
   if (error) fail(error.message);
+  const told = await mailAll(supabase, rfq_id, 'notice', { about: 'answer' });
   revalidatePath(path(rfq_id, 'iletisim'));
+  if (told) ok(told);
 }
 
 export async function issueAddendum(f: FormData) {
@@ -66,8 +73,10 @@ export async function issueAddendum(f: FormData) {
   const rfq_id = str(f, 'rfq_id')!;
   const { error } = await supabase.rpc('rfq_issue_addendum', { p_rfq: rfq_id, p_title: str(f, 'title') ?? '', p_body: str(f, 'body') ?? '', p_new_due: str(f, 'new_due') });
   if (error) fail(error.message);
+  const told = await mailAll(supabase, rfq_id, 'notice', { about: 'addendum', text: `${str(f, 'title')}\n${str(f, 'body')}` });
   revalidatePath(path(rfq_id));
   revalidatePath(path(rfq_id, 'iletisim'));
+  if (told) ok(told);
 }
 
 /** Record acknowledgements. vendor_id empty = every vendor still pending for this addendum. */

@@ -21,7 +21,7 @@ export default async function Users(props: { searchParams: Promise<{ sirala?: st
   const { supabase, user } = await requireAdmin();
   const key = searchParams.sirala ?? 'last_seen_at';
   const asc = searchParams.yon === 'artan';
-  const [{ data }, { data: ur }, { data: roles }, { data: mp }] = await Promise.all([supabase.from('profiles').select('*'), supabase.from('user_roles').select('*'), supabase.from('access_roles').select('code, name'), supabase.from('role_module_perms').select('role_code')]);
+  const [{ data }, { data: ur }, { data: roles }, { data: mp }] = await Promise.all([supabase.from('profiles').select('*').eq('kind', 'staff'), supabase.from('user_roles').select('*'), supabase.from('access_roles').select('code, name'), supabase.from('role_module_perms').select('role_code')]);
   const rolesOf = (id: string) => (ur ?? []).filter((x) => x.user_id === id).map((x) => x.role_name);
   const rn = (c: string) => roles?.find((r) => r.code === c)?.name ?? c;
   const restricted = (id: string) => rolesOf(id).some((r) => (mp ?? []).some((m) => m.role_code === r));

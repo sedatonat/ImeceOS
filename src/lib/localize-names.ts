@@ -228,6 +228,8 @@ export const FORMS: Record<string, [table: string, arg: string, column?: string]
 export function localizedFetch(english: () => boolean, ask: typeof fetch = (...a) => fetch(...a)): typeof fetch {
   let pairs: Promise<NamePair[]> | undefined; // read once per client
   const load = async (base: string, headers: HeadersInit | undefined) => {
+    // The pages of a supplier may not read these lists, and asking would only leave a refusal in the console.
+    if (typeof location !== 'undefined' && location.pathname.startsWith('/supplier')) return [];
     const h = new Headers(headers);
     ['content-type', 'prefer', 'range', 'accept'].forEach((k) => h.delete(k));
     const found: NamePair[] = [];

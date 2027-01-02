@@ -5,7 +5,7 @@ import { num, str } from '@/lib/form';
 import { requireActive } from '@/lib/session';
 import { tx } from '@/lib/tx';
 
-const CODES = ['OTIF', 'SC_LEAD', 'SC_SAVING', 'SC_RISK', 'SC_TRIPS', 'SC_GATE', 'SC_ASTOCK', 'SC_IDLE', 'SC_COUNT'];
+const CODES = ['OTIF', 'SC_LEAD', 'SC_SAVING', 'SC_RISK', 'SC_AUCTION', 'SC_AUCTION_GAIN', 'SC_TRIPS', 'SC_GATE', 'SC_ASTOCK', 'SC_IDLE', 'SC_COUNT'];
 
 /** Target and alarm line of a scorecard measure. The database allows only holders of procurement.kpi_targets.manage. */
 export async function saveScoreTarget(f: FormData) {

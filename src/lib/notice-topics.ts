@@ -18,6 +18,7 @@ const T: Record<string, [string, string]> = {
   dc_mail: ['Letters to you', 'Correspondence in document control.'], dc_response: ['Replies to your letters', 'Correspondence in document control.'], dc_due: ['Replies and reviews due', 'Document control dates near or passed.'], dc_transmittal: ['Documents sent to you', 'Transmittals in document control.'],
   dc_review: ['Reviews assigned to you', 'Documents to review.'], dc_review_done: ['Finished reviews', 'Reviews you started.'], dc_notice: ['Announcements', 'Notices for everyone in the project.'], dc_sd_request: ['Documents requested', 'Supplier documents.'], dc_sd_submit: ['Documents submitted', 'Supplier documents.'],
   risk: ['Risks you look after', 'A new one, or the day to look at it again has come.'], board: ['Board decisions', 'Topics, meetings and decisions that concern you.'], project_closing: ['Project closing', 'Your steps when a project is closed.'],
+  rfq_firm: ['Firms in your RFQs', 'A firm accepted or declined an invitation, or sent a quote.'], rfq_firm_message: ['Messages from firms', 'Questions and messages of the firms in your RFQs.'], rfq_auction: ['E-auctions', 'A start that waits for you, a round or an auction that is over, a bid to take back.'],
   permission: ['Permission requests', 'Someone asks you for a permission, or yours was answered.'],
 };
 export const topicName = (k: string) => (T[k] ? tx(T[k][0]) : tx('Other notifications'));

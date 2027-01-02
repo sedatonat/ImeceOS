@@ -13,6 +13,9 @@ export const URGENCY = L<[string, string][]>([['normal', 'Normal'], ['urgent', '
 export const RFQ_STATUS = L<[string, string][]>([['open', 'Still open'], ['awarded', 'Award made'], ['closed', 'Closed'], ['cancelled', 'Cancelled']]);
 export const RFQ_TYPE = L<[string, string][]>([['competitive', 'Competitive RFQ'], ['competitive_rfq', 'Live competitive RFQ'], ['e_auction', 'E-auction'], ['sole_source', 'Sole source'], ['client_nominated', 'Client nominated'], ['framework', 'From framework agreement']]);
 
+/** How far the auction of an RFQ is (v_rfq_list). */
+export const AUCTION_STATE = L<[string, string][]>([['draft', 'Draft'], ['waiting', 'Waits for a permission'], ['soon', 'On the calendar'], ['live', 'Auction running'], ['closing', 'Result is being prepared'], ['between', 'Between two rounds'], ['ended', 'The auction is over'], ['given_up', 'Result given up']]);
+
 export const TECH_RESULT = L<[string, string][]>([['pending', 'Awaiting decision'], ['accepted', 'Acceptable'], ['conditional', 'Acceptable with conditions'], ['rejected', 'Not acceptable']]);
 
 export const BA_STATUS = L<[string, string][]>([['draft', 'Draft'], ['waiting', 'In approval'], ['approved', 'Approved'], ['declined', 'Rejected'], ['closed', 'Closed']]);
@@ -30,7 +33,7 @@ export const GRIDS = L<Record<string, GridDef>>({
   ...WH_GRIDS,
   rfq: {
     key: 'rfq', title: 'Requests for quotation', source: 'v_rfq_list', defaultSort: 'created_at',
-    first: ['number', 'title', 'status', 'due_date', 'budget', 'originator_name', 'job_no'],
+    first: ['number', 'title', 'status', 'due_date', 'auction', 'budget', 'originator_name', 'job_no'],
     columns: [
       { key: 'number', label: 'RFQ no.', href: '/app/rfq/{id}', width: 160 },
       { key: 'title', label: 'Title', width: 240 },
@@ -39,6 +42,7 @@ export const GRIDS = L<Record<string, GridDef>>({
       { key: 'category_code', label: 'Category' },
       { key: 'due_date', label: 'Quote deadline', type: 'date' },
       { key: 'qa_deadline', label: 'Q&A deadline', type: 'date' },
+      { key: 'auction', label: 'E-auction', type: 'select', options: AUCTION_STATE, href: '/app/rfq/{id}?sekme=ihale', width: 170 },
       { key: 'budget', label: 'Budget', type: 'num', money: true },
       { key: 'created_at', label: 'Opened', type: 'date' },
       { key: 'company_name', label: 'Company' },

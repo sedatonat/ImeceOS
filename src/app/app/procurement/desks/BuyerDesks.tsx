@@ -1,6 +1,9 @@
 'use client';
+import Link from 'next/link';
+import { Gavel, Hourglass, MessageSquare } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Empty } from '@/components/ui';
+import type { DeskJob } from '@/lib/auction-links';
 import { fmtNum } from '@/lib/format';
 import { balance, BOARD, buyersOf, known, type Buyer } from '@/lib/procurement';
 import { L, tx } from '@/lib/tx';
@@ -13,6 +16,7 @@ const JOB: Partial<Record<Station, string>> = L({
   mr_approval: 'Remind the approver', mr_approved: 'Send out for quotes', rfq: 'Close the quotes', po_approval: 'Speed up order approval', ordered: 'Call the vendor', shipped: 'Confirm the arrival',
 });
 const STAGES: Station[] = [...BOARD, 'shipped'];
+const ICON = { auction: Gavel, unread: MessageSquare, silent: Hourglass };
 
 /** Ticks of today's jobs; kept in this browser only and gone the next day. */
 function useTicks(today: string) {
@@ -23,7 +27,7 @@ function useTicks(today: string) {
 }
 
 /** One desk per buyer: load, what is late, the first five jobs of the day, and a suggestion that evens out the load. */
-export default function BuyerDesks({ lines, projects, today, canAssign }: { lines: SupplyLine[]; projects: ProjectName[]; today: string; canAssign: boolean }) {
+export default function BuyerDesks({ lines, projects, today, canAssign, asked }: { lines: SupplyLine[]; projects: ProjectName[]; today: string; canAssign: boolean; /** auctions, messages and unanswered invitations per buyer */ asked: Record<string, (DeskJob & { job: string | null })[]> }) {
   const [project, setProject] = useUrlState('project');
   const { name, urgent, open, setOpen } = useLines(lines, projects);
   const { done, toggle } = useTicks(today);
@@ -32,7 +36,7 @@ export default function BuyerDesks({ lines, projects, today, canAssign }: { line
   const [to, setTo] = useState<Buyer | null>(null);
   const buyers = useMemo(() => buyersOf(lines), [lines]);
   const work = useMemo(() => urgent.filter((l) => STAGES.includes(l.station) && (!project || l.job === project)), [urgent, project]);
-  const desks = buyers.map((b) => { const own = work.filter((l) => l.buyer_id === b.id); return { b, own, late: own.filter((l) => l.late).length, risk: own.filter((l) => l.risk).length }; });
+  const desks = buyers.map((b) => { const own = work.filter((l) => l.buyer_id === b.id); return { b, own, firms: (asked[b.id] ?? []).filter((j) => !project || j.job === project), late: own.filter((l) => l.late).length, risk: own.filter((l) => l.risk).length }; });
   const max = Math.max(1, ...desks.map((d) => d.own.length)), free = work.filter((l) => !l.buyer_id), plan = useMemo(() => balance(work, buyers), [work, buyers]);
   const c = lineCols(name);
   const legend = (cls: string, text: string) => <span className="flex items-center gap-1.5"><i aria-hidden className={`h-2 w-3.5 rounded-sm ${cls}`} />{text}</span>;
@@ -43,7 +47,7 @@ export default function BuyerDesks({ lines, projects, today, canAssign }: { line
         <AssignNote note={note} busy={busy} />
         {!desks.length && <Empty title={tx('No line has a buyer yet')} />}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
-          {desks.map(({ b, own, late, risk }) => {
+          {desks.map(({ b, own, firms, late, risk }) => {
             const first = own.filter((l) => l.late || l.risk).filter((l, i, a) => a.findIndex((x) => x.mr_id === l.mr_id) === i).slice(0, 5);
             return (
               <section key={b.id} className="card" aria-label={b.name}>
@@ -64,6 +68,12 @@ export default function BuyerDesks({ lines, projects, today, canAssign }: { line
                     </li>); })}
                   {!first.length && <li className="px-4 py-6 text-center text-[13px] text-muted">{tx('Nothing urgent')}</li>}
                 </ul>
+                {firms.length > 0 && <>
+                  <h3 className="border-t border-border px-4 pt-3 text-[14px] font-semibold">{tx('Firms and auctions')}</h3>
+                  <ul className="divide-y divide-border">{firms.slice(0, 4).map((j) => { const Icon = ICON[j.kind]; return (
+                    <li key={j.id}><Link href={j.href} className="flex items-center gap-3 px-4 py-2.5 text-[13px] hover:bg-surface-2/60"><Icon size={16} aria-hidden className={`shrink-0 ${j.urgent ? 'text-gold' : 'text-muted'}`} /><span className="min-w-0 flex-1"><span className="block font-medium">{j.text}</span><span className="block truncate text-[12px] text-muted">{j.title}</span></span></Link></li>); })}</ul>
+                  {firms.length > 4 && <p className="px-4 pb-3 text-[12px]"><Link href="/app/rfq?f_status=open" className="text-gold hover:underline">{tx('+{n} more', { n: firms.length - 4 })}</Link></p>}
+                </>}
                 <dl className="grid grid-cols-[minmax(0,1fr)_40%_32px] items-center gap-x-3 gap-y-1.5 border-t border-border p-4 text-[13px]">
                   {STAGES.map((s) => { const n = own.filter((l) => l.station === s).length; return <div key={s} className="contents"><dt className="text-muted">{STATION[s]}</dt><dd aria-hidden className="track h-2 overflow-hidden rounded-full"><span className="block h-full rounded-full bg-ink" style={{ width: `${own.length ? (n / own.length) * 100 : 0}%` }} /></dd><dd className="text-end tabular-nums">{n}</dd></div>; })}
                 </dl>

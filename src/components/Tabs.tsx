@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { tx } from '@/lib/tx';
 
-type Tab = [string, string];
+type Tab = [string, ReactNode];
 /** In-record tabs: underlined, scroll horizontally on phones (U-09). `more` = tabs that are seldom needed: they open from one button at the end; the one that is open now stands in the row. */
 export default function Tabs({ base, tabs, more = [], cur, keep }: { base: string; tabs: Tab[]; more?: Tab[]; cur: string; keep?: Record<string, string | undefined> }) {
   const q = (k: string) => {

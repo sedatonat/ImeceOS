@@ -49,7 +49,8 @@ test('a newcomer organisation sees none of the first one in any table', async ()
   assert.ok(tables.length > 200, String(tables.length));
   for (const { t, c } of tables) {
     if (c === 'org_id' && tables.some((x) => x.t === t && x.c === 'tenant_id')) continue;
-    const seen = (await rows(adminB, `select count(*)::int n from public.${t} where ${c} = $1`, [orgA]))[0].n;
+    // A table that is closed to every signed-in reader (sealed quotes, bids: read only through checked functions) shows nothing either.
+    const seen = await rows(adminB, `select count(*)::int n from public.${t} where ${c} = $1`, [orgA]).then((r) => r[0].n, (e) => { if (e.code === '42501' && /^permission denied for table /.test(e.message)) return 0; throw e; });
     assert.equal(seen, 0, t);
   }
 });

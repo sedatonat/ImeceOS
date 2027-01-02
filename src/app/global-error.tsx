@@ -9,7 +9,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   useEffect(() => { reloadOnChunkError(error); }, [error]);
   return (
     <html lang="en">
-      <body className="bg-bg text-ink">
+      <body className="bg-canvas text-ink">
         <div className="p-10">
           <h1 className="text-xl font-semibold">Something went wrong · Bir sorun oluştu</h1>
           <p className="mt-2 text-sm text-muted">Refresh the page; if a new version was just released this loads it. · Sayfayı yenileyin; yeni bir sürüm yayınlandıysa bu onu yükler.</p>

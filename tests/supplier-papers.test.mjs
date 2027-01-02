@@ -48,7 +48,7 @@ test('a new paper replaces the old one of the same kind and scope; an earlier on
 });
 
 test('members ask, the person who runs purchasing decides', async () => {
-  const lead = ['procurement.ba.decide', 'procurement.ba.view_confidential', 'procurement.ba_requests.decide', 'procurement.deviations.approve', 'procurement.po_reserves.attach', 'procurement.prequal.decide', 'procurement.quote_policy.change'];
+  const lead = ['procurement.auctions.give_up', 'procurement.auctions.start', 'procurement.ba.decide', 'procurement.ba.view_confidential', 'procurement.ba_requests.decide', 'procurement.deviations.approve', 'procurement.po_reserves.attach', 'procurement.prequal.decide', 'procurement.quote_policy.change'];
   assert.deepEqual(await rights('purchasing_lead'), lead);
   assert.deepEqual((await rights('standard')).filter((p) => ['procurement.ba.decide', 'procurement.ba_requests.decide', 'procurement.prequal.decide'].includes(p)), []);
   const [{ id: ba }] = await as(buyer, `insert into ba(project_id, vendor_id, title) values ($1, $2, 'Ready-mix concrete') returning id`, [site, firm]);
@@ -69,5 +69,5 @@ test('the profile is made once: what the administrator changes stays; a company 
   assert.ok((await rights('standard')).includes('procurement.ba.decide'));
   const o = (await one(`insert into organizations(name) values ('Second') returning id`)).id;
   await db.query('select core_module_profiles($1)', [o]);
-  assert.equal((await one(`select count(*)::int n from profile_permissions x join access_profiles a on a.id = x.profile_id where a.org_id = $1 and a.code = 'purchasing_lead'`, [o])).n, 7);
+  assert.equal((await one(`select count(*)::int n from profile_permissions x join access_profiles a on a.id = x.profile_id where a.org_id = $1 and a.code = 'purchasing_lead'`, [o])).n, 9);
 });

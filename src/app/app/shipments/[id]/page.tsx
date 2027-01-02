@@ -14,6 +14,7 @@ import { updateShipment, addPack, removePack, addPackItem, addInspection, addCos
 import DocExtras from '@/components/DocExtras';
 import { SH_STATUS, FLAGS } from '../meta';
 import CostForm from '../CostForm';
+import FreightAsk from '../FreightAsk';
 import ExceptionForm from '../exceptions/ExceptionForm';
 import { EXC_TYPES, excOverdue } from '@/lib/lg-exceptions';
 import { istDay, todayIst } from '@/lib/day';
@@ -191,13 +192,17 @@ export default async function ShipmentDetail(props: { params: Promise<{ id: stri
 
       {tab === 'maliyet' && (
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
-          <section className="card p-4 lg:col-span-2">
+          <div className="space-y-4 lg:col-span-2">
+          {/* On a voyage the transport is asked for all of its shipments together. */}
+          <FreightAsk supabase={supabase} shipment={s.id} n={s.voyages ? 0 : 1} title={tx('Transport {name}', { name: `${s.scn} · ${s.description}` }).slice(0, 200)} />
+          <section className="card p-4">
             <p className="kicker">{tx('Logistics costs allocated to this shipment')}</p>
             <div className="overflow-x-auto"><table className="tbl mt-2"><thead><tr><th>{tx('Invoice')}</th><th>{tx('Invoicing company')}</th><th>{tx('Cost level')}</th><th className="text-end">{tx('Share')}</th></tr></thead>
               <tbody>{(alloc ?? []).map((a: any, i: number) => <tr key={i}><td>{a.logistics_costs?.invoice_no}</td><td>{a.logistics_costs?.company}</td><td>{a.logistics_costs?.level === 'voyage' ? tx('Voyage (distributed)') : tx('Shipment')}</td><td className="text-end">{fmtMoney(a.amount)} {a.logistics_costs?.currency}</td></tr>)}</tbody></table></div>
             {!alloc?.length && <p className="mt-3 text-sm text-muted">{tx('No costs.')}</p>}
             <p className="mt-3 text-[12px] text-muted">{tx('Shipment-level invoices')}: {(costs ?? []).length}</p>
           </section>
+          </div>
           <section className="card h-fit p-4"><p className="kicker">{tx('Add shipment cost')}</p>
             <CostForm hidden={{ shipment_id: s.id }} action={addCost} currencies={(cur ?? []).map((c) => c.code)} /></section>
         </div>

@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { Empty, Pill } from '@/components/ui';
+import { answerTime, quoteRate, type InviteFact } from '@/lib/auction-links';
 import { fmtNum } from '@/lib/format';
 import { isWeak, median, toMeet, type Category, type VendorRow } from '@/lib/procurement';
 import { percent, shortUsd } from '@/lib/supply-chain';
@@ -11,7 +12,7 @@ import { useUrlState } from '../../supply-chain/parts';
 const MAX = 3;
 
 /** Every vendor is a dot: higher is more reliable, further right means more purchases. Up to three are compared side by side. */
-export default function VendorLeague({ vendors, categories }: { vendors: VendorRow[]; categories: Category[] }) {
+export default function VendorLeague({ vendors, categories, asked }: { vendors: VendorRow[]; categories: Category[]; /** how the firms answer invitations */ asked: Record<string, InviteFact> }) {
   const [cat, setCat] = useUrlState('category');
   const [raw, setRaw] = useUrlState('compare');
   const rows = vendors.filter((v) => !cat || v.category === cat), priced = rows.filter((v) => (v.usd ?? 0) > 0);
@@ -21,13 +22,16 @@ export default function VendorLeague({ vendors, categories }: { vendors: VendorR
   const top = Math.max(1, ...priced.map((v) => v.usd!)) * 1.05, x = (u: number) => Math.sqrt(u / top) * 100, mid = median(priced.map((v) => v.usd!));
   const meet = toMeet(priced);
   const days = (n: number | null) => (n === null ? '—' : tx('{n} days', { n: fmtNum(n) }));
-  const facts: { label: string; value: (v: VendorRow) => number | null; text: (n: number | null) => string; best: 'max' | 'min' | null }[] = [
+  const facts: { label: string; value: (v: VendorRow) => number | null; text: (n: number | null, v: VendorRow) => string; best: 'max' | 'min' | null }[] = [
     { label: tx('Delivered in full and on time'), value: (v) => v.otif, text: (n) => percent(n), best: 'max' },
     { label: tx('Average lead time'), value: (v) => v.lead, text: days, best: 'min' },
     { label: tx('Spread of the lead time'), value: (v) => v.spread, text: (n) => `± ${days(n)}`, best: 'min' },
     { label: tx('Rejected, per million'), value: (v) => v.ppm, text: (n) => (n === null ? '—' : fmtNum(n)), best: 'min' },
     { label: tx('Purchases in 12 months'), value: (v) => v.usd, text: shortUsd, best: null },
     { label: tx('Open orders'), value: (v) => v.open, text: (n) => fmtNum(n ?? 0), best: null },
+    { label: tx('Invitations answered with a price'), value: (v) => quoteRate(asked[v.id]), text: (n, v) => (n === null ? '—' : tx('{p} of {n} invitations', { p: percent(n), n: asked[v.id].asked })), best: 'max' },
+    { label: tx('Time to the first answer'), value: (v) => asked[v.id]?.hours ?? null, text: answerTime, best: 'min' },
+    { label: tx('Auctions won'), value: (v) => asked[v.id]?.won ?? null, text: (n, v) => (asked[v.id]?.auctions ? `${n} / ${asked[v.id].auctions}` : '—'), best: null },
   ];
   return (
     <div>
@@ -71,7 +75,7 @@ export default function VendorLeague({ vendors, categories }: { vendors: VendorR
               <thead><tr><th /> {picked.map((v) => <th key={v.id}><Link href={`/app/vendors/${v.id}`} className="text-[14px] font-semibold text-gold hover:underline">{v.name}</Link></th>)}</tr></thead>
               <tbody>{facts.map((f) => {
                 const vals = picked.map(f.value).filter((n): n is number => n !== null), best = f.best && picked.length > 1 && vals.length ? Math[f.best](...vals) : null;
-                return <tr key={f.label}><td className="text-muted">{f.label}</td>{picked.map((v) => { const win = best !== null && f.value(v) === best; return <td key={v.id}><span className={`me-2 text-[15px] tabular-nums ${win ? 'font-semibold' : ''}`}>{f.text(f.value(v))}</span>{win && <Pill tone="ok">{tx('best')}</Pill>}</td>; })}</tr>;
+                return <tr key={f.label}><td className="text-muted">{f.label}</td>{picked.map((v) => { const win = best !== null && f.value(v) === best; return <td key={v.id}><span className={`me-2 text-[15px] tabular-nums ${win ? 'font-semibold' : ''}`}>{f.text(f.value(v), v)}</span>{win && <Pill tone="ok">{tx('best')}</Pill>}</td>; })}</tr>;
               })}</tbody>
             </table></div>
           ) : <p className="p-6 text-center text-[13px] text-muted">{tx('Choose up to three vendors from the chart or the list.')}</p>}
